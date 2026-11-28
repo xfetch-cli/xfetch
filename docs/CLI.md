@@ -1045,3 +1045,13 @@ bash scripts/test-cli-sandbox.sh</code></pre>
   <li><a href="WASM.md">WebAssembly Guests</a></li>
   <li><a href="UNINSTALLATION.md">Uninstallation</a></li>
 </ul>
+
+## Share mode
+
+Use \`xfetch --share\` for a plain-text report or \`xfetch --share --json\`
+for a machine-readable report.
+
+The report is limited to the OS, OS version, architecture, and kernel.
+It skips user configuration and add-ons and does not look up IP addresses.
+Share mode accepts only the optional \`--json\` flag alongside \`--share\`.
+Review the reported system versions before posting them publicly.
