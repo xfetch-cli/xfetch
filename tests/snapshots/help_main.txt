@@ -26,6 +26,7 @@ Commands:
   help            Print this message or the help of the given subcommand(s)
 
 Options:
+      --share                  Print a minimal report for sharing, without loading user configuration or add-ons
   -c, --config <CONFIG>        
       --gen-config             
       --logo <LOGO>            Logo to embed in the generated config, overriding the detected OS/distro (e.g. `--logo arch`, `--logo windows-11`). Only used with `--gen-config`; requires network access to the logos catalog
