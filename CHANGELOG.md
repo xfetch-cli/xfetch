@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026-11-29 — v1.0.5
 
 ### Share mode
 
@@ -24,10 +24,11 @@
 
 ### Dependencies
 
-- Updated `url` to 2.5.9 and the `wasmtime`/`wasmtime-wasi` 50.0.x line to
-  50.0.3, closing RUSTSEC-2026-0592, RUSTSEC-2026-0566 through
-  RUSTSEC-2026-0573 and RUSTSEC-2026-0587. These are patch-level updates; the
-  CLI and configuration are unchanged.
+- Updated `url` to 2.5.9 and `wasmtime`/`wasmtime-wasi` to 51.0.0, along with
+  their transitive Cranelift, WASI and parsing dependencies. This closes
+  RUSTSEC-2026-0592, RUSTSEC-2026-0566 through RUSTSEC-2026-0573 and
+  RUSTSEC-2026-0587. The guest ABI, WIT worlds, CLI and configuration are
+  unchanged.
 - Refreshed `docs/ATTRIBUTIONS.md` from the new lockfile.
 
 ### Contributors and process
