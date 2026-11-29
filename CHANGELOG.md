@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+### Share mode
+
+- Added `--share`: prints the configured modules as plain `key: value` lines
+  without the logo, module icons, colors or boxed layouts.
+- Share mode hides identifying modules by default: `user`, `hostname`/`host`,
+  `header`, `local_ip`, `local_ip:v6`, `public_ip`, `interfaces`, the
+  `palette` row and all plugin output.
+- Added `share_hide` to the config for extra module exclusions; exact keys,
+  `packages` (all `packages:<manager>` keys) and `plugin` (all plugin keys)
+  are supported. The built-in list is always applied.
+- `--share --json` emits `{"schema_version": 1, "values": {...}}` with the
+  filtered fields.
+- Share mode does not run info plugins, config providers, effects or logo
+  animations, and disables public-IP fetching. It accepts only `--json` and an
+  optional `--config <PATH>`.
+- Moved the implementation to `src/cli/share.rs` and dispatched it with the
+  other CLI flags.
+- Added isolated share-mode tests and updated the CLI, configuration, README
+  and generated-config documentation.
+
+### Contributors and process
+
+- Added `CONTRIBUTORS.md` and a short contributors appendix to `LICENSE`.
+- Updated `CONTRIBUTING.md`: pull requests must target the `dev` integration
+  branch; `main` is release-only.
+
 ## 2026-11-16 — v1.0.4
 
 ### Layouts
