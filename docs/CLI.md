@@ -41,6 +41,7 @@
     <tr><td><code>--daemon-live-stop</code></td><td>Stop the live stats daemon.</td></tr>
     <tr><td><code>--daemon-live-reload</code></td><td>Force a hot reload of the live stats daemon.</td></tr>
     <tr><td><code>--json</code></td><td>Emit machine-readable JSON.</td></tr>
+    <tr><td><code>--share</code></td><td>Print a plain report for sharing, hiding sensitive modules. See <a href="#share-mode">Share Mode</a>.</td></tr>
     <tr><td><code>--get &lt;KEY&gt;</code></td><td>Print only the requested module keys. Repeat the flag or use commas.</td></tr>
     <tr><td><code>--modules &lt;LIST&gt;</code></td><td>Override the rendered module list with a comma-separated key list.</td></tr>
     <tr><td><code>--only &lt;LIST&gt;</code></td><td>Alias for <code>--modules</code>.</td></tr>
@@ -1012,6 +1013,42 @@ xfetch build-info --json</code></pre>
   <code>--json</code>.
 </p>
 
+<h2 id="share-mode">Share Mode</h2>
+
+<pre><code class="language-bash">xfetch --share
+xfetch --share --json
+xfetch --share --config ~/.config/xfetch/config.jsonc</code></pre>
+
+<p>
+  <code>xfetch --share</code> prints the configured modules as plain
+  <code>key: value</code> lines without a logo, module icons or colors.
+  <code>xfetch --share --json</code> prints the same fields as
+  <code>{"schema_version": 1, "values": {...}}</code>.
+</p>
+
+<p>
+  Share mode always hides the identifying core modules: <code>user</code>,
+  <code>hostname</code>/<code>host</code>, <code>header</code>,
+  <code>local_ip</code>, <code>local_ip:v6</code>, <code>public_ip</code>,
+  <code>interfaces</code> and plugin output. It also drops the
+  <code>palette</code> row because it is made of color glyphs. It does not run
+  info plugins, config providers, effects or logo animations, and it disables
+  public-IP fetching. Add module keys to <code>share_hide</code> in the config
+  to hide more modules; these defaults are always applied. Hiding
+  <code>packages</code> also hides <code>packages:&lt;manager&gt;</code>, and
+  hiding <code>plugin</code> hides every plugin key.
+</p>
+
+<pre><code class="language-jsonc">{
+    "share_hide": ["disk", "battery"]
+}</code></pre>
+
+<p>
+  Share mode accepts only <code>--json</code> and an optional
+  <code>--config &lt;PATH&gt;</code> alongside <code>--share</code>. Review the
+  reported system versions before posting them publicly.
+</p>
+
 <h2>Sandbox Test</h2>
 
 <p>
@@ -1045,13 +1082,3 @@ bash scripts/test-cli-sandbox.sh</code></pre>
   <li><a href="WASM.md">WebAssembly Guests</a></li>
   <li><a href="UNINSTALLATION.md">Uninstallation</a></li>
 </ul>
-
-## Share mode
-
-Use \`xfetch --share\` for a plain-text report or \`xfetch --share --json\`
-for a machine-readable report.
-
-The report is limited to the OS, OS version, architecture, and kernel.
-It skips user configuration and add-ons and does not look up IP addresses.
-Share mode accepts only the optional \`--json\` flag alongside \`--share\`.
-Review the reported system versions before posting them publicly.

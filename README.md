@@ -148,6 +148,7 @@ yay -S xfetch-git        # build from source
 - **Live stats daemon**: Turn the pinned fetch into a live panel — re-probes cpu/memory/battery/... every few seconds (`daemon_live`), with hot reload of the config on the fly (`daemon_live_reload`).
 - **Themes, plugins, extensions & commands**: Switch visual themes, extend info with plugins, transform the config with extensions, and add CLI commands.
 - **WebAssembly guests**: Plugins, effects and extensions can be sandboxed `.wasm` artifacts written in Rust, Python, Go, C and more, with manifest-based capabilities. See [docs/WASM.md](docs/WASM.md).
+- **Share mode**: `xfetch --share` prints a plain report without logo, icons or colors and hides sensitive modules by default; add more with `share_hide` in the config.
 
 <h3>What's new in 1.0.3</h3>
 
@@ -208,6 +209,8 @@ Simply run `xfetch` in your terminal.
 ```bash
 xfetch                          # render the fetch
 xfetch --json                   # machine-readable fetch
+xfetch --share                  # plain report with sensitive modules hidden
+xfetch --share --json           # filtered machine-readable report
 xfetch --get os,cpu,memory      # print specific values
 xfetch --modules os,kernel,cpu  # override the rendered modules
 xfetch --layout right           # runtime layout override

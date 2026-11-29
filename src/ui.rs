@@ -28,6 +28,12 @@ pub(crate) fn logo_diagnostics(config: &Config, term_width: usize) -> LogoDiagno
     logo::diagnostics(config, term_width)
 }
 
+/// Renders module nodes as plain `key: value` lines without a logo, icons
+/// or colors. Used by `xfetch --share`.
+pub(crate) fn render_plain(nodes: &[nodes::RenderNode], config: &Config) -> Vec<String> {
+    renders::render_minimal(nodes, config)
+}
+
 /// Renders arbitrary command output lines through the configured layout and
 /// logo. Used by `xfetch run --render`.
 pub(crate) fn print_custom_content(

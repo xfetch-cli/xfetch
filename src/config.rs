@@ -56,6 +56,9 @@ pub struct Config {
     pub config_providers: Vec<ConfigProviderConfig>,
     pub disable_ip_fetching: Option<bool>,
     pub disable_cache: Option<bool>,
+    /// Extra module keys hidden by `xfetch --share`. The default hidden
+    /// modules are always hidden; this list adds modules to hide.
+    pub share_hide: Vec<String>,
     /// WSL OS presentation: "off" | "minimal" | "full" (Linux only).
     pub os_wsl_style: Option<String>,
     pub logo_width: Option<u32>,
@@ -280,6 +283,7 @@ impl Default for Config {
             config_providers: Vec::new(),
             disable_ip_fetching: None,
             disable_cache: None,
+            share_hide: Vec::new(),
             os_wsl_style: None,
             logo_width: None,
             logo_height: None,
@@ -409,6 +413,21 @@ pub fn load_config(path: Option<String>) -> Config {
 }
 
 pub fn load_config_with_overrides(path: Option<String>, overrides: &ConfigOverrides) -> Config {
+    load_config_inner(path, overrides, true)
+}
+
+/// Loads the config file for read-only modes that must not execute add-ons.
+/// Themes are applied, but config providers are not run and no runtime
+/// overrides are applied. Used by `xfetch --share`.
+pub fn load_config_file(path: Option<String>) -> Config {
+    load_config_inner(path, &ConfigOverrides::default(), false)
+}
+
+fn load_config_inner(
+    path: Option<String>,
+    overrides: &ConfigOverrides,
+    run_providers: bool,
+) -> Config {
     let config_path = if let Some(p) = path {
         PathBuf::from(p)
     } else {
@@ -443,15 +462,17 @@ pub fn load_config_with_overrides(path: Option<String>, overrides: &ConfigOverri
         }
     }
 
-    let config_providers = config.config_providers.clone();
-    if !config_providers.is_empty() {
-        let mut current = serde_json::to_value(&config).unwrap_or_default();
-        for provider in &config_providers {
-            if let Ok(modified) = run_config_provider(provider, &current) {
-                current = modified;
+    if run_providers {
+        let config_providers = config.config_providers.clone();
+        if !config_providers.is_empty() {
+            let mut current = serde_json::to_value(&config).unwrap_or_default();
+            for provider in &config_providers {
+                if let Ok(modified) = run_config_provider(provider, &current) {
+                    current = modified;
+                }
             }
+            config = serde_json::from_value(current).unwrap_or(config);
         }
-        config = serde_json::from_value(current).unwrap_or(config);
     }
 
     overrides.apply(&mut config);
@@ -665,6 +686,22 @@ mod tests {
         let parsed = parse_jsonc_str(jsonc).expect("parse jsonc");
         let config: Config = serde_json::from_value(parsed).expect("deserialize config");
         assert_eq!(config.info_plugins[0].timeout_secs, None);
+    }
+
+    #[test]
+    fn test_share_hide_parses_from_jsonc() {
+        let jsonc = r#"{ "share_hide": ["disk", "battery"] }"#;
+        let parsed = parse_jsonc_str(jsonc).expect("parse jsonc");
+        let config: Config = serde_json::from_value(parsed).expect("deserialize config");
+        assert_eq!(
+            config.share_hide,
+            vec!["disk".to_string(), "battery".to_string()]
+        );
+    }
+
+    #[test]
+    fn test_share_hide_defaults_to_empty() {
+        assert!(Config::default().share_hide.is_empty());
     }
 
     #[test]

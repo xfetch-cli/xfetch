@@ -17,6 +17,7 @@ pub mod paths_cmd;
 pub mod run_cmd;
 pub mod schema_cmd;
 pub mod settings;
+pub mod share;
 pub mod template;
 pub mod theme_cmd;
 pub mod uninstall_cmd;
