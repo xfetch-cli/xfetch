@@ -22,6 +22,14 @@
 - Added isolated share-mode tests and updated the CLI, configuration, README
   and generated-config documentation.
 
+### Dependencies
+
+- Updated `url` to 2.5.9 and the `wasmtime`/`wasmtime-wasi` 50.0.x line to
+  50.0.3, closing RUSTSEC-2026-0592, RUSTSEC-2026-0566 through
+  RUSTSEC-2026-0573 and RUSTSEC-2026-0587. These are patch-level updates; the
+  CLI and configuration are unchanged.
+- Refreshed `docs/ATTRIBUTIONS.md` from the new lockfile.
+
 ### Contributors and process
 
 - Added `CONTRIBUTORS.md` and a short contributors appendix to `LICENSE`.
