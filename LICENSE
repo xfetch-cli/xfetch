@@ -716,3 +716,14 @@ combined distributions remain redistributable.
 
 This exception does not grant permission to use the X or xfetch names or
 logos as trademarks.
+
+---------------------------------------------------------------------------
+
+Appendix: Contributors (informational)
+
+This appendix is informational only. It is not part of the GNU General Public
+License or the additional permission above, and it does not modify their
+terms. The list of contributors is maintained in CONTRIBUTORS.md in this
+repository:
+
+https://github.com/xfetch-cli/xfetch/blob/main/CONTRIBUTORS.md

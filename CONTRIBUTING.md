@@ -17,13 +17,30 @@
 <ol>
   <li><strong>Fork</strong> the repository on GitHub.</li>
   <li><strong>Clone</strong> your fork locally.</li>
-  <li>Create a <strong>feature branch</strong> (<code>git checkout -b feature/my-change</code>).</li>
+  <li>Create a <strong>feature branch</strong> from the latest <code>dev</code> (<code>git checkout -b feature/my-change</code>).</li>
   <li>Make your changes following the project conventions.</li>
   <li>Run <code>cargo build</code> and <code>cargo test</code> to verify everything works.</li>
   <li><strong>Commit</strong> your changes with a clear message.</li>
   <li><strong>Push</strong> to your fork.</li>
-  <li>Open a <strong>Pull Request</strong> from your branch to the main repository.</li>
+  <li>Open a <strong>Pull Request</strong> from your branch against the <code>dev</code> branch of the main repository.</li>
 </ol>
+
+<p>
+  Start from the latest <code>dev</code> before creating your branch:
+</p>
+
+<pre><code>git fetch origin
+git checkout dev
+git pull origin dev
+git checkout -b feature/my-change</code></pre>
+
+<h2>Branch Model</h2>
+
+<ul>
+  <li><code>dev</code> is the integration branch. Open every pull request against <code>dev</code>.</li>
+  <li><code>main</code> is the release branch. Maintainers merge <code>dev</code> into <code>main</code> for releases; do not target <code>main</code> with feature or fix pull requests.</li>
+  <li>Base your branch on the latest <code>dev</code> and keep it up to date while the pull request is open.</li>
+</ul>
 
 <h2>Contributing Plugins</h2>
 
