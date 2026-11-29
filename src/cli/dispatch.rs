@@ -2,13 +2,23 @@ use crate::addons::model::AddonKind;
 use crate::cli::args::{AddonKindArg, Cli, Commands};
 use crate::cli::{
     Context, addon_cmd, backup_cmd, build_info_cmd, completions, config_cmd, doctor, env_cmd,
-    fetch, logo_cmd, modules, overrides, paths_cmd, run_cmd, schema_cmd, settings, theme_cmd,
-    uninstall_cmd, update_cmd, wasm_cmd,
+    fetch, logo_cmd, modules, overrides, paths_cmd, run_cmd, schema_cmd, settings, share,
+    theme_cmd, uninstall_cmd, update_cmd, wasm_cmd,
 };
 use crate::error::XFetchError;
 use crate::runtime;
 
 pub fn run(mut cli: Cli) -> Result<(), XFetchError> {
+    if cli.share {
+        if !share::args_allowed() {
+            return Err(XFetchError::Usage(
+                "Use xfetch --share, xfetch --share --json, or xfetch --share --config <path>."
+                    .to_string(),
+            ));
+        }
+        return share::run(&cli);
+    }
+
     settings::init(&cli);
     overrides::validate(&cli)?;
     let overrides = overrides::build(&cli);
