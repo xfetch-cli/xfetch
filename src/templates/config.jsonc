@@ -98,5 +98,9 @@
         "cpu": "{model} · {cores} núcleos · {freq}",
         "gpu": "{vendor} {model}"
     },
+    // Modules hidden by `xfetch --share`, in addition to the sensitive
+    // defaults. Keys come from `xfetch --list-modules`; `plugin` hides all
+    // plugin output and `packages` hides every `packages:<manager>` key.
+    "share_hide": [],
     "palette_style": "circles"
 }

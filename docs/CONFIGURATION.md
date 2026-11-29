@@ -661,6 +661,10 @@
       <td>Skip the network request for the <code>public_ip</code> module.</td>
     </tr>
     <tr>
+      <td><code>share_hide</code></td><td>array of strings</td>
+      <td>Extra module keys hidden by <code>xfetch --share</code>. The identifying modules are always hidden. Hiding <code>packages</code> also hides <code>packages:&lt;manager&gt;</code>, and hiding <code>plugin</code> hides every plugin key.</td>
+    </tr>
+    <tr>
       <td><code>disable_cache</code></td><td>boolean</td>
       <td>Disable the on-disk cache used for slow probes (e.g. package counts).</td>
     </tr>
@@ -670,6 +674,16 @@
     </tr>
   </tbody>
 </table>
+
+<p>
+  <code>share_hide</code> adds modules to the share-mode privacy filter. It
+  does not replace the built-in hidden list. Use
+  <code>xfetch --list-modules</code> to list valid module keys.
+</p>
+
+<pre><code class="language-jsonc">{
+    &quot;share_hide&quot;: [&quot;disk&quot;, &quot;battery&quot;]
+}</code></pre>
 
 <h2>Layouts</h2>
 
