@@ -59,15 +59,15 @@ python3 scripts/generate_attributions.py
 | `cpp_demangle` | 0.5.1 | MIT OR Apache-2.0 | no | <https://github.com/gimli-rs/cpp_demangle> |
 | `cpufeatures` | 0.2.17 | MIT OR Apache-2.0 | no | <https://github.com/RustCrypto/utils> |
 | `cpufeatures` | 0.3.1 | MIT OR Apache-2.0 | no | <https://github.com/RustCrypto/utils> |
-| `cranelift-assembler-x64` | 0.137.3 | Apache-2.0 WITH LLVM-exception | no | <https://crates.io/crates/cranelift-assembler-x64/0.137.3> |
-| `cranelift-bforest` | 0.137.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `cranelift-bitset` | 0.137.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `cranelift-codegen` | 0.137.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `cranelift-codegen-shared` | 0.137.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `cranelift-control` | 0.137.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `cranelift-entity` | 0.137.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `cranelift-frontend` | 0.137.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `cranelift-native` | 0.137.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `cranelift-assembler-x64` | 0.138.0 | Apache-2.0 WITH LLVM-exception | no | <https://crates.io/crates/cranelift-assembler-x64/0.138.0> |
+| `cranelift-bforest` | 0.138.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `cranelift-bitset` | 0.138.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `cranelift-codegen` | 0.138.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `cranelift-codegen-shared` | 0.138.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `cranelift-control` | 0.138.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `cranelift-entity` | 0.138.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `cranelift-frontend` | 0.138.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `cranelift-native` | 0.138.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
 | `crc32fast` | 1.5.5 | MIT OR Apache-2.0 | no | <https://github.com/srijs/rust-crc32fast> |
 | `crossbeam-deque` | 0.8.8 | MIT OR Apache-2.0 | no | <https://github.com/crossbeam-rs/crossbeam> |
 | `crossbeam-epoch` | 0.9.21 | MIT OR Apache-2.0 | no | <https://github.com/crossbeam-rs/crossbeam> |
@@ -82,10 +82,9 @@ python3 scripts/generate_attributions.py
 | `derive_more-impl` | 2.1.1 | MIT | no | <https://github.com/JelteF/derive_more> |
 | `digest` | 0.10.7 | MIT OR Apache-2.0 | no | <https://github.com/RustCrypto/traits> |
 | `digest` | 0.11.3 | MIT OR Apache-2.0 | no | <https://github.com/RustCrypto/traits> |
-| `directories-next` | 2.0.0 | MIT OR Apache-2.0 | no | <https://github.com/xdg-rs/dirs/tree/master/directories> |
+| `directories` | 6.0.0 | MIT OR Apache-2.0 | no | <https://github.com/soc/directories-rs> |
 | `dirs` | 7.0.0 | MIT OR Apache-2.0 | yes | <https://codeberg.org/dirs/dirs-rs> |
 | `dirs-sys` | 0.5.0 | MIT OR Apache-2.0 | no | <https://github.com/dirs-dev/dirs-sys-rs> |
-| `dirs-sys-next` | 0.1.2 | MIT OR Apache-2.0 | no | <https://github.com/xdg-rs/dirs/tree/master/dirs-sys> |
 | `dispatch2` | 0.3.1 | Zlib OR Apache-2.0 OR MIT | no | <https://github.com/madsmtm/objc2> |
 | `displaydoc` | 0.2.7 | MIT OR Apache-2.0 | no | <https://github.com/yaahc/displaydoc> |
 | `document-features` | 0.2.12 | MIT OR Apache-2.0 | no | <https://github.com/slint-ui/document-features> |
@@ -184,8 +183,8 @@ python3 scripts/generate_attributions.py
 | `postcard` | 1.1.3 | MIT OR Apache-2.0 | no | <https://github.com/jamesmunns/postcard> |
 | `potential_utf` | 0.1.6 | Unicode-3.0 | no | <https://github.com/unicode-org/icu4x> |
 | `proc-macro2` | 1.0.107 | MIT OR Apache-2.0 | no | <https://github.com/dtolnay/proc-macro2> |
-| `pulley-interpreter` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime/tree/main/pulley> |
-| `pulley-macros` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime/tree/main/pulley/macros> |
+| `pulley-interpreter` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime/tree/main/pulley> |
+| `pulley-macros` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime/tree/main/pulley/macros> |
 | `pxfm` | 0.1.30 | BSD-3-Clause OR Apache-2.0 | no | <https://github.com/awxkee/pxfm> |
 | `quick-error` | 2.0.1 | MIT/Apache-2.0 | no | <http://github.com/tailhook/quick-error> |
 | `quote` | 1.0.47 | MIT OR Apache-2.0 | no | <https://github.com/dtolnay/quote> |
@@ -195,7 +194,6 @@ python3 scripts/generate_attributions.py
 | `rayon` | 1.12.0 | MIT OR Apache-2.0 | no | <https://github.com/rayon-rs/rayon> |
 | `rayon-core` | 1.13.0 | MIT OR Apache-2.0 | no | <https://github.com/rayon-rs/rayon> |
 | `redox_syscall` | 0.5.18 | MIT | no | <https://gitlab.redox-os.org/redox-os/syscall> |
-| `redox_users` | 0.4.6 | MIT | no | <https://gitlab.redox-os.org/redox-os/users> |
 | `redox_users` | 0.5.3 | MIT | no | <https://gitlab.redox-os.org/redox-os/users> |
 | `regalloc2` | 0.15.2 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/regalloc2> |
 | `rgb` | 0.8.53 | MIT | no | <https://github.com/kornelski/rust-rgb> |
@@ -271,35 +269,33 @@ python3 scripts/generate_attributions.py
 | `wasm-bindgen-macro` | 0.2.130 | MIT OR Apache-2.0 | no | <https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro> |
 | `wasm-bindgen-macro-support` | 0.2.130 | MIT OR Apache-2.0 | no | <https://github.com/wasm-bindgen/wasm-bindgen/tree/main/crates/macro-support> |
 | `wasm-bindgen-shared` | 0.2.130 | MIT OR Apache-2.0 | no | <https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared> |
-| `wasm-encoder` | 0.261.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasm-encoder> |
 | `wasm-encoder` | 0.263.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasm-encoder> |
-| `wasm-metadata` | 0.261.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasm-metadata> |
-| `wasmparser` | 0.261.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmparser> |
+| `wasm-metadata` | 0.263.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasm-metadata> |
 | `wasmparser` | 0.263.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmparser> |
-| `wasmprinter` | 0.261.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmprinter> |
-| `wasmtime` | 50.0.3 | Apache-2.0 WITH LLVM-exception | yes | <https://github.com/bytecodealliance/wasmtime> |
-| `wasmtime-environ` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `wasmtime-internal-cache` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `wasmtime-internal-component-macro` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `wasmtime-internal-component-util` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `wasmtime-internal-core` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://crates.io/crates/wasmtime-internal-core/50.0.3> |
-| `wasmtime-internal-cranelift` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `wasmtime-internal-fiber` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `wasmtime-internal-jit-debug` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `wasmtime-internal-jit-icache-coherence` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `wasmtime-internal-unwinder` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `wasmtime-internal-versioned-export-macros` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `wasmtime-internal-wit-bindgen` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `wasmtime-wasi` | 50.0.3 | Apache-2.0 WITH LLVM-exception | yes | <https://github.com/bytecodealliance/wasmtime> |
-| `wasmtime-wasi-io` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmprinter` | 0.263.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmprinter> |
+| `wasmtime` | 51.0.0 | Apache-2.0 WITH LLVM-exception | yes | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmtime-environ` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmtime-internal-cache` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmtime-internal-component-macro` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmtime-internal-component-util` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmtime-internal-core` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://crates.io/crates/wasmtime-internal-core/51.0.0> |
+| `wasmtime-internal-cranelift` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmtime-internal-fiber` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmtime-internal-jit-debug` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmtime-internal-jit-icache-coherence` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmtime-internal-unwinder` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmtime-internal-versioned-export-macros` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmtime-internal-wit-bindgen` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmtime-wasi` | 51.0.0 | Apache-2.0 WITH LLVM-exception | yes | <https://github.com/bytecodealliance/wasmtime> |
+| `wasmtime-wasi-io` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
 | `wast` | 263.0.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wast> |
 | `wast` | 35.0.2 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wast> |
 | `wat` | 1.263.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wat> |
 | `webpki-roots` | 1.0.12 | CDLA-Permissive-2.0 | no | <https://github.com/rustls/webpki-roots> |
 | `weezl` | 0.1.12 | MIT OR Apache-2.0 | no | <https://github.com/image-rs/weezl> |
-| `wiggle` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `wiggle-generate` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
-| `wiggle-macro` | 50.0.3 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wiggle` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wiggle-generate` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
+| `wiggle-macro` | 51.0.0 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/wasmtime> |
 | `winapi` | 0.3.9 | MIT/Apache-2.0 | no | <https://github.com/retep998/winapi-rs> |
 | `winapi-i686-pc-windows-gnu` | 0.4.0 | MIT/Apache-2.0 | no | <https://github.com/retep998/winapi-rs> |
 | `winapi-util` | 0.1.11 | Unlicense OR MIT | no | <https://github.com/BurntSushi/winapi-util> |
@@ -327,8 +323,8 @@ python3 scripts/generate_attributions.py
 | `windows_x86_64_gnullvm` | 0.52.6 | MIT OR Apache-2.0 | no | <https://github.com/microsoft/windows-rs> |
 | `windows_x86_64_msvc` | 0.52.6 | MIT OR Apache-2.0 | no | <https://github.com/microsoft/windows-rs> |
 | `winnow` | 1.0.5 | MIT | no | <https://github.com/winnow-rs/winnow> |
-| `wit-component` | 0.261.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wit-component> |
-| `wit-parser` | 0.261.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wit-parser> |
+| `wit-component` | 0.263.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wit-component> |
+| `wit-parser` | 0.263.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no | <https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wit-parser> |
 | `witx` | 0.9.1 | Apache-2.0 | no | <https://github.com/WebAssembly/WASI> |
 | `writeable` | 0.6.4 | Unicode-3.0 | no | <https://github.com/unicode-org/icu4x> |
 | `xattr` | 1.7.0 | MIT OR Apache-2.0 | no | <https://github.com/Stebalien/xattr> |
@@ -351,9 +347,9 @@ python3 scripts/generate_attributions.py
 | `zlib-rs` | 0.6.8 | Zlib | no | <https://github.com/trifectatechfoundation/zlib-rs> |
 | `zmij` | 1.0.23 | MIT | no | <https://github.com/dtolnay/zmij> |
 | `zopfli` | 0.8.4 | Apache-2.0 | no | <https://github.com/zopfli-rs/zopfli> |
-| `zstd` | 0.13.5 | BSD-3-Clause | no | <https://github.com/gyscos/zstd-rs> |
-| `zstd-safe` | 7.4.1 | BSD-3-Clause | no | <https://github.com/gyscos/zstd-rs> |
-| `zstd-sys` | 2.1.3+zstd.1.5.7 | BSD-3-Clause AND BSD-2-Clause | no | <https://github.com/gyscos/zstd-rs> |
+| `zstd` | 0.14.5 | BSD-3-Clause | no | <https://github.com/gyscos/zstd-rs> |
+| `zstd-safe` | 8.4.0 | BSD-3-Clause | no | <https://github.com/gyscos/zstd-rs> |
+| `zstd-sys` | 2.2.0+zstd.1.6.0 | BSD-3-Clause AND BSD-2-Clause | no | <https://github.com/gyscos/zstd-rs> |
 | `zune-core` | 0.5.3 | MIT OR Apache-2.0 OR Zlib | no | <https://github.com/etemesi254/zune-image> |
 | `zune-jpeg` | 0.5.15 | MIT OR Apache-2.0 OR Zlib | no | <https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg> |
 
