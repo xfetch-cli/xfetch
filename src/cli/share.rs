@@ -80,20 +80,19 @@ fn share_config(mut config: Config) -> Config {
 }
 
 fn visible_modules(modules: &[ModuleConfig], hide: &[String]) -> Vec<ModuleConfig> {
-    modules
-        .iter()
-        .filter_map(|module| match module {
-            ModuleConfig::Simple(key) if !is_hidden(key, hide) => Some(module.clone()),
-            ModuleConfig::Simple(_) => None,
-            ModuleConfig::Group { title, modules } => {
-                let children = visible_modules(modules, hide);
-                (!children.is_empty()).then(|| ModuleConfig::Group {
-                    title: title.clone(),
-                    modules: children,
-                })
+    let mut visible = Vec::new();
+
+    for module in modules {
+        match module {
+            ModuleConfig::Simple(key) if !is_hidden(key, hide) => visible.push(module.clone()),
+            ModuleConfig::Simple(_) => {}
+            ModuleConfig::Group { modules, .. } => {
+                visible.extend(visible_modules(modules, hide));
             }
-        })
-        .collect()
+        }
+    }
+
+    visible
 }
 
 fn is_hidden(key: &str, hide: &[String]) -> bool {

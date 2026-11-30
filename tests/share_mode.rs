@@ -170,3 +170,31 @@ fn share_rejects_other_layout_options() {
     assert_eq!(output.status.code(), Some(2));
     assert!(output.stdout.is_empty());
 }
+
+#[test]
+fn share_text_omits_custom_group_titles() {
+    let dir = temp_dir("share-group-title");
+    write_config(
+        &dir,
+        r#"{
+            "layout": "minimal",
+            "modules": [
+                { "type": "group", "title": "Portatil de Laura", "modules": ["os"] }
+            ]
+        }"#,
+    );
+
+    let normal = text_output(&command(&dir, &[]));
+    let shared = text_output(&command(&dir, &["--share"]));
+    std::fs::remove_dir_all(&dir).expect("remove temporary test directory");
+
+    assert!(
+        normal.contains("Portatil de Laura"),
+        "normal output lost the group title"
+    );
+    assert!(has_line(&shared, "os"), "share output lost the OS field");
+    assert!(
+        !shared.contains("Portatil de Laura"),
+        "share output exposed the group title"
+    );
+}
