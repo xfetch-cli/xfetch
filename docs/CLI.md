@@ -1027,6 +1027,11 @@ xfetch --share --config ~/.config/xfetch/config.jsonc</code></pre>
 </p>
 
 <p>
+  Share mode omits custom group titles and includes the modules inside each group
+  that pass the share filters.
+</p>
+
+<p>
   Share mode always hides the identifying core modules: <code>user</code>,
   <code>hostname</code>/<code>host</code>, <code>header</code>,
   <code>local_ip</code>, <code>local_ip:v6</code>, <code>public_ip</code>,
