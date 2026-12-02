@@ -1,0 +1,62 @@
+use clap::{Subcommand, ValueEnum};
+
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AddonKindArg {
+    Plugin,
+    Effect,
+    Extension,
+    Command,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum AddonCommands {
+    /// Install an addon from a catalog name, local path, repository, wasm file or URL.
+    Install {
+        path: Option<String>,
+        #[arg(long, short)]
+        repo: Option<String>,
+        /// Expected SHA-256 (hex) of a downloaded wasm artifact.
+        #[arg(long, value_name = "HEX")]
+        sha256: Option<String>,
+        /// Override the installed name for a direct wasm file or URL.
+        #[arg(long)]
+        name: Option<String>,
+        /// Sidecar manifest to attach to a direct wasm file or URL.
+        #[arg(long, value_name = "FILE")]
+        manifest: Option<String>,
+        /// Install every addon available in the catalog.
+        #[arg(long)]
+        all: bool,
+        /// Reinstall addons that are already installed (with --all).
+        #[arg(long)]
+        force: bool,
+    },
+    /// Update an installed addon, or every installed addon with --all.
+    Update {
+        name: Option<String>,
+        /// Update every installed addon.
+        #[arg(long)]
+        all: bool,
+        /// Only check; exit with code 1 when an update is available.
+        #[arg(long)]
+        check: bool,
+        /// Reinstall even when the catalog version is not newer.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Restore the previous artifact saved by the last update.
+    Rollback { name: String },
+    /// List installed addons.
+    List {
+        /// Show kind, runtime, version, capabilities and enabled state.
+        #[arg(long, short)]
+        verbose: bool,
+    },
+    /// Show one installed addon and its configuration snippet.
+    Info { name: String },
+    /// Search the remote catalog. Omit the query to list everything.
+    #[command(alias = "available")]
+    Search { query: Option<String> },
+    /// Remove an installed addon.
+    Remove { name: String },
+}

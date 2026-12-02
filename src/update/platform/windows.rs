@@ -67,7 +67,7 @@ pub(crate) fn run_winget_update(
                 ),
             });
         }
-        if !super::super::confirm(&release.version, options)? {
+        if !super::super::flow::confirm(&release.version, options)? {
             return Ok(UpdateOutcome::Manual {
                 message: "Update cancelled.".to_string(),
             });
@@ -88,7 +88,7 @@ pub(crate) fn run_winget_update(
 
     match status {
         Ok(status) if status.success() => {
-            if super::super::installed_version(executable)
+            if super::super::version::installed_version(executable)
                 .is_some_and(|version| version >= release.version)
             {
                 Ok(UpdateOutcome::Updated {

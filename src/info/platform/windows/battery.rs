@@ -46,24 +46,4 @@ fn battery_label(ac_line: u8, flags: u8, percent: u8) -> &'static str {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_battery_label_mapping() {
-        assert_eq!(battery_label(AC_OFFLINE, 0, 42), "Discharging");
-        assert_eq!(battery_label(AC_ONLINE, 0, 100), "Charged");
-        assert_eq!(
-            battery_label(AC_ONLINE, BATTERY_FLAG_CHARGING, 80),
-            "Charging"
-        );
-        assert_eq!(battery_label(AC_ONLINE, 0, 80), "Charging");
-        assert_eq!(battery_label(255, 0, 80), "Unknown");
-    }
-
-    #[test]
-    fn test_get_battery_info_format() {
-        let battery = get_battery_info();
-        assert!(battery.contains('%') || battery == NA);
-    }
-}
+mod tests;

@@ -50,29 +50,4 @@ pub fn gpu_fields(line: &str) -> HashMap<String, String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_gpu_fields_lspci_bracket() {
-        let f = gpu_fields("GP106 [GeForce GTX 1060 6GB]");
-        assert_eq!(f.get("name").unwrap(), "GeForce GTX 1060 6GB");
-        assert_eq!(f.get("vendor").unwrap(), "NVIDIA");
-        assert_eq!(f.get("model").unwrap(), "GTX 1060");
-        assert_eq!(f.get("vram").unwrap(), "6GB");
-    }
-
-    #[test]
-    fn test_gpu_fields_plain_line() {
-        let f = gpu_fields("NVIDIA GeForce GTX 1060 6GB");
-        assert_eq!(f.get("vendor").unwrap(), "NVIDIA");
-        assert_eq!(f.get("model").unwrap(), "GTX 1060");
-    }
-
-    #[test]
-    fn test_gpu_fields_unknown() {
-        let f = gpu_fields("mystery hardware");
-        assert_eq!(f.get("name").unwrap(), "mystery hardware");
-        assert!(!f.contains_key("vendor"));
-    }
-}
+mod tests;

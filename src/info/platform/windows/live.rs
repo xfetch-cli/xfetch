@@ -12,14 +12,4 @@ pub const LIVE_MODULES: &[&str] = &["cpu", "memory", "swap", "disk", "uptime", "
 pub const DEFAULT_LIVE_REFRESH_SECS: u64 = 5;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_windows_live_modules_exclude_battery() {
-        assert!(
-            !LIVE_MODULES.contains(&"battery"),
-            "battery is heavy on Windows and must be opt-in"
-        );
-    }
-}
+mod tests;

@@ -18,13 +18,4 @@ pub fn live_policy() -> LivePolicy {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_macos_live_modules_non_empty() {
-        let policy = live_policy();
-        assert!(!policy.modules.is_empty());
-        assert!(policy.default_refresh_secs > 0);
-    }
-}
+mod tests;

@@ -22,6 +22,7 @@ pub(crate) struct Screen<'a> {
     pub title: &'a str,
     pub help: &'a str,
     pub preview: &'a [String],
+    pub options_title: &'a str,
     pub options: &'a [(bool, String)],
     pub status: &'a str,
 }
@@ -66,7 +67,14 @@ pub(crate) fn draw(screen: &Screen<'_>) -> io::Result<()> {
     let options_top = 1 + preview_height + 1;
     let status_row = height.saturating_sub(1);
     let options_height = status_row.saturating_sub(options_top);
-    draw_options(&mut out, options_top, options_height, width, screen.options)?;
+    draw_options(
+        &mut out,
+        options_top,
+        options_height,
+        width,
+        screen.options_title,
+        screen.options,
+    )?;
 
     queue!(
         out,
@@ -121,19 +129,19 @@ fn draw_options(
     y: usize,
     height: usize,
     width: usize,
+    title: &str,
     options: &[(bool, String)],
 ) -> io::Result<()> {
     if height < 3 || width < 4 {
         return Ok(());
     }
     let inner = width.saturating_sub(2);
+    let title = fit_plain(title, inner.saturating_sub(3));
+    let fill = inner.saturating_sub(console::measure_text_width(&title) + 3);
     queue!(
         out,
         MoveTo(0, y as u16),
-        Print(format!(
-            "┌─ options {}┐",
-            "─".repeat(inner.saturating_sub(10))
-        ))
+        Print(format!("┌─ {} {}┐", title, "─".repeat(fill)))
     )?;
     for row in 0..height.saturating_sub(2) {
         let (selected, text) = options
@@ -196,27 +204,4 @@ pub(crate) fn fit_plain(value: &str, width: usize) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn ans_fitting_pads_to_exact_width() {
-        let line = "\x1b[31mred\x1b[0m";
-        let fitted = fit_ansi(line, 6);
-        assert_eq!(console::measure_text_width(&strip_ansi_codes(&fitted)), 6);
-        assert!(fitted.contains("\x1b[31m"));
-    }
-
-    #[test]
-    fn plain_fitting_truncates_long_text() {
-        assert_eq!(fit_plain("abcdef", 4), "a...");
-    }
-
-    #[test]
-    fn preview_height_never_panics_on_small_terminals() {
-        for height in 0..40 {
-            let _ = preview_height(height);
-            let _ = options_height(height);
-        }
-    }
-}
+mod tests;

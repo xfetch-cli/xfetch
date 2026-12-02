@@ -80,21 +80,4 @@ fn start_ticker(engine: Engine) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn deadline_rounds_up_to_ticks() {
-        assert_eq!(deadline_ticks(Duration::from_millis(1)), 2);
-        assert_eq!(deadline_ticks(Duration::from_millis(10)), 2);
-        assert_eq!(deadline_ticks(Duration::from_millis(11)), 3);
-        assert_eq!(deadline_ticks(Duration::from_secs(30)), 3001);
-    }
-
-    #[test]
-    fn engine_is_shared() {
-        let first = engine();
-        let second = engine();
-        assert!(std::ptr::eq(first, second));
-    }
-}
+mod tests;
