@@ -74,34 +74,4 @@ fn process_identity(pid: i32) -> Option<(String, u64)> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_legacy_and_new_pid_files() {
-        assert_eq!(
-            parse("123"),
-            Some(PidIdentity {
-                pid: 123,
-                start_time: None
-            })
-        );
-        assert_eq!(
-            parse("123 456\n"),
-            Some(PidIdentity {
-                pid: 123,
-                start_time: Some(456)
-            })
-        );
-        assert_eq!(parse("not-a-pid"), None);
-        assert_eq!(parse("-1"), None);
-    }
-
-    #[test]
-    fn rejects_missing_processes() {
-        assert!(!matches(&PidIdentity {
-            pid: i32::MAX,
-            start_time: Some(1)
-        }));
-    }
-}
+mod tests;

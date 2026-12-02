@@ -71,14 +71,4 @@ pub fn get_packages_breakdown() -> Vec<(String, String)> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_windows_detectors_safe() {
-        let windows = get_packages_breakdown();
-        for (_, v) in &windows {
-            assert!(v.contains('('));
-        }
-    }
-}
+mod tests;

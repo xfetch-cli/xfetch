@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use super::output::right_columns;
 
+// Truncate line counts display width.
 #[test]
 fn truncate_line_counts_display_width() {
     let line = "秘密の距離秘密の距離";
@@ -72,6 +73,7 @@ fn wait_for_hangup(fd: libc::c_int) -> bool {
     }
 }
 
+// Fd hung up tracks the pty master.
 #[test]
 fn test_fd_hung_up_tracks_the_pty_master() {
     let _guard = PTY_TEST_LOCK
@@ -110,6 +112,7 @@ fn test_fd_hung_up_tracks_the_pty_master() {
     let _ = wait_for_hangup(slave.0);
 }
 
+// Fd hung up detects a closed pipe.
 #[test]
 fn fd_hung_up_detects_a_closed_pipe() {
     let mut fds = [0; 2];
@@ -126,6 +129,7 @@ fn fd_hung_up_detects_a_closed_pipe() {
     );
 }
 
+// Text and logo fill the terminal width.
 #[test]
 fn text_and_logo_fill_the_terminal_width() {
     for (term, logo, gap) in [
@@ -146,6 +150,7 @@ fn text_and_logo_fill_the_terminal_width() {
     }
 }
 
+// Oversized logo does not underflow.
 #[test]
 fn oversized_logo_does_not_underflow() {
     let (content, spacer) = right_columns(10, 12, 6);

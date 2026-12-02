@@ -4,6 +4,7 @@ use crate::config::Config;
 use crate::ui::nodes::RenderNode;
 use console::strip_ansi_codes;
 
+// Color sgr accepts names indexes and hex.
 #[test]
 fn test_color_sgr_accepts_names_indexes_and_hex() {
     assert_eq!(color_sgr("Cyan"), "36");
@@ -15,6 +16,7 @@ fn test_color_sgr_accepts_names_indexes_and_hex() {
     assert_eq!(color_sgr("  #ff8800  "), "38;2;255;136;0");
 }
 
+// Color sgr falls back for invalid values.
 #[test]
 fn test_color_sgr_falls_back_for_invalid_values() {
     assert_eq!(color_sgr("#F00"), "37");
@@ -23,6 +25,7 @@ fn test_color_sgr_falls_back_for_invalid_values() {
     assert_eq!(color_sgr("nonsense"), "37");
 }
 
+// Module colors use the full color parser.
 #[test]
 fn test_module_colors_use_the_full_color_parser() {
     let mut config = Config::default();
@@ -40,6 +43,7 @@ fn test_module_colors_use_the_full_color_parser() {
     assert_eq!(get_color_code("unknown", &config), "37");
 }
 
+// Known color detection matches the parser.
 #[test]
 fn test_known_color_detection_matches_the_parser() {
     assert!(is_known_color("Cyan"));
@@ -51,6 +55,7 @@ fn test_known_color_detection_matches_the_parser() {
     assert!(!is_known_color("256"));
 }
 
+// Render classic empty.
 #[test]
 // Test that classic render doesn't crash with empty nodes
 fn test_render_classic_empty() {
@@ -61,6 +66,7 @@ fn test_render_classic_empty() {
     assert!(lines.is_empty() || !lines.is_empty());
 }
 
+// Render side block empty.
 #[test]
 // Test that side block render doesn't crash with empty nodes
 fn test_render_side_block_empty() {
@@ -71,6 +77,7 @@ fn test_render_side_block_empty() {
     assert!(lines.is_empty() || !lines.is_empty());
 }
 
+// Render section box groups.
 #[test]
 // Test that section-box renders a bordered box per group
 fn test_render_section_box_groups() {
@@ -122,6 +129,7 @@ fn right_border_widths(lines: &[String]) -> Vec<usize> {
         .collect()
 }
 
+// Render classic box cjk width.
 #[test]
 fn test_render_classic_box_cjk_width() {
     let config = Config::default();
@@ -146,6 +154,7 @@ fn test_render_classic_box_cjk_width() {
     );
 }
 
+// Render section box cjk width.
 #[test]
 fn test_render_section_box_cjk_width() {
     let config = Config::default();
@@ -173,6 +182,7 @@ fn test_render_section_box_cjk_width() {
     );
 }
 
+// Render side block cjk width.
 #[test]
 fn test_render_side_block_cjk_width() {
     let config = Config::default();
@@ -197,6 +207,7 @@ fn test_render_side_block_cjk_width() {
     );
 }
 
+// Format line with keys.
 #[test]
 fn test_format_line_with_keys() {
     let config = Config {
@@ -212,6 +223,7 @@ fn test_format_line_with_keys() {
     assert!(stripped.contains("\u{f2db}"));
 }
 
+// Format line no keys by default.
 #[test]
 fn test_format_line_no_keys_by_default() {
     let config = Config::default();
@@ -219,6 +231,7 @@ fn test_format_line_no_keys_by_default() {
     assert!(!line.contains("cpu"));
 }
 
+// Format line label renames key.
 #[test]
 fn test_format_line_label_renames_key() {
     let config = Config {
@@ -233,6 +246,7 @@ fn test_format_line_label_renames_key() {
     assert!(!line.contains("cpu:"));
 }
 
+// Format line empty label hides key.
 #[test]
 fn test_format_line_empty_label_hides_key() {
     let config = Config {
@@ -245,6 +259,7 @@ fn test_format_line_empty_label_hides_key() {
     assert!(!line.contains("cpu"));
 }
 
+// Format line label shows without show keys.
 #[test]
 fn test_format_line_label_shows_without_show_keys() {
     let config = Config {
@@ -257,6 +272,7 @@ fn test_format_line_label_shows_without_show_keys() {
     assert!(line.contains("cpu2:"));
 }
 
+// Render minimal labels.
 #[test]
 fn test_render_minimal_labels() {
     let config = Config {
@@ -285,6 +301,7 @@ fn test_render_minimal_labels() {
     assert_eq!(lines[1], "Apple M4 Max");
 }
 
+// Render tree empty.
 #[test]
 // Test that tree render doesn't crash with empty nodes
 fn test_render_tree_empty() {

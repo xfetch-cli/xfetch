@@ -258,28 +258,4 @@ pub(super) fn validate_restored_config(path: &Path) -> serde_json::Value {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::store::{expand_path, format_utc};
-    use super::*;
-    use base64::Engine;
-    use base64::engine::general_purpose::STANDARD as BASE64;
-
-    #[test]
-    fn format_utc_matches_a_known_timestamp() {
-        assert_eq!(format_utc(0), "1970-01-01T00:00:00Z");
-        assert_eq!(format_utc(1_600_000_000), "2020-09-13T12:26:40Z");
-    }
-
-    #[test]
-    fn expand_path_handles_home_and_relative_paths() {
-        assert!(expand_path("~/x").is_absolute());
-        assert_eq!(expand_path("relative"), PathBuf::from("relative"));
-    }
-
-    #[test]
-    fn text_and_binary_files_roundtrip_through_base64() {
-        let original = b"\x00\x01hello";
-        let encoded = BASE64.encode(original);
-        assert_eq!(BASE64.decode(encoded).unwrap(), original);
-    }
-}
+mod tests;
