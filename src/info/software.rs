@@ -1,8 +1,8 @@
 use std::env;
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 use std::path::Path;
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 const ENV_SHELL: &str = "SHELL";
 const ENV_TERM_PROGRAM: &str = "TERM_PROGRAM";
 const ENV_WT_SESSION: &str = "WT_SESSION";
