@@ -23,8 +23,12 @@ mod win_daemon;
 mod x;
 #[cfg(unix)]
 pub use daemon::{draw_daemon, stop_daemon};
+pub(crate) use layout::get_content_lines;
 pub use layout::{LAYOUT_NAMES, is_known_layout};
 pub(crate) use logo::LogoDiagnostics;
+pub(crate) use print::truncate_line;
+pub(crate) use renders::color_sgr;
+pub(crate) use x::expand_path;
 
 pub(crate) fn logo_diagnostics(config: &Config, term_width: usize) -> LogoDiagnostics {
     logo::diagnostics(config, term_width)

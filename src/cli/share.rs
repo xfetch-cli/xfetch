@@ -95,7 +95,7 @@ fn visible_modules(modules: &[ModuleConfig], hide: &[String]) -> Vec<ModuleConfi
     visible
 }
 
-fn is_hidden(key: &str, hide: &[String]) -> bool {
+pub(crate) fn is_hidden(key: &str, hide: &[String]) -> bool {
     DEFAULT_HIDDEN
         .iter()
         .copied()
@@ -103,7 +103,7 @@ fn is_hidden(key: &str, hide: &[String]) -> bool {
         .any(|hidden| matches_hidden(key, hidden))
 }
 
-fn matches_hidden(key: &str, hidden: &str) -> bool {
+pub(crate) fn matches_hidden(key: &str, hidden: &str) -> bool {
     key == hidden
         || key
             .strip_prefix(hidden)

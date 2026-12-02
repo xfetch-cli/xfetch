@@ -3,7 +3,7 @@ use crossterm::style::Color;
 
 pub(crate) const LOGO_INFO_GAP: &str = "  ";
 
-fn truncate_line(line: &str, max_visible: usize) -> String {
+pub(crate) fn truncate_line(line: &str, max_visible: usize) -> String {
     let stripped_len = console::measure_text_width(&strip_ansi_codes(line));
     if stripped_len <= max_visible {
         return line.to_string();
