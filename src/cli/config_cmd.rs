@@ -56,12 +56,14 @@ pub fn run(
             from,
             dry_run,
             root,
+            allow_external_paths,
             passphrase_file,
-        } => crate::cli::backup_cmd::restore(
+        } => crate::cli::backup_restore::restore(
             config_path,
             from,
             dry_run,
             root,
+            allow_external_paths,
             passphrase_file,
             cli.json,
         ),

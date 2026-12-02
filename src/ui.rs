@@ -14,6 +14,8 @@ mod layout;
 mod live;
 mod logo;
 pub(crate) mod nodes;
+#[cfg(unix)]
+mod pidfile;
 mod print;
 mod renders;
 #[cfg(windows)]

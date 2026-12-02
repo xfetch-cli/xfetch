@@ -5,7 +5,7 @@ use crate::config::{
 };
 use crate::error::XFetchError;
 use crate::runtime;
-use crate::themes::{export_current_theme, list_themes, remove_theme, set_active_theme};
+use crate::themes::{export_current_theme, list_themes, policy, remove_theme, set_active_theme};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -377,8 +377,14 @@ fn fetch_index() -> Result<ThemeIndex, XFetchError> {
     }
     let source = std::env::var("XFETCH_THEME_INDEX").unwrap_or_else(|_| THEMES_INDEX.to_string());
     let text = fetch_text(&source, THEME_INDEX_LIMIT).map_err(XFetchError::Network)?;
-    serde_json::from_str(&text)
-        .map_err(|err| XFetchError::Network(format!("invalid theme index: {err}")))
+    let index: ThemeIndex = serde_json::from_str(&text)
+        .map_err(|err| XFetchError::Network(format!("invalid theme index: {err}")))?;
+    for entry in &index.themes {
+        policy::validate_name(&entry.name).map_err(|err| {
+            XFetchError::Network(format!("invalid theme entry in '{}': {err}", source))
+        })?;
+    }
+    Ok(index)
 }
 
 fn fetch_theme(index: &ThemeIndex, entry: &ThemeEntry) -> Result<String, XFetchError> {
@@ -399,20 +405,11 @@ fn fetch_theme(index: &ThemeIndex, entry: &ThemeEntry) -> Result<String, XFetchE
 
 fn validate_theme(content: &str) -> Result<(), XFetchError> {
     let value = parse_jsonc_str_strict(content).map_err(XFetchError::Config)?;
-    let Some(object) = value.as_object() else {
-        return Err(XFetchError::Config(
-            "theme file must contain a JSON object".to_string(),
-        ));
-    };
-    if object.contains_key("icons") {
-        return Err(XFetchError::Config(
-            "theme files must not contain icons".to_string(),
-        ));
-    }
-    Ok(())
+    policy::validate(&value).map_err(XFetchError::Config)
 }
 
 fn fetch_text(url: &str, limit: usize) -> Result<String, String> {
+    crate::net::require_secure_url(url)?;
     let mut response = ureq::get(url)
         .config()
         .timeout_global(Some(Duration::from_secs(15)))

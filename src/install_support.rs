@@ -125,6 +125,94 @@ pub fn clone_repository(repo: &str, dest: &Path, label: &str) -> Result<(), Stri
     Ok(())
 }
 
+/// True for http(s) URLs, which install prebuilt wasm artifacts directly.
+pub fn is_url(value: &str) -> bool {
+    value.starts_with("http://") || value.starts_with("https://")
+}
+
+pub fn has_path_separator(name: &str) -> bool {
+    name.contains('/') || name.contains('\\')
+}
+
+/// Derives a guest name from a prebuilt wasm file, stripping the conventional
+/// `xfetch-<kind>-` prefix when present.
+pub fn name_from_wasm_file(path: &Path, prefix: &str) -> Option<String> {
+    let stem = path.file_stem()?.to_str()?;
+    let name = stem.strip_prefix(prefix).unwrap_or(stem);
+    (!name.is_empty()).then(|| name.to_string())
+}
+
+/// Searches the current checkout and its parent for a source directory named
+/// `path`, optionally nested under `<subdir>/` or `<subdir>/<subdir>/`.
+pub fn find_local_source_dir(path: &str, subdir: &str) -> Option<PathBuf> {
+    let candidate = PathBuf::from(path);
+    if candidate.is_dir() {
+        return Some(candidate);
+    }
+    let cwd = std::env::current_dir().ok()?;
+    let mut search = vec![
+        cwd.join(path),
+        cwd.join(subdir).join(path),
+        cwd.join(subdir).join(subdir).join(path),
+    ];
+    if let Some(parent) = cwd.parent() {
+        search.push(parent.join(subdir).join(path));
+        search.push(parent.join(subdir).join(subdir).join(path));
+    }
+    search.into_iter().find(|candidate| candidate.is_dir())
+}
+
+/// Finds a cloned source directory at the repository root or one/two levels
+/// down, matching the layouts used by the official repositories.
+pub fn find_remote_source_dir(root: &Path, name: &str, subdir: &str) -> Option<PathBuf> {
+    [
+        root.join(name),
+        root.join(subdir).join(name),
+        root.join(subdir).join(subdir).join(name),
+    ]
+    .into_iter()
+    .find(|candidate| candidate.is_dir())
+}
+
+/// Installs a wasm source directory when it declares an artifact, URL or
+/// build. Returns `false` for native crates so the caller can fall back to the
+/// cargo flow.
+pub fn install_wasm_source(
+    dir: &Path,
+    label: &str,
+    name: &str,
+    sha256: Option<&str>,
+    dest_dir: &Path,
+    prefix: &str,
+) -> Result<bool, String> {
+    use crate::wasm::install::{self, SourceAction};
+
+    match install::plan(dir, label, name)? {
+        SourceAction::Install(plan) => {
+            install::install(plan, sha256, dest_dir, prefix, name, label)?;
+        }
+        SourceAction::Download { url, manifest } => {
+            install::download_and_install(&url, manifest, sha256, dest_dir, prefix, name, label)?;
+        }
+        SourceAction::BuildThenInstall { command } => {
+            install::run_build(dir, &command)?;
+            match install::plan(dir, label, name)? {
+                SourceAction::Install(plan) => {
+                    install::install(plan, sha256, dest_dir, prefix, name, label)?;
+                }
+                _ => {
+                    return Err(format!(
+                        "Build command in '{}' did not produce a wasm artifact",
+                        dir.display()
+                    ));
+                }
+            }
+        }
+        SourceAction::NotWasm => return Ok(false),
+    }
+    Ok(true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -173,6 +261,29 @@ mod tests {
         );
         assert_eq!(mode & 0o700, 0o700, "work dir must be owner-accessible");
         fs::remove_dir_all(&dir).expect("cleanup");
+    }
+
+    #[test]
+    fn derives_names_and_finds_nested_sources() {
+        assert_eq!(
+            name_from_wasm_file(
+                Path::new("/tmp/xfetch-plugin-weather.wasm"),
+                "xfetch-plugin-"
+            ),
+            Some("weather".to_string())
+        );
+        assert!(is_url("https://example.com/plugin.wasm"));
+        assert!(has_path_separator("../x"));
+        assert!(!has_path_separator("weather"));
+
+        let root = temp_work_dir("xfetch-test-", "layout").expect("temp dir");
+        let nested = root.join("plugins").join("plugins").join("weather");
+        fs::create_dir_all(&nested).expect("nested dir");
+        assert_eq!(
+            find_remote_source_dir(&root, "weather", "plugins"),
+            Some(nested)
+        );
+        fs::remove_dir_all(&root).expect("cleanup");
     }
 
     #[test]

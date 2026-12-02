@@ -707,7 +707,9 @@ xfetch --json --restore</code></pre>
   directories are created. <code>--dry-run</code> prints the target paths
   without writing. Missing entries recorded at backup time are skipped. The
   restored main config is validated and the result is reported in the
-  <code>validation</code> field.
+  <code>validation</code> field. Restore refuses paths outside the xfetch
+  config directory, paths that climb with <code>..</code> and symlinks below
+  the restore root; bundle sizes and entry counts are capped.
 </p>
 
 <p>
@@ -715,7 +717,9 @@ xfetch --json --restore</code></pre>
   that path while auxiliary files return to their original locations.
   <code>--root &lt;DIR&gt;</code> remaps every file under the original config
   directory into a new root, which is useful for restoring a complete setup
-  elsewhere.
+  elsewhere. <code>--allow-external-paths</code> explicitly permits restoring
+  entries outside the config directory; it is unsafe for untrusted backups and
+  cannot be combined with <code>--root</code>.
 </p>
 
 <p>
@@ -856,6 +860,8 @@ xfetch man --output ~/.local/share/man/man1/xfetch.1</code></pre>
     <tr><td><code>XFETCH_COMMAND_INDEX</code></td><td>Command addon catalog URL or local path.</td></tr>
     <tr><td><code>XFETCH_COMMAND_REPO</code></td><td>Default command addon install repository.</td></tr>
     <tr><td><code>XFETCH_COMMAND_DEV_DIR</code></td><td>Extra development directory for command lookup.</td></tr>
+    <tr><td><code>XFETCH_ALLOW_BUILD</code></td><td>Allow manifest build commands non-interactively (<code>1</code>, <code>true</code> or <code>yes</code>).</td></tr>
+    <tr><td><code>XFETCH_REQUIRE_SIGNATURE</code></td><td>Fail <code>xfetch update</code> when cosign or the signature bundle is missing.</td></tr>
     <tr><td><code>XFETCH_BACKUP_PASSPHRASE</code></td><td>Passphrase for encrypted config backups.</td></tr>
     <tr><td><code>VISUAL</code>, <code>EDITOR</code></td><td>Editor used by <code>xfetch config edit</code>.</td></tr>
     <tr><td><code>XFETCH_PLUGIN_DEV_DIR</code></td><td>Extra development directory for plugin lookup.</td></tr>

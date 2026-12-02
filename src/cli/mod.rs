@@ -1,6 +1,7 @@
 pub mod addon_cmd;
 pub mod args;
 pub mod backup_cmd;
+pub mod backup_restore;
 pub mod build_info_cmd;
 pub mod completions;
 pub mod config_cmd;
