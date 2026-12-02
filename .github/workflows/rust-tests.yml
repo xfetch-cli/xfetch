@@ -81,12 +81,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install MSRV toolchain
-        uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # stable
-        with:
-          toolchain: 1.97.0
+        run: rustup toolchain install 1.97.0 --profile minimal
 
       - name: Check the workspace
-        run: cargo check --locked --all-targets
+        run: cargo +1.97.0 check --locked --all-targets
 
   coverage:
     name: coverage (llvm-cov)

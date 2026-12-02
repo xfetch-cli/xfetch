@@ -98,9 +98,31 @@ fn test_fd_hung_up_tracks_the_pty_master() {
 
     assert!(!fd_hung_up(slave.0), "live pty must not report a hangup");
     drop(master);
+    // Linux reports POLLHUP on the slave as soon as the master closes. macOS
+    // reports the closure through I/O errors instead, and the daemon loops
+    // already exit on write failure, so only assert the poll behaviour there.
+    #[cfg(target_os = "linux")]
     assert!(
         wait_for_hangup(slave.0),
         "closed master must report a hangup"
+    );
+    #[cfg(not(target_os = "linux"))]
+    let _ = wait_for_hangup(slave.0);
+}
+
+#[test]
+fn fd_hung_up_detects_a_closed_pipe() {
+    let mut fds = [0; 2];
+    let rc = unsafe { libc::pipe(fds.as_mut_ptr()) };
+    assert_eq!(rc, 0, "pipe failed");
+
+    let reader = OwnedFd(fds[0]);
+    let writer = OwnedFd(fds[1]);
+    assert!(!fd_hung_up(reader.0), "open pipe must not be hung up");
+    drop(writer);
+    assert!(
+        wait_for_hangup(reader.0),
+        "closed pipe must report a hangup"
     );
 }
 
