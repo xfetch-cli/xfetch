@@ -443,6 +443,46 @@ pub fn load_config_file(path: Option<String>) -> Config {
     load_config_inner(path, &ConfigOverrides::default(), false)
 }
 
+/// Loads the file/defaults without applying the selected theme. The TUI uses
+/// this as a base and applies the theme it is previewing itself.
+pub fn load_config_raw(path: Option<String>) -> Config {
+    let config_path = path.map(PathBuf::from).unwrap_or_else(default_config_path);
+    let value = if config_path.exists() {
+        parse_jsonc_file(&config_path)
+            .unwrap_or_else(|| serde_json::to_value(Config::default()).unwrap_or_default())
+    } else {
+        serde_json::to_value(Config::default()).unwrap_or_default()
+    };
+    serde_json::from_value(value).unwrap_or_default()
+}
+
+/// Applies a theme file on top of an in-memory config. Used by the TUI so
+/// changing the selected theme updates the preview without touching disk.
+pub fn apply_theme_to_config(config: &mut Config, theme_name: Option<&str>) {
+    config.theme = theme_name.map(str::to_string);
+    let Some(theme_name) = theme_name else {
+        return;
+    };
+    let Some(theme_value) = resolve_theme_path(theme_name).and_then(|path| parse_jsonc_file(&path))
+    else {
+        return;
+    };
+    let (theme_value, _) = match crate::themes::policy::visual_subset(&theme_value) {
+        Ok(value) => value,
+        Err(_) => return,
+    };
+    let mut merged = serde_json::to_value(Config::default()).unwrap_or_default();
+    if let Ok(current) = serde_json::to_value(&*config) {
+        deep_merge(&mut merged, &current);
+    }
+    deep_merge(&mut merged, &theme_value);
+    if let Ok(mut merged_config) = serde_json::from_value::<Config>(merged) {
+        merged_config.no_color = config.no_color;
+        *config = merged_config;
+    }
+    config.theme = Some(theme_name.to_string());
+}
+
 fn load_config_inner(
     path: Option<String>,
     overrides: &ConfigOverrides,
