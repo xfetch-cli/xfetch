@@ -6,7 +6,9 @@ use std::io::stdout;
 pub(super) fn fd_hung_up(fd: i32) -> bool {
     let mut pfd = libc::pollfd {
         fd,
-        events: 0,
+        // macOS does not report POLLHUP with an empty event mask; asking for
+        // POLLIN keeps the hangup check working on both Linux and macOS.
+        events: libc::POLLIN,
         revents: 0,
     };
     let ready = unsafe { libc::poll(&mut pfd, 1, 0) };
