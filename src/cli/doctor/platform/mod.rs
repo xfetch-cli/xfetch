@@ -65,13 +65,4 @@ fn platform_details() -> Vec<Detail> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn platform_info_has_os_and_arch() {
-        let info = collect();
-        assert!(!info.os.is_empty());
-        assert!(!info.arch.is_empty());
-    }
-}
+mod tests;

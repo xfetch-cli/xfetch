@@ -7,6 +7,7 @@ use crate::plugins::AnimationFrame;
 use crate::ui::print::{FrameGeometry, compute_frame_geometry};
 use std::time::Duration;
 
+// Event name is namespaced and null terminated.
 #[test]
 fn test_event_name_is_namespaced_and_null_terminated() {
     let name = event_name(4321);
@@ -15,6 +16,7 @@ fn test_event_name_is_namespaced_and_null_terminated() {
     assert_eq!(*name.last().unwrap(), 0);
 }
 
+// Live modules default to windows policy.
 #[test]
 fn test_live_modules_default_to_windows_policy() {
     let config = Config::default();
@@ -23,6 +25,7 @@ fn test_live_modules_default_to_windows_policy() {
     assert_eq!(modules, expected);
 }
 
+// Live modules override.
 #[test]
 fn test_live_modules_override() {
     let config = Config {
@@ -32,6 +35,7 @@ fn test_live_modules_override() {
     assert_eq!(live_modules(&config), vec!["battery"]);
 }
 
+// Live config uses simple modules.
 #[test]
 fn test_live_config_uses_simple_modules() {
     let config = Config::default();
@@ -45,6 +49,7 @@ fn test_live_config_uses_simple_modules() {
     }
 }
 
+// Truncate line preserves ansi and appends ellipsis.
 #[test]
 fn test_truncate_line_preserves_ansi_and_appends_ellipsis() {
     let line = "\u{1b}[32mabcdef\u{1b}[0m";
@@ -52,6 +57,7 @@ fn test_truncate_line_preserves_ansi_and_appends_ellipsis() {
     assert_eq!(truncate_line(line, 3), "\u{1b}[32mabc...");
 }
 
+// Scale index handles scale and empty sources.
 #[test]
 fn test_scale_index_handles_scale_and_empty_sources() {
     let state = DaemonState {
@@ -72,6 +78,7 @@ fn test_scale_index_handles_scale_and_empty_sources() {
     assert_eq!(scale_index(7, 10, &unscaled), 7);
 }
 
+// Build frame buffer pins rows and restores cursor.
 #[test]
 fn test_build_frame_buffer_pins_rows_and_restores_cursor() {
     let frame = AnimationFrame::new(50, vec!["LOGO".to_string()]);
@@ -100,6 +107,7 @@ fn test_build_frame_buffer_pins_rows_and_restores_cursor() {
     assert!(buffer.ends_with("\x1b8"), "cursor restored last");
 }
 
+// Reload watch detects change.
 #[test]
 fn test_reload_watch_detects_change() {
     let dir = std::env::temp_dir().join(format!("xfetch_win_reload_{}", std::process::id()));

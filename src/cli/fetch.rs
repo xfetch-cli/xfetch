@@ -117,22 +117,4 @@ fn template_source(cli: &Cli) -> Result<Option<String>, XFetchError> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn special_keys_are_not_probed() {
-        assert!(is_special_key("header"));
-        assert!(is_special_key("palette"));
-        assert!(!is_special_key("os"));
-        assert!(!is_special_key("packages:pacman"));
-    }
-
-    #[test]
-    fn collect_config_only_keeps_module_keys() {
-        let config = Config::default();
-        let keys = vec!["os".to_string(), "header".to_string(), "cpu".to_string()];
-        let collected = config_with_modules(&config, &keys);
-        assert_eq!(collected.modules.len(), 2);
-    }
-}
+mod tests;

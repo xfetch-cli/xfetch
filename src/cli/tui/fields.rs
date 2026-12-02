@@ -1,44 +1,57 @@
-//! Editable option rows.
+//! Editable option rows and submenu selection.
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Field {
     Layout,
     Theme,
     ShowKeys,
     ShowColors,
-    Module(String),
+    Modules,
+    Share,
 }
 
-pub(crate) fn build(module_keys: &[String]) -> Vec<Field> {
-    let mut fields = vec![
-        Field::Layout,
-        Field::Theme,
-        Field::ShowKeys,
-        Field::ShowColors,
-    ];
-    fields.extend(module_keys.iter().cloned().map(Field::Module));
-    fields
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Cursor {
+    pub selected: usize,
+    pub scroll: usize,
 }
 
-pub(crate) fn label(field: &Field) -> String {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Menu {
+    Main,
+    Modules,
+    Share,
+}
+
+impl Menu {
+    pub(crate) fn title(self) -> &'static str {
+        match self {
+            Self::Main => "options",
+            Self::Modules => "modules (space toggle, h share, esc back)",
+            Self::Share => "share mode (space toggle, esc back)",
+        }
+    }
+}
+
+pub(crate) const FIELDS: &[Field] = &[
+    Field::Layout,
+    Field::Theme,
+    Field::ShowKeys,
+    Field::ShowColors,
+    Field::Modules,
+    Field::Share,
+];
+
+pub(crate) fn label(field: Field) -> &'static str {
     match field {
-        Field::Layout => "layout".to_string(),
-        Field::Theme => "theme".to_string(),
-        Field::ShowKeys => "show_keys".to_string(),
-        Field::ShowColors => "show_colors".to_string(),
-        Field::Module(key) => key.clone(),
+        Field::Layout => "layout",
+        Field::Theme => "theme",
+        Field::ShowKeys => "show_keys",
+        Field::ShowColors => "show_colors",
+        Field::Modules => "modules",
+        Field::Share => "share",
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn builds_global_fields_before_modules() {
-        let fields = build(&["os".to_string(), "cpu".to_string()]);
-        assert_eq!(fields.len(), 6);
-        assert_eq!(fields[0], Field::Layout);
-        assert_eq!(fields[4], Field::Module("os".to_string()));
-    }
-}
+mod tests;

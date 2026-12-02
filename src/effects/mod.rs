@@ -216,42 +216,4 @@ pub fn run_effect(config: &EffectConfig, lines: &[String]) -> Result<Vec<EffectF
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_effect_binary_name() {
-        let name = effect_binary_name("decrypt");
-        if cfg!(target_os = "windows") {
-            assert_eq!(name, "xfetch-effect-decrypt.exe");
-        } else {
-            assert_eq!(name, "xfetch-effect-decrypt");
-        }
-    }
-
-    #[test]
-    fn test_receipts_and_backups_are_not_effects() {
-        assert_eq!(
-            extract_effect_name(Path::new("xfetch-effect-decrypt.install.json")),
-            None
-        );
-        assert_eq!(
-            extract_effect_name(Path::new("xfetch-effect-decrypt.bak")),
-            None
-        );
-    }
-
-    #[test]
-    fn test_find_missing_effect_returns_none() {
-        assert!(find_effect_binary("definitely_not_an_effect_xyz").is_none());
-    }
-
-    #[test]
-    fn test_run_effect_missing_binary_errors() {
-        let config = EffectConfig {
-            plugin: Some("definitely_not_an_effect_xyz".to_string()),
-            ..EffectConfig::default()
-        };
-        assert!(run_effect(&config, &["a".to_string()]).is_err());
-    }
-}
+mod tests;
