@@ -18,4 +18,3 @@ pub use datetime::get_datetime_info;
 pub use gpu::{get_gpu_info, gpu_fields};
 pub use network::get_local_ip_info;
 pub use packages::get_packages_breakdown;
-pub use software::{get_desktop_info, get_shell_info};
