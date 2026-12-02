@@ -27,6 +27,7 @@ Commands:
 
 Options:
       --share                  Print a plain report for sharing, hiding sensitive modules
+      --tui                    Open the interactive configuration preview
   -c, --config <CONFIG>        
       --gen-config             
       --logo <LOGO>            Logo to embed in the generated config, overriding the detected OS/distro (e.g. `--logo arch`, `--logo windows-11`). Only used with `--gen-config`; requires network access to the logos catalog
@@ -64,6 +65,7 @@ Examples:
   xfetch --json
   xfetch --share
   xfetch --share --json
+  xfetch --tui
   xfetch --get os,cpu,memory
   xfetch --modules os,kernel,cpu --layout compact
   xfetch --config ~/.config/xfetch/config.jsonc

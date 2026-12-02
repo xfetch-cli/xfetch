@@ -21,6 +21,7 @@ pub mod settings;
 pub mod share;
 pub mod template;
 pub mod theme_cmd;
+pub mod tui;
 pub mod uninstall_cmd;
 pub mod update_cmd;
 pub mod wasm_cmd;
