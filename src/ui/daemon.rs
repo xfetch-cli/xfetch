@@ -5,6 +5,7 @@ use crate::ui::frames::load_animation_frames;
 use crate::ui::layout;
 use crate::ui::logo;
 use crate::ui::nodes::prepare_render_tree;
+use crate::ui::pidfile;
 use crate::ui::print::{
     DaemonState, LOGO_INFO_GAP, build_daemon_frame_buffer, daemon_move_to_prompt, daemon_prepare,
     print_daemon_output, restore_terminal,
@@ -39,10 +40,7 @@ fn rows_file_path() -> PathBuf {
 }
 
 fn write_pid_file(pid: i32) {
-    if let Some(parent) = pid_file_path().parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    let _ = std::fs::write(pid_file_path(), pid.to_string());
+    pidfile::write(&pid_file_path(), pid);
 }
 
 fn write_rows_file(rows: u16) {
@@ -53,36 +51,20 @@ fn write_rows_file(rows: u16) {
 }
 
 fn remove_pid_file() {
-    let _ = std::fs::remove_file(pid_file_path());
+    pidfile::remove(&pid_file_path());
     let _ = std::fs::remove_file(rows_file_path());
 }
 
-#[cfg(target_os = "linux")]
-fn is_xfetch_process(pid: i32) -> bool {
-    match std::fs::read_to_string(format!("/proc/{}/comm", pid)) {
-        Ok(comm) => comm.trim() == "xfetch",
-        Err(_) => false,
-    }
-}
-
-#[cfg(not(target_os = "linux"))]
-fn is_xfetch_process(_pid: i32) -> bool {
-    true
-}
-
 pub fn stop_daemon() -> bool {
-    let Ok(content) = std::fs::read_to_string(pid_file_path()) else {
+    let Some(identity) = pidfile::read(&pid_file_path()) else {
         return false;
     };
-    let Ok(pid) = content.trim().parse::<i32>() else {
-        return false;
-    };
-    if !is_xfetch_process(pid) {
+    if !pidfile::matches(&identity) {
         remove_pid_file();
         return false;
     }
     unsafe {
-        libc::kill(pid, libc::SIGTERM);
+        libc::kill(identity.pid, libc::SIGTERM);
     }
     remove_pid_file();
     true

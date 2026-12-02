@@ -1,7 +1,7 @@
 //! Distro logo resolution for `--gen-config`.
 //!
 //! Fetches the ASCII art of the detected OS/distro from the `xfetch-cli/logos`
-//! catalog (index + raw files over HTTPS, via `curl` with a timeout).
+//! catalog (index + raw files over HTTPS, via the shared ureq client).
 //! Everything here is best-effort: on any failure (no network, bad catalog,
 //! invalid art) the caller falls back to the default behavior.
 //!
@@ -13,14 +13,13 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
-use crate::info::platform::shared::commands::run_cmd_with_timeout;
-
 const LOGOS_BASE_URL: &str = "https://raw.githubusercontent.com/xfetch-cli/logos/main";
 /// Env override for testing against local mirrors/fork branches
 /// (e.g. `XFETCH_LOGOS_URL=http://localhost:8000`).
 const LOGOS_URL_ENV: &str = "XFETCH_LOGOS_URL";
 const FETCH_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_ART_SIZE: usize = 64 * 1024;
+const MAX_FETCH_BYTES: u64 = 1024 * 1024;
 const MAX_LINE_WIDTH: usize = 200;
 
 fn logos_base_url() -> String {
@@ -71,7 +70,7 @@ pub fn fetch_index() -> Result<LogoIndex, String> {
     if crate::runtime::offline() {
         return Err("network access is disabled by --offline".to_string());
     }
-    let text = fetch_text(&format!("{}/logos.json", logos_base_url()))
+    let text = fetch_text(&format!("{}/logos.json", logos_base_url()), MAX_FETCH_BYTES)
         .ok_or_else(|| "failed to fetch the logo index".to_string())?;
     serde_json::from_str(&text).map_err(|err| format!("invalid logo index: {err}"))
 }
@@ -80,8 +79,11 @@ pub fn fetch_art(entry: &LogoEntry) -> Result<String, String> {
     if crate::runtime::offline() {
         return Err("network access is disabled by --offline".to_string());
     }
-    let art = fetch_text(&format!("{}/{}", logos_base_url(), entry.file))
-        .ok_or_else(|| format!("failed to fetch '{}'", entry.file))?;
+    let art = fetch_text(
+        &format!("{}/{}", logos_base_url(), entry.file),
+        MAX_FETCH_BYTES,
+    )
+    .ok_or_else(|| format!("failed to fetch '{}'", entry.file))?;
     if validate_art(&art) {
         Ok(art)
     } else {
@@ -89,12 +91,24 @@ pub fn fetch_art(entry: &LogoEntry) -> Result<String, String> {
     }
 }
 
-fn fetch_text(url: &str) -> Option<String> {
-    let output = run_cmd_with_timeout("curl", &["-fsS", "--max-time", "10", url], FETCH_TIMEOUT)?;
-    if !output.status.success() {
+fn fetch_text(url: &str, limit: u64) -> Option<String> {
+    crate::net::require_secure_url(url).ok()?;
+    let mut response = ureq::get(url)
+        .config()
+        .timeout_global(Some(FETCH_TIMEOUT))
+        .http_status_as_error(false)
+        .build()
+        .call()
+        .ok()?;
+    if !(200..300).contains(&response.status().as_u16()) {
         return None;
     }
-    String::from_utf8(output.stdout).ok()
+    response
+        .body_mut()
+        .with_config()
+        .limit(limit)
+        .read_to_string()
+        .ok()
 }
 
 /// Rejects control characters that could inject terminal escape sequences:
@@ -124,13 +138,13 @@ pub fn fetch_distro_logo(logo_override: Option<&str>) -> Option<(String, String)
         None => (detected_id.as_str(), id_like),
     };
     let category = crate::info::platform::logo_category();
-    let index: LogoIndex = fetch_text(&format!("{}/logos.json", logos_base_url()))
+    let index: LogoIndex = fetch_text(&format!("{}/logos.json", logos_base_url()), MAX_FETCH_BYTES)
         .and_then(|s| serde_json::from_str(&s).ok())?;
     let entry = resolve_entry(&index, query_id, &query_like);
     let art_path = entry
         .map(|e| e.file.clone())
         .or_else(|| index.defaults.get(category).cloned())?;
-    let art = fetch_text(&format!("{}/{art_path}", logos_base_url()))?;
+    let art = fetch_text(&format!("{}/{art_path}", logos_base_url()), MAX_FETCH_BYTES)?;
     let resolved_id = match &entry {
         Some(e) => e.id.clone(),
         None if logo_override.is_some() => {

@@ -17,6 +17,7 @@ mod windows;
 
 use super::github::{self, Client, Release};
 use super::platform;
+use super::signature;
 use crate::hash::sha256_hex;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -46,6 +47,7 @@ pub fn update_prebuilt(
         .ok_or_else(|| format!("Release {} does not publish SHA256SUMS", release.tag))?;
 
     let sums_text = client.get_text(&sums.url, MAX_SUMS, Duration::from_secs(30))?;
+    signature::verify_checksums(client, release, &sums_text)?;
     let expected = github::parse_checksum(&sums_text, &asset.name).ok_or_else(|| {
         format!(
             "SHA256SUMS does not list {}; refusing to install an unverified binary",

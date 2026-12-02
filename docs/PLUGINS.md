@@ -134,8 +134,10 @@ xfetch wasm run ./plugin.wasm --request '{"version":1,"kind":"info_provider"}'</
   repository that changes both the artifact and the manifest. A mismatch
   aborts the install before anything is written, and <code>--sha256</code> is
   enforced on every wasm install path (downloaded, checked-in, built and
-  direct file). When neither source supplies a digest, the download still
-  succeeds but xfetch prints a warning that the artifact is unverified.
+  direct file). Remote URL installs require a digest: when neither
+  <code>--sha256</code> nor the manifest supplies one, the download is
+  refused. Manifest build commands run unsandboxed and ask for confirmation;
+  <code>XFETCH_ALLOW_BUILD=1</code> allows them non-interactively.
 </blockquote>
 
 <blockquote>

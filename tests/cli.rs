@@ -303,6 +303,78 @@ fn backup_and_restore_simple_config() {
 }
 
 #[test]
+fn restore_refuses_paths_outside_the_config_dir() {
+    let dir = temp_dir("restore-traversal");
+    let config_root = dir.join("config").join("xfetch");
+    fs::create_dir_all(&config_root).unwrap();
+    let config_path = config_root.join("config.jsonc");
+    fs::write(&config_path, "{ \"layout\": \"section\" }\n").unwrap();
+
+    let evil_asset = dir.join("owned.txt");
+    let evil_config = dir.join("owned-config.jsonc");
+    let bundle_path = dir.join("malicious.json");
+    let bundle = serde_json::json!({
+        "schema_version": 1,
+        "created_unix": 1,
+        "created_utc": "1970-01-01T00:00:00Z",
+        "xfetch_version": "test",
+        "config_path": config_path.display().to_string(),
+        "theme": null,
+        "theme_path": null,
+        "config_providers": [],
+        "files": [
+            {
+                "role": "config",
+                "path": evil_config.display().to_string(),
+                "content": "{ \"layout\": \"minimal\" }\n"
+            },
+            {
+                "role": "asset",
+                "path": evil_asset.display().to_string(),
+                "encoding": "base64",
+                "content": "cHduZWQ="
+            }
+        ],
+        "missing": [],
+        "warnings": [],
+        "resolved_config": {}
+    });
+    fs::write(&bundle_path, serde_json::to_string_pretty(&bundle).unwrap()).unwrap();
+
+    let restore = command(
+        &dir,
+        &["config", "restore", "--from", bundle_path.to_str().unwrap()],
+    );
+    assert_eq!(restore.status.code(), Some(3));
+    assert!(!evil_asset.exists());
+    assert!(!evil_config.exists());
+    assert!(
+        fs::read_to_string(&config_path)
+            .unwrap()
+            .contains("section")
+    );
+
+    let allowed = command(
+        &dir,
+        &[
+            "config",
+            "restore",
+            "--from",
+            bundle_path.to_str().unwrap(),
+            "--allow-external-paths",
+        ],
+    );
+    assert!(allowed.status.success());
+    assert!(evil_asset.is_file());
+    assert!(!evil_config.exists());
+    assert!(
+        fs::read_to_string(&config_path)
+            .unwrap()
+            .contains("minimal")
+    );
+}
+
+#[test]
 fn backup_and_restore_config_roulette() {
     let dir = temp_dir("backup-roulette");
     let config_dir = dir.join("config").join("xfetch");

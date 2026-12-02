@@ -2,6 +2,7 @@
 name = "xfetch-cli"
 version = "1.0.5"
 edition = "2024"
+rust-version = "1.97.0"
 authors = ["xscriptor <x@xscriptor.com>"]
 license = "GPL-3.0-only"
 description = "Fast, customizable system information fetch tool for the terminal"

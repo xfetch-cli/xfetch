@@ -441,7 +441,10 @@ xfetch update --yes     # skip the confirmation prompt</code></pre>
     <strong>Prebuilt installs</strong> (<code>install-prebuilt.sh</code> on
     Unix, <code>install-prebuilt.ps1</code> on Windows): the matching release
     asset is downloaded, verified against the published
-    <code>SHA256SUMS</code>, extracted and moved over the current executable.
+    <code>SHA256SUMS</code>, and the checksum file itself is verified with
+    cosign when it is installed (set <code>XFETCH_REQUIRE_SIGNATURE=1</code>
+    to fail when cosign or the bundle is missing). The archive is then
+    extracted and moved over the current executable.
     Unix uses an atomic rename; Windows uses a self-replace helper because a
     running <code>.exe</code> cannot be deleted. A single <code>xfetch.bak</code>
     (or <code>xfetch.exe.bak</code>) keeps the previous binary and is

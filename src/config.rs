@@ -308,14 +308,34 @@ impl Default for Config {
 }
 
 fn parse_jsonc_file(path: &Path) -> Option<Value> {
-    let content = fs::read_to_string(path).ok()?;
-    parse_jsonc_str(&content)
+    let content = match fs::read_to_string(path) {
+        Ok(content) => content,
+        Err(err) => {
+            if path.exists() {
+                crate::runtime::warn(format!(
+                    "Could not read config '{}': {}; using defaults.",
+                    path.display(),
+                    err
+                ));
+            }
+            return None;
+        }
+    };
+    match parse_jsonc_str_strict(&content) {
+        Ok(value) => Some(value),
+        Err(err) => {
+            crate::runtime::warn(format!(
+                "Config '{}' is invalid ({}); using defaults. Run 'xfetch config validate'.",
+                path.display(),
+                err
+            ));
+            None
+        }
+    }
 }
 
+#[cfg(test)]
 fn parse_jsonc_str(content: &str) -> Option<Value> {
-    // Windows editors (PowerShell 5.1 `Set-Content -Encoding UTF8`, Notepad)
-    // prepend a UTF-8 BOM, which serde_json rejects; strip it so a config
-    // written there is not silently replaced by the defaults.
     let content = content.strip_prefix('\u{feff}').unwrap_or(content);
     let mut stripped = StripComments::new(content.as_bytes());
     let mut clean = String::new();
@@ -449,16 +469,30 @@ fn load_config_inner(
         && let Some(theme_path) = resolve_theme_path(theme_name)
         && let Some(theme_value) = parse_jsonc_file(&theme_path)
     {
-        let mut merged = serde_json::json!({});
-        deep_merge(
-            &mut merged,
-            &serde_json::to_value(Config::default()).unwrap_or_default(),
-        );
-        deep_merge(&mut merged, &config_value);
-        deep_merge(&mut merged, &theme_value);
+        match crate::themes::policy::visual_subset(&theme_value) {
+            Ok((theme_value, removed)) => {
+                if !removed.is_empty() {
+                    crate::runtime::warn(format!(
+                        "Theme '{}' sets non-visual keys that will be ignored: {}",
+                        theme_name,
+                        removed.join(", ")
+                    ));
+                }
+                let mut merged = serde_json::json!({});
+                deep_merge(
+                    &mut merged,
+                    &serde_json::to_value(Config::default()).unwrap_or_default(),
+                );
+                deep_merge(&mut merged, &config_value);
+                deep_merge(&mut merged, &theme_value);
 
-        if let Ok(merged_config) = serde_json::from_value(merged) {
-            config = merged_config;
+                if let Ok(merged_config) = serde_json::from_value(merged) {
+                    config = merged_config;
+                }
+            }
+            Err(err) => {
+                crate::runtime::warn(format!("Theme '{}' was ignored: {}", theme_name, err));
+            }
         }
     }
 

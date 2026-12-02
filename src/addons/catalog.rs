@@ -197,6 +197,7 @@ fn fetch_remote(source: &str) -> Result<String, String> {
     if crate::runtime::offline() {
         return Err("network access is disabled by --offline".to_string());
     }
+    crate::net::require_secure_url(source)?;
     let mut response = ureq::get(source)
         .config()
         .timeout_global(Some(Duration::from_secs(15)))
