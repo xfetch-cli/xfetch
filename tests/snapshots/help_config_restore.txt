@@ -6,6 +6,7 @@ Options:
       --from <PATH>             Backup file (or directory) to restore. Defaults to the latest backup
       --dry-run                 Print what would be restored without writing files
       --root <DIR>              Remap files under the original config directory into this root
+      --allow-external-paths    Allow restoring files outside the xfetch config directory. Unsafe for untrusted backups; cannot be combined with --root
       --passphrase-file <PATH>  Read the backup passphrase from this file instead of XFETCH_BACKUP_PASSPHRASE
   -c, --config <CONFIG>         
       --gen-config              

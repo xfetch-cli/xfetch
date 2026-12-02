@@ -1,9 +1,9 @@
 use crate::addons::model::AddonKind;
 use crate::cli::args::{AddonKindArg, Cli, Commands};
 use crate::cli::{
-    Context, addon_cmd, backup_cmd, build_info_cmd, completions, config_cmd, doctor, env_cmd,
-    fetch, logo_cmd, modules, overrides, paths_cmd, run_cmd, schema_cmd, settings, share,
-    theme_cmd, uninstall_cmd, update_cmd, wasm_cmd,
+    Context, addon_cmd, backup_cmd, backup_restore, build_info_cmd, completions, config_cmd,
+    doctor, env_cmd, fetch, logo_cmd, modules, overrides, paths_cmd, run_cmd, schema_cmd, settings,
+    share, theme_cmd, uninstall_cmd, update_cmd, wasm_cmd,
 };
 use crate::error::XFetchError;
 use crate::runtime;
@@ -33,7 +33,7 @@ pub fn run(mut cli: Cli) -> Result<(), XFetchError> {
     }
 
     if cli.restore {
-        return backup_cmd::restore(cli.config.clone(), None, false, None, None, json);
+        return backup_restore::restore(cli.config.clone(), None, false, None, false, None, json);
     }
 
     if cli.list_layouts {

@@ -11,6 +11,7 @@ mod hash;
 mod info;
 mod install_support;
 mod logos;
+mod net;
 mod plugins;
 mod runtime;
 mod subprocess;

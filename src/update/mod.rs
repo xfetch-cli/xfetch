@@ -22,6 +22,7 @@ mod install;
 mod platform;
 mod provenance;
 mod receipt;
+mod signature;
 
 use crate::update::github::{Release, fetch_latest};
 use crate::update::provenance::{DetectedInstall, InstallSource};

@@ -1,6 +1,39 @@
 # Changelog
 
-## 2026-11-29 — v1.0.5
+## Unreleased — v1.0.5
+
+### Security
+
+- Restore is confined to the xfetch config directory by default; absolute
+  escapes, `..`, escaping symlinks, oversized bundles and oversized payloads
+  are rejected. `--allow-external-paths` restores outside it explicitly.
+- Theme names are validated and theme files may only set visual keys;
+  non-visual config keys are rejected on install and ignored on merge.
+- Remote wasm downloads require a SHA-256 digest; manifest build commands ask
+  for confirmation (or `XFETCH_ALLOW_BUILD=1`); catalogs require HTTPS except
+  on loopback.
+- `xfetch update` verifies `SHA256SUMS.bundle` with cosign when available;
+  `XFETCH_REQUIRE_SIGNATURE=1` fails closed without it.
+
+### Reliability
+
+- The cache now uses atomic writes, a best-effort lock and size/entry/age
+  limits.
+- Invalid config files warn instead of silently falling back to defaults.
+- `theme set` edits JSONC structurally and writes atomically; `theme export`
+  rejects unsafe names.
+- Daemon PID files store the process start time and are validated on every
+  stop, including macOS.
+- The logo catalog uses `ureq` over HTTPS instead of spawning `curl`.
+
+### Maintenance
+
+- Restore logic moved to `src/cli/backup_restore.rs`; shared wasm/lookup
+  helpers live in `src/install_support.rs`.
+- Split `backup_cmd`, `renders`, `print` and `win_daemon` into focused
+  submodules; no core source file exceeds ~450 lines.
+- CI now runs fmt and clippy on Linux/macOS, a 1.97.0 MSRV check and LLVM
+  coverage. Added `rust-toolchain.toml` and `rust-version = "1.97.0"`.
 
 ### Share mode
 

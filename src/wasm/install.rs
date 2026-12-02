@@ -21,7 +21,7 @@ use crate::hash::{normalize_sha256, verify_sha256};
 use crate::wasm::detect::is_wasm_file;
 use crate::wasm::manifest::Manifest;
 use std::fs;
-use std::io::Read;
+use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -98,16 +98,52 @@ pub fn plan(dir: &Path, label: &str, name: &str) -> Result<SourceAction, String>
     Ok(SourceAction::NotWasm)
 }
 
+fn confirm_build() -> Result<bool, String> {
+    if std::env::var("XFETCH_ALLOW_BUILD")
+        .ok()
+        .is_some_and(|value| {
+            matches!(
+                value.trim().to_ascii_lowercase().as_str(),
+                "1" | "true" | "yes"
+            )
+        })
+    {
+        return Ok(true);
+    }
+    if !std::io::stdin().is_terminal() {
+        return Err(
+            "refusing to run a manifest build command without a terminal; set XFETCH_ALLOW_BUILD=1 to allow it"
+                .to_string(),
+        );
+    }
+    eprint!("Run this build command? [y/N]: ");
+    let _ = std::io::stderr().flush();
+    let mut answer = String::new();
+    std::io::stdin()
+        .read_line(&mut answer)
+        .map_err(|err| format!("cannot read confirmation: {err}"))?;
+    Ok(matches!(
+        answer.trim().to_ascii_lowercase().as_str(),
+        "y" | "yes"
+    ))
+}
+
 /// Runs the manifest build command inside the source directory.
 ///
 /// Build commands are not sandboxed: they run on the host with the invoking
 /// user's privileges, so the exact command is printed before execution.
 pub fn run_build(dir: &Path, command: &str) -> Result<(), String> {
-    println!("Running wasm build command in '{}':", dir.display());
+    println!("Wasm build command in '{}':", dir.display());
     println!("  {}", command);
     println!(
         "WARNING: manifest build commands run on the host, unsandboxed, with your user privileges."
     );
+    if !confirm_build()? {
+        return Err(
+            "build command cancelled; set XFETCH_ALLOW_BUILD=1 to run it non-interactively"
+                .to_string(),
+        );
+    }
 
     #[cfg(unix)]
     let mut builder = {
@@ -280,6 +316,13 @@ pub fn download_and_install(
         manifest.sha256 = Some(hash.clone());
     }
 
+    let Some(expected) = expected else {
+        return Err(format!(
+            "refusing to install wasm {} '{}' from '{}': no SHA-256 checksum was supplied",
+            label, name, url
+        ));
+    };
+
     println!("Downloading wasm {} '{}' from {}...", label, name, url);
 
     let mut response = ureq::get(url)
@@ -306,23 +349,13 @@ pub fn download_and_install(
         ));
     }
 
-    if let Some(expected) = expected.as_deref() {
-        verify_sha256(&bytes, expected).map_err(|err| {
-            format!(
-                "Refusing to install wasm {} '{}' from '{}': {}",
-                label, name, url, err
-            )
-        })?;
-        println!("Verified SHA-256 {}", expected);
-    } else {
-        eprintln!(
-            "WARNING: no SHA-256 checksum supplied for '{}'; the downloaded wasm {} is UNVERIFIED.",
-            url, label
-        );
-        eprintln!(
-            "         Pass --sha256 <hex> or add a \"sha256\" field to the manifest to pin it."
-        );
-    }
+    verify_sha256(&bytes, &expected).map_err(|err| {
+        format!(
+            "Refusing to install wasm {} '{}' from '{}': {}",
+            label, name, url, err
+        )
+    })?;
+    println!("Verified SHA-256 {}", expected);
 
     fs::create_dir_all(dest_dir)
         .map_err(|err| format!("Failed to create {} directory: {}", label, err))?;
@@ -655,6 +688,24 @@ mod tests {
             stream.flush().expect("flush response");
         });
         (format!("http://{}/plugin.wasm", addr), handle)
+    }
+
+    #[test]
+    fn download_without_sha256_is_refused_before_the_request() {
+        let dir = temp_dir("download-unverified");
+        let dest = dir.join("plugins");
+        let err = download_and_install(
+            "http://127.0.0.1:9/plugin.wasm",
+            None,
+            None,
+            &dest,
+            "xfetch-plugin-",
+            "remote",
+            "plugin",
+        )
+        .expect_err("unverified downloads must be rejected");
+        assert!(err.contains("SHA-256"), "unexpected error: {}", err);
+        assert!(!dest.exists());
     }
 
     #[test]

@@ -39,7 +39,7 @@
   <tbody>
     <tr><td>1. Core defaults</td><td>Hardcoded in <code>config.rs</code></td><td>Default icons, colors, layout, modules</td></tr>
     <tr><td>2. User config</td><td><code>config.jsonc</code></td><td><code>modules</code>, <code>info_plugins</code>, plus any visual overrides</td></tr>
-    <tr><td>3. Theme file</td><td><code>themes/&lt;name&gt;.jsonc</code></td><td><code>colors</code>, <code>logo_color</code>, <code>layout</code>, <code>palette_style</code>, <code>show_colors</code>, <code>header_icons</code>, <code>footer_text</code>, <code>logo_path</code> (no <code>icons</code> — they belong to the user config)</td></tr>
+    <tr><td>3. Theme file</td><td><code>themes/&lt;name&gt;.jsonc</code></td><td><code>colors</code>, <code>logo_color</code>, <code>logo_colors</code>, <code>layout</code>, <code>palette_style</code>, <code>show_colors</code>, <code>header_icons</code>, <code>footer_text</code>, <code>logo_path</code> (no <code>icons</code> — they belong to the user config). Non-visual keys such as <code>info_plugins</code> or <code>config_providers</code> are rejected on install and ignored on merge.</td></tr>
   </tbody>
 </table>
 
@@ -168,7 +168,7 @@ xfetch theme update nord
   <code>xfetch theme export &lt;name&gt;</code> captures the current runtime visual state (after all three layers are merged) and writes it to <code>~/.config/xfetch/themes/&lt;name&gt;.jsonc</code>. This lets you share your look without exposing your module list or plugin config.
 </p>
 
-<p>The exported file contains only visual fields: <code>layout</code>, <code>colors</code>, <code>palette_style</code>, <code>header_icons</code>, <code>footer_text</code>, <code>logo_path</code>, <code>show_colors</code>. Icons are never exported — they are a per-user font choice, filled from the defaults.</p>
+<p>The exported file contains only visual fields: <code>layout</code>, <code>colors</code>, <code>palette_style</code>, <code>header_icons</code>, <code>footer_text</code>, <code>logo_path</code>, <code>logo_color</code>, <code>logo_colors</code> and <code>show_colors</code>. Icons are never exported — they are a per-user font choice, filled from the defaults.</p>
 
 <h2>Directory Structure</h2>
 

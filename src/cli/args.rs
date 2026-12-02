@@ -473,6 +473,10 @@ pub enum ConfigCommands {
         /// Remap files under the original config directory into this root.
         #[arg(long, value_name = "DIR")]
         root: Option<String>,
+        /// Allow restoring files outside the xfetch config directory.
+        /// Unsafe for untrusted backups; cannot be combined with --root.
+        #[arg(long)]
+        allow_external_paths: bool,
         /// Read the backup passphrase from this file instead of
         /// XFETCH_BACKUP_PASSPHRASE.
         #[arg(long, value_name = "PATH")]

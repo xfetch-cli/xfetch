@@ -3,6 +3,8 @@ use std::path::{Path, PathBuf};
 
 use crate::config::{Config, default_themes_dir, resolve_theme_path};
 
+pub(crate) mod policy;
+
 fn extract_theme_name(path: &Path) -> Option<String> {
     path.file_stem()
         .and_then(|s| s.to_str())
@@ -58,11 +60,55 @@ pub fn set_active_theme(config_path: &Path, theme_name: &str) -> Result<(), Stri
 
     let content =
         fs::read_to_string(config_path).map_err(|e| format!("Failed to read config: {}", e))?;
+    let encoded = serde_json::to_string(theme_name)
+        .map_err(|e| format!("Failed to encode theme name: {}", e))?;
+    let theme_path = [crate::cli::jsonc_edit::Segment::Key("theme".to_string())];
 
-    let updated = set_theme_key(&content, theme_name)
-        .ok_or_else(|| "Failed to update config: no root object found".to_string())?;
+    let updated = if let Some(updated) =
+        crate::cli::jsonc_edit::replace_value_preserving(&content, &theme_path, &encoded)
+    {
+        updated
+    } else if let Ok(mut root) = crate::config::parse_jsonc_str_strict(&content) {
+        if !has_nested_theme(&root) {
+            set_theme_key(&content, theme_name)
+                .ok_or_else(|| "Failed to update config: no root object found".to_string())?
+        } else {
+            let object = root
+                .as_object_mut()
+                .ok_or_else(|| "Failed to update config: root is not an object".to_string())?;
+            object.insert(
+                "theme".to_string(),
+                serde_json::Value::String(theme_name.to_string()),
+            );
+            serde_json::to_string_pretty(&root)
+                .map_err(|e| format!("Failed to serialize config: {}", e))?
+        }
+    } else {
+        set_theme_key(&content, theme_name)
+            .ok_or_else(|| "Failed to update config: no root object found".to_string())?
+    };
 
-    fs::write(config_path, updated).map_err(|e| format!("Failed to write config: {}", e))
+    let parsed = crate::config::parse_jsonc_str_strict(&updated)
+        .map_err(|e| format!("The updated config is invalid: {}", e))?;
+    serde_json::from_value::<Config>(parsed)
+        .map_err(|e| format!("The updated config is invalid: {}", e))?;
+
+    if let Some(parent) = config_path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("Failed to create config directory: {}", e))?;
+    }
+    crate::atomic_fs::write_atomic(config_path, updated.as_bytes())
+        .map_err(|e| format!("Failed to write config: {}", e))
+}
+
+fn has_nested_theme(value: &serde_json::Value) -> bool {
+    match value {
+        serde_json::Value::Object(map) => {
+            map.contains_key("theme") || map.values().any(has_nested_theme)
+        }
+        serde_json::Value::Array(items) => items.iter().any(has_nested_theme),
+        _ => false,
+    }
 }
 
 /// Inserts or replaces the `"theme"` key in a JSONC document without touching
@@ -129,6 +175,7 @@ fn set_theme_key(content: &str, theme_name: &str) -> Option<String> {
 }
 
 pub fn export_current_theme(config: &Config, name: &str) -> Result<PathBuf, String> {
+    policy::validate_name(name)?;
     let mut theme = serde_json::Map::new();
 
     if let Some(ref layout) = config.layout {
@@ -171,6 +218,21 @@ pub fn export_current_theme(config: &Config, name: &str) -> Result<PathBuf, Stri
         theme.insert(
             "logo_path".to_string(),
             serde_json::Value::String(logo.clone()),
+        );
+    }
+
+    if let Some(ref color) = config.logo_color {
+        theme.insert(
+            "logo_color".to_string(),
+            serde_json::Value::String(color.clone()),
+        );
+    }
+
+    if let Some(ref colors) = config.logo_colors {
+        theme.insert(
+            "logo_colors".to_string(),
+            serde_json::to_value(colors)
+                .map_err(|e| format!("Failed to serialize logo colors: {}", e))?,
         );
     }
 

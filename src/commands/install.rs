@@ -1,22 +1,11 @@
-use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::commands::{COMMAND_PREFIX, default_command_dir, default_command_repo};
-use crate::wasm::install::SourceAction;
 
-fn is_url(value: &str) -> bool {
-    value.starts_with("http://") || value.starts_with("https://")
-}
-
-fn has_path_separator(name: &str) -> bool {
-    name.contains('/') || name.contains('\\')
-}
-
-fn command_name_from_wasm_file(path: &Path) -> Option<String> {
-    let stem = path.file_stem()?.to_str()?;
-    let name = stem.strip_prefix(COMMAND_PREFIX).unwrap_or(stem);
-    (!name.is_empty()).then(|| name.to_string())
+fn resolve_local_command_dir(path: &str) -> Result<PathBuf, String> {
+    crate::install_support::find_local_source_dir(path, "commands")
+        .ok_or_else(|| format!("Command not found locally: '{path}'"))
 }
 
 pub fn install_command(
@@ -24,7 +13,7 @@ pub fn install_command(
     repo: Option<&str>,
     sha256: Option<&str>,
 ) -> Result<(), String> {
-    if is_url(name_or_path) {
+    if crate::install_support::is_url(name_or_path) {
         let name = crate::wasm::install::name_from_path(name_or_path)
             .ok_or_else(|| format!("Cannot derive a command name from URL '{name_or_path}'"))?;
         crate::install_support::validate_guest_name(&name).map_err(|err| {
@@ -43,7 +32,7 @@ pub fn install_command(
 
     let direct = PathBuf::from(name_or_path);
     if direct.is_file() && crate::wasm::is_wasm_file(&direct) {
-        let name = command_name_from_wasm_file(&direct)
+        let name = crate::install_support::name_from_wasm_file(&direct, COMMAND_PREFIX)
             .ok_or_else(|| format!("Cannot derive a command name from '{name_or_path}'"))?;
         return crate::wasm::install::install_file(
             &direct,
@@ -64,7 +53,7 @@ pub fn install_command(
 
     match resolve_local_command_dir(name_or_path) {
         Ok(directory) => build_and_install_command(&directory, sha256),
-        Err(_) if repo.is_some() || has_path_separator(name_or_path) => {
+        Err(_) if repo.is_some() || crate::install_support::has_path_separator(name_or_path) => {
             let default_repo = default_command_repo();
             install_remote_command(name_or_path, repo.unwrap_or(&default_repo), sha256)
         }
@@ -75,78 +64,26 @@ pub fn install_command(
     }
 }
 
-fn resolve_local_command_dir(path: &str) -> Result<PathBuf, String> {
-    let candidate = PathBuf::from(path);
-    if candidate.is_dir() {
-        return Ok(candidate);
-    }
-
-    if let Ok(cwd) = env::current_dir() {
-        let mut search = vec![
-            cwd.join(path),
-            cwd.join("commands").join(path),
-            cwd.join("commands").join("commands").join(path),
-        ];
-        if let Some(parent) = cwd.parent() {
-            search.push(parent.join("commands").join(path));
-            search.push(parent.join("commands").join("commands").join(path));
-        }
-        for candidate in search {
-            if candidate.is_dir() {
-                return Ok(candidate);
-            }
-        }
-    }
-
-    Err(format!("Command not found locally: '{path}'"))
-}
-
 fn build_and_install_command(directory: &Path, sha256: Option<&str>) -> Result<(), String> {
     let name = directory
         .file_name()
         .and_then(|name| name.to_str())
         .ok_or_else(|| "Invalid command directory name".to_string())?;
 
-    match crate::wasm::install::plan(directory, "command", name)? {
-        SourceAction::Install(plan) => crate::wasm::install::install(
-            plan,
-            sha256,
-            &default_command_dir(),
-            COMMAND_PREFIX,
-            name,
-            "command",
-        ),
-        SourceAction::Download { url, manifest } => crate::wasm::install::download_and_install(
-            &url,
-            manifest,
-            sha256,
-            &default_command_dir(),
-            COMMAND_PREFIX,
-            name,
-            "command",
-        ),
-        SourceAction::BuildThenInstall { command } => {
-            crate::wasm::install::run_build(directory, &command)?;
-            match crate::wasm::install::plan(directory, "command", name)? {
-                SourceAction::Install(plan) => crate::wasm::install::install(
-                    plan,
-                    sha256,
-                    &default_command_dir(),
-                    COMMAND_PREFIX,
-                    name,
-                    "command",
-                ),
-                _ => Err(format!(
-                    "Build command in '{}' did not produce a wasm artifact",
-                    directory.display()
-                )),
-            }
-        }
-        SourceAction::NotWasm => Err(format!(
-            "Command source '{}' is not a WebAssembly artifact; command addons must be wasm",
-            directory.display()
-        )),
+    if crate::install_support::install_wasm_source(
+        directory,
+        "command",
+        name,
+        sha256,
+        &default_command_dir(),
+        COMMAND_PREFIX,
+    )? {
+        return Ok(());
     }
+    Err(format!(
+        "Command source '{}' is not a WebAssembly artifact; command addons must be wasm",
+        directory.display()
+    ))
 }
 
 fn install_remote_command(name: &str, repo_url: &str, sha256: Option<&str>) -> Result<(), String> {
@@ -162,13 +99,7 @@ fn install_remote_command(name: &str, repo_url: &str, sha256: Option<&str>) -> R
         return Err(err);
     }
 
-    let command_path = [
-        temp_dir.join(name),
-        temp_dir.join("commands").join(name),
-        temp_dir.join("commands").join("commands").join(name),
-    ]
-    .into_iter()
-    .find(|path| path.is_dir());
+    let command_path = crate::install_support::find_remote_source_dir(&temp_dir, name, "commands");
 
     let Some(command_path) = command_path else {
         let _ = fs::remove_dir_all(&work_dir);

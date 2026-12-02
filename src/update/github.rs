@@ -210,6 +210,14 @@ pub fn checksums_asset(release: &Release) -> Option<&Asset> {
         .find(|asset| asset.name == "SHA256SUMS")
 }
 
+/// Finds the Sigstore bundle that signs `SHA256SUMS`.
+pub fn signature_asset(release: &Release) -> Option<&Asset> {
+    release
+        .assets
+        .iter()
+        .find(|asset| asset.name == "SHA256SUMS.bundle")
+}
+
 /// Parses one hash out of a `sha256sum`-style file.
 pub fn parse_checksum(sums: &str, file: &str) -> Option<String> {
     for line in sums.lines() {
@@ -245,6 +253,11 @@ mod tests {
                 "name": "SHA256SUMS",
                 "browser_download_url": "https://example.com/SHA256SUMS",
                 "size": 42
+            },
+            {
+                "name": "SHA256SUMS.bundle",
+                "browser_download_url": "https://example.com/SHA256SUMS.bundle",
+                "size": 2048
             }
         ]
     }"#;
@@ -254,7 +267,7 @@ mod tests {
         let release = parse_release(FIXTURE).expect("parse");
         assert_eq!(release.version, Version::parse("1.2.3").expect("version"));
         assert_eq!(release.tag, "v1.2.3");
-        assert_eq!(release.assets.len(), 3);
+        assert_eq!(release.assets.len(), 4);
 
         let asset = choose_asset(&release, "x86_64-unknown-linux-gnu").expect("asset");
         assert_eq!(asset.url, "https://example.com/xfetch.tar.gz");
@@ -267,6 +280,7 @@ mod tests {
             "missing targets must not match"
         );
         assert!(checksums_asset(&release).is_some());
+        assert!(signature_asset(&release).is_some());
     }
 
     #[test]
