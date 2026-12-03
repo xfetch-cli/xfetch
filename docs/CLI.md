@@ -42,6 +42,7 @@
     <tr><td><code>--daemon-live-reload</code></td><td>Force a hot reload of the live stats daemon.</td></tr>
     <tr><td><code>--json</code></td><td>Emit machine-readable JSON.</td></tr>
     <tr><td><code>--share</code></td><td>Print a plain report for sharing, hiding sensitive modules. See <a href="#share-mode">Share Mode</a>.</td></tr>
+    <tr><td><code>--tui</code></td><td>Open the interactive configuration editor. Requires a TTY. See <a href="#interactive-tui">Interactive TUI</a>.</td></tr>
     <tr><td><code>--get &lt;KEY&gt;</code></td><td>Print only the requested module keys. Repeat the flag or use commas.</td></tr>
     <tr><td><code>--modules &lt;LIST&gt;</code></td><td>Override the rendered module list with a comma-separated key list.</td></tr>
     <tr><td><code>--only &lt;LIST&gt;</code></td><td>Alias for <code>--modules</code>.</td></tr>
@@ -256,6 +257,42 @@ plugins: {{#each plugin:banner}}{{this}}{{/each}}
   the one that participates. <code>--color auto</code> strips ANSI when stdout is
   not a TTY; <code>always</code> keeps it, <code>never</code> and
   <code>--no-color</code> remove it.
+</p>
+
+<h2 id="interactive-tui">Interactive TUI</h2>
+
+<p>
+  <code>xfetch --tui</code> opens a full-screen editor. The top pane previews the
+  configured fetch; the bottom pane edits it. It accepts only an optional
+  <code>--config &lt;PATH&gt;</code> and requires an interactive terminal.
+</p>
+
+<table>
+  <thead>
+    <tr><th>Key</th><th>Action</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>↑</code>/<code>↓</code>, <code>k</code>/<code>j</code></td><td>Move the selection.</td></tr>
+    <tr><td><code>←</code>/<code>→</code>, <code>space</code></td><td>Change a value or toggle a module/addon.</td></tr>
+    <tr><td><code>enter</code></td><td>Open a submenu or edit a module style field.</td></tr>
+    <tr><td><code>h</code></td><td>Toggle the selected module in <code>share_hide</code>.</td></tr>
+    <tr><td><code>s</code></td><td>Save the current config or route with the JSONC-preserving editor.</td></tr>
+    <tr><td><code>r</code></td><td>Re-probe the system, bypassing the on-disk Info cache.</td></tr>
+    <tr><td><code>esc</code>/<code>←</code></td><td>Go back one level; from the main menu, return to the main config or quit.</td></tr>
+    <tr><td><code>q</code></td><td>Quit.</td></tr>
+  </tbody>
+</table>
+
+<p>
+  Editable options: <code>layout</code>, <code>theme</code>,
+  <code>show_keys</code>, <code>show_colors</code>, module visibility,
+  <code>share_hide</code>, plugins/effects/extensions activation, and per-module
+  <code>labels</code>/<code>icons</code>/<code>colors</code>/<code>formats</code>.
+  Effects, logo animations, config providers and info plugins are not executed
+  in the preview; it renders the core fetch and any explicitly configured
+  ASCII/image logo only. Extensions that implement the resource API expose their
+  sub-configs under <strong>Extensions</strong>; opening one edits that JSONC in
+  an isolated context and <code>esc</code> returns to the main config.
 </p>
 
 <h2>Commands</h2>

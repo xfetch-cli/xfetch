@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — v1.0.5
+## v1.0.5
 
 ### Security
 
@@ -66,6 +66,9 @@
   and plugin entries preserved); `r` bypasses the on-disk Info cache.
 - Added the modular `src/cli/tui/` tree and platform projections under
   `src/cli/tui/platform/`.
+- Added the generic admin `describe` operation to the plugin, effect and
+  command APIs; Rust entrypoints answer it automatically and command addons
+  use the shared command request parser.
 
 ### Share mode
 
