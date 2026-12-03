@@ -6,6 +6,7 @@ use serde_json::Value;
 use std::fs;
 use std::path::Path;
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn save(
     path: &Path,
     layout: &str,
@@ -14,6 +15,7 @@ pub(crate) fn save(
     show_colors: bool,
     modules: Option<&[ModuleConfig]>,
     share_hide: Option<&[String]>,
+    extra: &[(&str, Value)],
 ) -> Result<(), String> {
     let mut content = match fs::read_to_string(path) {
         Ok(content) => content,
@@ -46,6 +48,9 @@ pub(crate) fn save(
                     .collect(),
             ),
         )?;
+    }
+    for (key, value) in extra {
+        content = set_jsonc_value(&content, key, value)?;
     }
 
     let parsed = parse_jsonc_str_strict(&content)?;

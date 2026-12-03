@@ -5,6 +5,7 @@
 //! info plugins, config providers, effects and daemons are intentionally not
 //! executed in the preview.
 
+mod addons;
 mod app;
 mod draw;
 mod fields;
@@ -13,6 +14,7 @@ mod modules;
 mod platform;
 mod preview;
 mod save;
+mod style;
 
 use crate::cli::args::Cli;
 use crate::error::XFetchError;

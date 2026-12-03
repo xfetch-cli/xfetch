@@ -3,6 +3,7 @@
 use super::App;
 use crate::cli::share;
 use crate::cli::tui::fields::{self, Cursor, Field, Menu};
+use crate::cli::tui::style::StyleField;
 
 impl App {
     pub(super) fn cursor(&mut self) -> &mut Cursor {
@@ -10,6 +11,11 @@ impl App {
             Menu::Main => &mut self.main_cursor,
             Menu::Modules => &mut self.module_cursor,
             Menu::Share => &mut self.share_cursor,
+            Menu::Plugins => &mut self.plugin_cursor,
+            Menu::Effects => &mut self.effect_cursor,
+            Menu::Extensions => &mut self.extension_cursor,
+            Menu::Resources => &mut self.resource_cursor,
+            Menu::ModuleDetail => &mut self.detail_cursor,
         }
     }
 
@@ -17,6 +23,11 @@ impl App {
         match self.menu {
             Menu::Main => fields::FIELDS.len(),
             Menu::Modules | Menu::Share => self.module_keys.len(),
+            Menu::Plugins => self.addons.plugins.len(),
+            Menu::Effects => self.addons.effects.len(),
+            Menu::Extensions => self.addons.extensions.len(),
+            Menu::Resources => self.resources.len(),
+            Menu::ModuleDetail => StyleField::ALL.len(),
         }
     }
 
@@ -47,6 +58,11 @@ impl App {
                     Menu::Main => self.main_text(fields::FIELDS[index]),
                     Menu::Modules => self.module_text(&self.module_keys[index]),
                     Menu::Share => self.share_text(&self.module_keys[index]),
+                    Menu::Plugins => self.plugin_text(index),
+                    Menu::Effects => self.effect_text(index),
+                    Menu::Extensions => self.extension_text(index),
+                    Menu::Resources => self.resource_text(index),
+                    Menu::ModuleDetail => self.detail_text(StyleField::ALL[index]),
                 };
                 (index == selected, text)
             })
@@ -68,6 +84,33 @@ impl App {
                 format!("{shown}/{} shown  →", self.module_keys.len())
             }
             Field::Share => format!("{} rule(s) excl. defaults  →", self.share_hide.len()),
+            Field::Plugins => {
+                let active = self
+                    .addons
+                    .plugins
+                    .iter()
+                    .filter(|item| self.plugin_is_active(&item.name))
+                    .count();
+                format!("{active}/{} active  →", self.addons.plugins.len())
+            }
+            Field::Effects => {
+                let active = self
+                    .addons
+                    .effects
+                    .iter()
+                    .filter(|item| self.addons.effect_active(&item.name))
+                    .count();
+                format!("{active}/{} active  →", self.addons.effects.len())
+            }
+            Field::Extensions => {
+                let active = self
+                    .addons
+                    .extensions
+                    .iter()
+                    .filter(|item| self.addons.extension_active(&item.name))
+                    .count();
+                format!("{active}/{} active  →", self.addons.extensions.len())
+            }
         };
         format!("{:<24} {value}", fields::label(field))
     }
@@ -88,6 +131,71 @@ impl App {
             " "
         };
         format!("{key:<24} [share:{}] [main:{shown}]", self.share_state(key))
+    }
+
+    fn resource_text(&self, index: usize) -> String {
+        let Some(resource) = self.resources.get(index) else {
+            return String::new();
+        };
+        let name = if resource.name.is_empty() {
+            &resource.id
+        } else {
+            &resource.name
+        };
+        let lock = if resource.writable { "" } else { " [ro]" };
+        format!("{name:<20} {}{lock}", resource.path)
+    }
+
+    fn plugin_text(&self, index: usize) -> String {
+        let Some(item) = self.addons.plugins.get(index) else {
+            return String::new();
+        };
+        let mark = if self.plugin_is_active(&item.name) {
+            "x"
+        } else {
+            " "
+        };
+        format!("[{mark}] {:<20} ({})", item.name, item.kind)
+    }
+
+    fn effect_text(&self, index: usize) -> String {
+        let Some(item) = self.addons.effects.get(index) else {
+            return String::new();
+        };
+        let mark = if self.addons.effect_active(&item.name) {
+            "x"
+        } else {
+            " "
+        };
+        format!("[{mark}] {}", item.name)
+    }
+
+    fn extension_text(&self, index: usize) -> String {
+        let Some(item) = self.addons.extensions.get(index) else {
+            return String::new();
+        };
+        let mark = if self.addons.extension_active(&item.name) {
+            "x"
+        } else {
+            " "
+        };
+        format!("[{mark}] {}", item.name)
+    }
+
+    fn detail_text(&self, field: StyleField) -> String {
+        let Some(module) = &self.detail_module else {
+            return String::new();
+        };
+        let value = self.style.get(module, field);
+        format!(
+            "{:<10} {}",
+            field.label(),
+            if value.is_empty() { "(empty)" } else { &value }
+        )
+    }
+
+    pub(super) fn plugin_is_active(&self, name: &str) -> bool {
+        self.addons.plugin_active(name) || self.modules.is_plugin_enabled(&format!("plugin:{name}"))
     }
 
     fn share_state(&self, key: &str) -> &'static str {

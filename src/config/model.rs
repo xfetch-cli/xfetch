@@ -136,14 +136,14 @@ impl ConfigOverrides {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum FramePaths {
     Single(String),
     Multiple(Vec<String>),
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(default)]
 pub struct LogoAnimationConfig {
     pub plugin: Option<String>,
@@ -160,7 +160,7 @@ pub struct LogoAnimationConfig {
     pub timeout_secs: Option<u64>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(default)]
 pub struct InfoPluginConfig {
     pub plugin: String,
@@ -175,7 +175,7 @@ pub struct InfoPluginConfig {
 /// Intro effect applied to the content lines (`"effects"` in config). The
 /// effect plugin receives the rendered lines and returns per-frame variants
 /// (`xfetch-effect-api`); opt-in — nothing happens when the binary is missing.
-#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(default)]
 pub struct EffectConfig {
     pub plugin: Option<String>,
@@ -192,7 +192,7 @@ pub struct EffectConfig {
 
 /// The `"effects"` config value: a single effect or a list of effects played
 /// in sequence. Kept untagged so existing single-object configs keep working.
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum EffectConfigList {
     Single(EffectConfig),
@@ -210,7 +210,7 @@ impl Config {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(default)]
 pub struct ConfigProviderConfig {
     pub extension: String,

@@ -28,12 +28,44 @@
 
 ### Maintenance
 
+- Bumped `xfetch-extension-api` to `0.3.2`. Addons that required source
+  changes were bumped one patch; unchanged addons keep their versions.
 - Restore logic moved to `src/cli/backup_restore.rs`; shared wasm/lookup
   helpers live in `src/install_support.rs`.
-- Split `backup_cmd`, `renders`, `print` and `win_daemon` into focused
-  submodules; no core source file exceeds ~450 lines.
+- Split the largest core modules (config, doctor, CLI args/theme/config
+  commands, wasm install/manifest/host, addons, update, backup, UI
+  renderers/logo/live, info and template) into focused submodules; no
+  implementation file exceeds ~300 lines.
+- Moved all unit tests into sibling `tests.rs` files with one-line
+  descriptions; implementation files no longer contain test code.
 - CI now runs fmt and clippy on Linux/macOS, a 1.97.0 MSRV check and LLVM
   coverage. Added `rust-toolchain.toml` and `rust-version = "1.97.0"`.
+
+### TUI
+
+- Added `--tui`: interactive preview of the configured fetch with live editing
+  of layout, theme, `show_keys`, `show_colors`, module visibility and
+  `share_hide`.
+- The preview renders core modules only; info plugins, config providers,
+  effects and logo animations are ignored. Only an explicitly configured
+  ASCII or image logo is shown, with images drawn as ANSI truecolor
+  half-blocks and no distro fallback.
+- Modules and share exclusions are navigable submenus with per-module state
+  (`show`, `hidden`, `default`) and counts.
+- Added Plugins, Effects and Extensions submenus for installed addons:
+  activating one writes `info_plugins`/`logo_animation`, `effects` or
+  `config_providers`, and plugin modules are added/removed from `modules`.
+  The preview remains core-only; addon activation is written on save.
+- Added a per-module presentation editor (`Enter` on a module) for `labels`,
+  `icons`, `colors` and `formats`, with an inline text editor and live preview.
+- Extensions can expose editable sub-configs through the new
+  `describe`/`apply` resource API. `Enter` on an extension lists its resources;
+  selecting one opens an isolated editing context for that JSONC, and `Esc`
+  returns to the main config without touching it.
+- `s` saves the draft using the comment-preserving JSONC editor (BOM, groups
+  and plugin entries preserved); `r` bypasses the on-disk Info cache.
+- Added the modular `src/cli/tui/` tree and platform projections under
+  `src/cli/tui/platform/`.
 
 ### Share mode
 
