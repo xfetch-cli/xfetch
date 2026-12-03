@@ -21,6 +21,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Checkout API dependency
+        run: git clone --depth 1 --branch main https://github.com/xfetch-cli/api.git ../api
+
       - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # stable
 

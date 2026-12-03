@@ -95,6 +95,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Checkout API dependency
+        run: git clone --depth 1 --branch main https://github.com/xfetch-cli/api.git ../api
+
       - name: Install Rust 1.98.1
         uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # 1.98.1
         with:

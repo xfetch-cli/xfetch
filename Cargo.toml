@@ -57,9 +57,9 @@ wasmtime-wasi = { version = "51.0.0", optional = true, default-features = false,
     "p1",
     "p2",
 ] }
-xfetch-plugin-api = { version = "0.3.1", package = "xfetch-plugin-api" }
+xfetch-plugin-api = { version = "0.3.2", package = "xfetch-plugin-api", path = "../api/crates/plugin-api" }
 xfetch-extension-api = { version = "0.3.2", package = "xfetch-extension-api", path = "../api/crates/extension-api" }
-xfetch-effect-api = { version = "0.3.1", package = "xfetch-effect-api" }
+xfetch-effect-api = { version = "0.3.2", package = "xfetch-effect-api", path = "../api/crates/effect-api" }
 clap_complete = "4"
 clap_mangen = "0.3"
 chacha20poly1305 = "0.11.0"
