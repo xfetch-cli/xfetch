@@ -48,3 +48,52 @@ fn compose_stacks_when_narrow() {
     assert_eq!(lines[0].trim(), "logo");
     assert_eq!(lines[2].trim(), "content");
 }
+
+// Preview never runs effects, animations or daemons, even with addons on.
+#[test]
+fn preview_policy_never_allows_effects_or_animations() {
+    let mut config = Config {
+        daemon: true,
+        daemon_live: true,
+        effects: Some(crate::config::EffectConfigList::Single(
+            crate::config::EffectConfig {
+                plugin: Some("glitch".to_string()),
+                ..crate::config::EffectConfig::default()
+            },
+        )),
+        logo_animation: Some(crate::config::LogoAnimationConfig {
+            plugin: Some("animate".to_string()),
+            ..crate::config::LogoAnimationConfig::default()
+        }),
+        info_plugins: vec![crate::config::InfoPluginConfig {
+            plugin: "weather".to_string(),
+            ..crate::config::InfoPluginConfig::default()
+        }],
+        config_providers: vec![crate::config::ConfigProviderConfig {
+            extension: "roulette".to_string(),
+            ..crate::config::ConfigProviderConfig::default()
+        }],
+        ..Config::default()
+    };
+    apply_execution_policy(&mut config, true);
+    assert!(config.effects.is_none());
+    assert!(config.logo_animation.is_none());
+    assert!(!config.daemon);
+    assert!(!config.daemon_live);
+    assert!(config.config_providers.is_empty());
+    assert_eq!(config.info_plugins.len(), 1);
+}
+
+// With addon execution off, info plugins are cleared too.
+#[test]
+fn preview_policy_clears_plugins_when_addons_are_off() {
+    let mut config = Config {
+        info_plugins: vec![crate::config::InfoPluginConfig {
+            plugin: "weather".to_string(),
+            ..crate::config::InfoPluginConfig::default()
+        }],
+        ..Config::default()
+    };
+    apply_execution_policy(&mut config, false);
+    assert!(config.info_plugins.is_empty());
+}

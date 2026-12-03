@@ -15,7 +15,7 @@ use crate::config::config_dir;
 
 pub use install::install_command;
 pub use manage::{find_command_binary, list_commands, remove_command};
-pub use run::run_command;
+pub use run::{describe_command, run_command};
 
 const COMMAND_PREFIX: &str = "xfetch-command-";
 const EXE_EXT: &str = ".exe";

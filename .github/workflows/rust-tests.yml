@@ -65,6 +65,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Checkout API dependency
+        run: git clone --depth 1 --branch main https://github.com/xfetch-cli/api.git ../api
+
       - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # stable
         with:
@@ -101,6 +104,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checkout API dependency
+        run: git clone --depth 1 --branch main https://github.com/xfetch-cli/api.git ../api
 
       - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # stable

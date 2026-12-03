@@ -26,6 +26,99 @@ pub fn replace_value_preserving(text: &str, path: &[Segment], new_value: &str) -
     Some(output)
 }
 
+pub fn replace_array_preserving(
+    text: &str,
+    path: &[Segment],
+    new_value: &serde_json::Value,
+) -> Option<String> {
+    let array = new_value.as_array()?;
+    let mut parser = Parser::new(text);
+    let span = parser.find(path)?;
+    let slice = text.get(span.clone())?;
+    let mut array_parser = Parser::new(slice);
+    let spans = array_parser.find_array_elements()?;
+    let old_values: Option<Vec<serde_json::Value>> = spans
+        .iter()
+        .map(|element| crate::config::parse_jsonc_str_strict(&slice[element.clone()]).ok())
+        .collect();
+    let old_values = old_values?;
+    if old_values.len() == array.len() {
+        let mut updated = String::with_capacity(slice.len() + array.len() * 8);
+        let mut last = 0;
+        for (element, value) in spans.iter().zip(array) {
+            updated.push_str(&slice[last..element.start]);
+            updated.push_str(&serde_json::to_string(value).ok()?);
+            last = element.end;
+        }
+        updated.push_str(&slice[last..]);
+        let mut output = String::with_capacity(text.len() + updated.len());
+        output.push_str(&text[..span.start]);
+        output.push_str(&updated);
+        output.push_str(&text[span.end..]);
+        return Some(output);
+    }
+    if old_values.len() < array.len() && old_values == array[..old_values.len()] {
+        let mut insertion = String::new();
+        let position = spans.last().map(|element| element.end).unwrap_or(1);
+        for value in &array[old_values.len()..] {
+            if spans.is_empty() && insertion.is_empty() {
+                insertion.push_str("\n    ");
+            } else {
+                insertion.push_str(",\n    ");
+            }
+            insertion.push_str(&serde_json::to_string(value).ok()?);
+        }
+        let mut updated = String::with_capacity(slice.len() + insertion.len());
+        updated.push_str(&slice[..position]);
+        updated.push_str(&insertion);
+        updated.push_str(&slice[position..]);
+        let mut output = String::with_capacity(text.len() + updated.len());
+        output.push_str(&text[..span.start]);
+        output.push_str(&updated);
+        output.push_str(&text[span.end..]);
+        return Some(output);
+    }
+    let encoded = serde_json::to_string(array).ok()?;
+    let mut output = String::with_capacity(text.len() + encoded.len());
+    output.push_str(&text[..span.start]);
+    output.push_str(&encoded);
+    output.push_str(&text[span.end..]);
+    Some(output)
+}
+
+pub fn insert_object_key_preserving(
+    text: &str,
+    path: &[Segment],
+    new_value: &str,
+) -> Option<String> {
+    let (last, parent_path) = path.split_last()?;
+    let Segment::Key(key) = last else {
+        return None;
+    };
+    let mut parser = Parser::new(text);
+    let span = parser.find(parent_path)?;
+    let slice = text.get(span.clone())?;
+    let value: serde_json::Value = crate::config::parse_jsonc_str_strict(slice).ok()?;
+    let object = value.as_object()?;
+    if object.contains_key(key) {
+        return None;
+    }
+    if text.as_bytes().get(span.end.checked_sub(1)?) != Some(&b'}') {
+        return None;
+    }
+    let key = serde_json::to_string(key).ok()?;
+    let insertion = format!(
+        "{}\n  {key}: {new_value}",
+        if object.is_empty() { "" } else { "," }
+    );
+    let position = span.end - 1;
+    let mut output = String::with_capacity(text.len() + insertion.len());
+    output.push_str(&text[..position]);
+    output.push_str(&insertion);
+    output.push_str(&text[position..]);
+    Some(output)
+}
+
 struct Parser<'a> {
     text: &'a str,
     bytes: &'a [u8],
@@ -265,6 +358,34 @@ impl<'a> Parser<'a> {
                         _ => return None,
                     }
                 }
+            }
+        }
+    }
+
+    fn find_array_elements(&mut self) -> Option<Vec<Range<usize>>> {
+        if self.bump() != Some(b'[') {
+            return None;
+        }
+        let mut elements = Vec::new();
+        loop {
+            self.skip_ws();
+            if self.peek() == Some(b']') {
+                self.pos += 1;
+                return Some(elements);
+            }
+            let start = self.pos;
+            if !self.skip_value() {
+                return None;
+            }
+            elements.push(start..self.pos);
+            self.skip_ws();
+            match self.peek() {
+                Some(b',') => self.pos += 1,
+                Some(b']') => {
+                    self.pos += 1;
+                    return Some(elements);
+                }
+                _ => return None,
             }
         }
     }

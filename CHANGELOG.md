@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.0.5
+## 2026-12-03 — v1.0.5
 
 ### Security
 
@@ -28,8 +28,11 @@
 
 ### Maintenance
 
-- Bumped `xfetch-extension-api` to `0.3.2`. Addons that required source
-  changes were bumped one patch; unchanged addons keep their versions.
+- Bumped `xfetch-plugin-api`, `xfetch-effect-api`, `xfetch-command-api` and
+  `xfetch-extension-api` to `0.3.2`; all four are published on crates.io.
+  `xfetch-api-common` and `xfetch-guest-api` remain at `0.3.1`. Addons that
+  required source changes were bumped one patch; unchanged addons keep their
+  versions.
 - Restore logic moved to `src/cli/backup_restore.rs`; shared wasm/lookup
   helpers live in `src/install_support.rs`.
 - Split the largest core modules (config, doctor, CLI args/theme/config
@@ -43,32 +46,41 @@
 
 ### TUI
 
-- Added `--tui`: interactive preview of the configured fetch with live editing
-  of layout, theme, `show_keys`, `show_colors`, module visibility and
-  `share_hide`.
-- The preview renders core modules only; info plugins, config providers,
-  effects and logo animations are ignored. Only an explicitly configured
-  ASCII or image logo is shown, with images drawn as ANSI truecolor
-  half-blocks and no distro fallback.
+- Added `--tui`: a full-screen, JSONC-aware configuration editor with a live
+  preview of the fetch. The existing config is loaded when present; saving a
+  missing config creates it. Unknown fields and comments are retained by the
+  token-aware editor.
+- The main menu edits `layout`, `theme`, `show_keys`, `show_colors`,
+  `preview_addons`, module visibility, `share_hide`, plugins, effects,
+  extensions, commands, the logo and `custom_x`.
 - Modules and share exclusions are navigable submenus with per-module state
-  (`show`, `hidden`, `default`) and counts.
-- Added Plugins, Effects and Extensions submenus for installed addons:
-  activating one writes `info_plugins`/`logo_animation`, `effects` or
-  `config_providers`, and plugin modules are added/removed from `modules`.
-  The preview remains core-only; addon activation is written on save.
-- Added a per-module presentation editor (`Enter` on a module) for `labels`,
-  `icons`, `colors` and `formats`, with an inline text editor and live preview.
-- Extensions can expose editable sub-configs through the new
-  `describe`/`apply` resource API. `Enter` on an extension lists its resources;
-  selecting one opens an isolated editing context for that JSONC, and `Esc`
-  returns to the main config without touching it.
-- `s` saves the draft using the comment-preserving JSONC editor (BOM, groups
-  and plugin entries preserved); `r` bypasses the on-disk Info cache.
+  (`show`, `hidden`, `default`) and counts. Modules can be reordered with
+  `J`/`K`; groups can be created, renamed, indented and dissolved. Per-module
+  `labels`, `icons`, `colors` and `formats` are edited in place.
+- Added Logo, CustomX and Advanced submenus for `logo_path`, `ascii`,
+  `logo_width`, `logo_height`, `logo_gap`, `logo_padding`, `logo_type`,
+  `logo_kitty_transfer`, every `custom_x` field, `palette_style`, `key_width`,
+  `footer_text`, `os_wsl_style`, `daemon`, `daemon_live`,
+  `disable_ip_fetching` and `disable_cache`.
+- Plugins, effects and extensions expose activation plus their configurable
+  options: `args`, `timeout_secs`, effect `style`/`duration_ms`/`fps`, logo
+  animation options and extension resources. Invalid JSON or numeric values
+  are rejected before the draft changes.
+- Added a Commands submenu listing installed commands; `Enter`/`d` runs the
+  command API `describe` operation without executing the command.
+- Extensions that implement the `describe`/`apply` resource API expose their
+  sub-configs under Extensions. Opening one edits an isolated JSONC context and
+  `Esc` returns to the main config without touching it.
+- `preview_addons` can execute installed info plugins in the preview. Config
+  providers, effects, logo animations and daemons remain disabled in the
+  preview and are labelled as such; they are never run implicitly.
+- `s` saves the draft with the comment-preserving JSONC editor; `r` bypasses
+  the on-disk Info cache.
 - Added the modular `src/cli/tui/` tree and platform projections under
   `src/cli/tui/platform/`.
-- Added the generic admin `describe` operation to the plugin, effect and
-  command APIs; Rust entrypoints answer it automatically and command addons
-  use the shared command request parser.
+- Added the generic admin `describe` operation to the plugin, effect, command
+  and extension APIs; Rust entrypoints answer it automatically and command
+  addons use the shared command request parser.
 
 ### Share mode
 

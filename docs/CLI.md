@@ -273,9 +273,14 @@ plugins: {{#each plugin:banner}}{{this}}{{/each}}
   </thead>
   <tbody>
     <tr><td><code>↑</code>/<code>↓</code>, <code>k</code>/<code>j</code></td><td>Move the selection.</td></tr>
-    <tr><td><code>←</code>/<code>→</code>, <code>space</code></td><td>Change a value or toggle a module/addon.</td></tr>
-    <tr><td><code>enter</code></td><td>Open a submenu or edit a module style field.</td></tr>
+    <tr><td><code>←</code>/<code>→</code>, <code>space</code></td><td>Change a value, toggle a module/addon or move between choices.</td></tr>
+    <tr><td><code>enter</code></td><td>Open a submenu, edit the selected field, or run <code>describe</code> for a command.</td></tr>
+    <tr><td><code>J</code>/<code>K</code></td><td>Move the selected module down/up.</td></tr>
+    <tr><td><code>g</code></td><td>Create a module group; <code>enter</code> renames and <code>e</code> edits it.</td></tr>
+    <tr><td><code>i</code>/<code>o</code></td><td>Indent a module into a group or move it out/dissolve the group.</td></tr>
     <tr><td><code>h</code></td><td>Toggle the selected module in <code>share_hide</code>.</td></tr>
+    <tr><td><code>e</code></td><td>Edit options for the selected extension.</td></tr>
+    <tr><td><code>d</code></td><td>Run <code>describe</code> for the selected command without executing it.</td></tr>
     <tr><td><code>s</code></td><td>Save the current config or route with the JSONC-preserving editor.</td></tr>
     <tr><td><code>r</code></td><td>Re-probe the system, bypassing the on-disk Info cache.</td></tr>
     <tr><td><code>esc</code>/<code>←</code></td><td>Go back one level; from the main menu, return to the main config or quit.</td></tr>
@@ -285,14 +290,31 @@ plugins: {{#each plugin:banner}}{{this}}{{/each}}
 
 <p>
   Editable options: <code>layout</code>, <code>theme</code>,
-  <code>show_keys</code>, <code>show_colors</code>, module visibility,
-  <code>share_hide</code>, plugins/effects/extensions activation, and per-module
+  <code>show_keys</code>, <code>show_colors</code>, <code>preview_addons</code>,
+  module visibility and order, groups, <code>share_hide</code>, logos,
+  <code>custom_x</code>, <code>palette_style</code>, <code>key_width</code>,
+  <code>footer_text</code>, <code>os_wsl_style</code>, daemon/cache/IP options,
+  plugin/effect/extension activation and options, and per-module
   <code>labels</code>/<code>icons</code>/<code>colors</code>/<code>formats</code>.
-  Effects, logo animations, config providers and info plugins are not executed
-  in the preview; it renders the core fetch and any explicitly configured
-  ASCII/image logo only. Extensions that implement the resource API expose their
-  sub-configs under <strong>Extensions</strong>; opening one edits that JSONC in
-  an isolated context and <code>esc</code> returns to the main config.
+  Invalid JSON or numeric values are rejected before the draft changes.
+</p>
+
+<p>
+  The preview renders the core fetch and any explicitly configured ASCII/image
+  logo. <code>preview_addons</code> optionally runs info plugins; config
+  providers, effects, logo animations and daemons stay disabled in the preview
+  and are never started implicitly. Extensions that implement the resource API
+  expose their sub-configs under <strong>Extensions</strong>; opening one edits
+  that JSONC in an isolated context and <code>esc</code> returns to the main
+  config. The <strong>Commands</strong> submenu lists installed command addons;
+  <code>enter</code>/<code>d</code> only runs their <code>describe</code>
+  operation.
+</p>
+
+<p>
+  The editor loads the JSONC file when it exists and creates it on save when it
+  does not. Scalar edits preserve comments and unknown fields; array edits are
+  token-aware and keep comments outside a replaced array.
 </p>
 
 <h2>Commands</h2>
@@ -567,8 +589,8 @@ xfetch update --rollback --bin-dir ~/.local/bin</code></pre>
 <pre><code class="language-json">{
   "schema_version": 1,
   "status": "update-available",
-  "current": "1.0.2",
-  "latest": "1.0.3",
+  "current": "1.0.4",
+  "latest": "1.0.5",
   "method": "prebuilt",
   "command": "xfetch update --prebuilt",
   "update_available": true
@@ -601,7 +623,7 @@ xfetch doctor --image</code></pre>
 
 <pre><code class="language-json">{
   "schema_version": 1,
-  "version": "1.0.3",
+  "version": "1.0.5",
   "platform": {
     "os": "linux",
     "arch": "x86_64",
@@ -786,7 +808,7 @@ xfetch --json --restore</code></pre>
   "created_unix": 1793987313,
   "created_unix_ms": 1793987313123,
   "created_utc": "2026-11-06T18:48:33Z",
-  "xfetch_version": "1.0.3",
+  "xfetch_version": "1.0.5",
   "config_path": "/home/user/.config/xfetch/config.jsonc",
   "theme": "nord",
   "theme_path": "/home/user/.config/xfetch/themes/nord.jsonc",
