@@ -35,7 +35,9 @@ pub use flow::{UpdateOptions, UpdateOutcome, rollback, run};
 pub const WINGET_PACKAGE_ID: &str = "Xfetch-cli.Xfetch";
 
 #[cfg(test)]
-pub(crate) use flow::{api_base, recommended_command};
+pub(crate) use flow::recommended_command;
+#[cfg(all(test, unix))]
+pub(crate) use flow::api_base;
 #[cfg(test)]
 pub(crate) use version::parse_version_output;
 
