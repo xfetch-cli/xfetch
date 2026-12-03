@@ -31,9 +31,11 @@ fn canonical_core_keys() -> Vec<String> {
         .collect()
 }
 
+#[derive(Clone)]
 pub(crate) struct ModulePlan {
     base: Vec<ModuleConfig>,
     enabled: HashSet<String>,
+    plugin_enabled: HashSet<String>,
     order: Vec<String>,
 }
 
@@ -50,9 +52,14 @@ impl ModulePlan {
                 order.push(key);
             }
         }
+        let plugin_enabled = flatten(&base)
+            .into_iter()
+            .filter(|key| key.starts_with("plugin:"))
+            .collect();
         Self {
             base,
             enabled,
+            plugin_enabled,
             order,
         }
     }
@@ -73,18 +80,47 @@ impl ModulePlan {
         }
     }
 
+    pub(crate) fn is_plugin_enabled(&self, key: &str) -> bool {
+        self.plugin_enabled.contains(key)
+    }
+
+    pub(crate) fn set_plugin(&mut self, key: &str, enabled: bool) {
+        if enabled {
+            self.plugin_enabled.insert(key.to_string());
+        } else {
+            self.plugin_enabled.remove(key);
+        }
+    }
+
     pub(crate) fn preview_modules(&self) -> Vec<ModuleConfig> {
-        self.append_extras(filter_tree(&self.base, &self.enabled, true))
+        self.append_extras(filter_tree(
+            &self.base,
+            &self.enabled,
+            &self.plugin_enabled,
+            true,
+        ))
     }
 
     pub(crate) fn save_modules(&self) -> Vec<ModuleConfig> {
-        self.append_extras(filter_tree(&self.base, &self.enabled, false))
+        self.append_extras(filter_tree(
+            &self.base,
+            &self.enabled,
+            &self.plugin_enabled,
+            false,
+        ))
     }
 
     fn append_extras(&self, mut tree: Vec<ModuleConfig>) -> Vec<ModuleConfig> {
         let existing: HashSet<String> = flatten(&self.base).into_iter().collect();
         for key in &self.order {
             if self.enabled.contains(key) && !existing.contains(key) {
+                tree.push(ModuleConfig::Simple(key.clone()));
+            }
+        }
+        let mut plugins: Vec<&String> = self.plugin_enabled.iter().collect();
+        plugins.sort();
+        for key in plugins {
+            if !existing.contains(key) {
                 tree.push(ModuleConfig::Simple(key.clone()));
             }
         }
@@ -95,13 +131,14 @@ impl ModulePlan {
 fn filter_tree(
     nodes: &[ModuleConfig],
     enabled: &HashSet<String>,
+    plugin_enabled: &HashSet<String>,
     preview: bool,
 ) -> Vec<ModuleConfig> {
     let mut out = Vec::new();
     for node in nodes {
         match node {
             ModuleConfig::Simple(key) if key.starts_with("plugin:") => {
-                if !preview {
+                if !preview && plugin_enabled.contains(key) {
                     out.push(node.clone());
                 }
             }
@@ -111,7 +148,7 @@ fn filter_tree(
                 }
             }
             ModuleConfig::Group { title, modules } => {
-                let children = filter_tree(modules, enabled, preview);
+                let children = filter_tree(modules, enabled, plugin_enabled, preview);
                 if !children.is_empty() {
                     out.push(ModuleConfig::Group {
                         title: title.clone(),

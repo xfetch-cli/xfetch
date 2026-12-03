@@ -21,6 +21,7 @@ fn save_preserves_comments_and_writes_arrays() {
         false,
         Some(&[ModuleConfig::Simple("os".to_string())]),
         Some(&["hostname".to_string()]),
+        &[],
     )
     .expect("save");
 
@@ -43,7 +44,7 @@ fn save_preserves_a_leading_bom() {
     fs::create_dir_all(&dir).unwrap();
     let path = dir.join("config.jsonc");
     fs::write(&path, "\u{feff}{\n  \"layout\": \"section\"\n}\n").unwrap();
-    save(&path, "tree", None, true, false, None, None).expect("save");
+    save(&path, "tree", None, true, false, None, None, &[]).expect("save");
     let text = fs::read_to_string(&path).unwrap();
     assert!(text.starts_with('\u{feff}'));
     let parsed = parse_jsonc_str_strict(&text).unwrap();
@@ -63,7 +64,17 @@ fn save_serializes_groups_with_the_template_marker() {
         title: "Hardware".to_string(),
         modules: vec![ModuleConfig::Simple("cpu".to_string())],
     }];
-    save(&path, "section", None, false, false, Some(&modules), None).expect("save");
+    save(
+        &path,
+        "section",
+        None,
+        false,
+        false,
+        Some(&modules),
+        None,
+        &[],
+    )
+    .expect("save");
     let text = fs::read_to_string(&path).unwrap();
     assert!(text.contains("\"type\":\"group\""));
     assert!(text.contains("\"title\":\"Hardware\""));
@@ -78,8 +89,17 @@ fn save_refuses_invalid_existing_config() {
     fs::create_dir_all(&dir).unwrap();
     let path = dir.join("config.jsonc");
     fs::write(&path, "{ not json").unwrap();
-    let err = save(&path, "section", None, false, false, Some(&[]), Some(&[]))
-        .expect_err("invalid config must be rejected");
+    let err = save(
+        &path,
+        "section",
+        None,
+        false,
+        false,
+        Some(&[]),
+        Some(&[]),
+        &[],
+    )
+    .expect_err("invalid config must be rejected");
     assert!(err.contains("invalid JSON") || err.contains("expected"));
     let _ = fs::remove_dir_all(&dir);
 }

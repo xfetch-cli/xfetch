@@ -10,7 +10,7 @@ use crate::config::{config_dir, config_search_dirs};
 
 pub use install::install_extension;
 pub use manage::{list_extensions, remove_extension};
-pub use runner::run_config_provider;
+pub use runner::{describe_config_provider, run_config_provider};
 
 const EXTENSION_PREFIX: &str = "xfetch-extension-";
 pub const DEFAULT_EXTENSION_REPO: &str = "https://github.com/xfetch-cli/extensions.git";

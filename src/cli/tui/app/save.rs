@@ -9,6 +9,8 @@ impl App {
         let modules_changed =
             serde_json::to_value(&modules).ok() != serde_json::to_value(&self.base.modules).ok();
         let share_changed = self.share_hide != self.base.share_hide;
+        let mut extra = self.addons.extras(&self.base);
+        extra.extend(self.style.extras(&self.base));
         match tui_save::save(
             &self.config_path,
             &self.layout,
@@ -17,6 +19,7 @@ impl App {
             self.show_colors,
             modules_changed.then_some(&modules),
             share_changed.then_some(&self.share_hide),
+            &extra,
         ) {
             Ok(()) => {
                 self.status = if self.theme_overrides_visuals() {
