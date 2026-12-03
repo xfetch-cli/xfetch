@@ -21,6 +21,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Checkout API dependency
+        run: git clone --depth 1 --branch main https://github.com/xfetch-cli/api.git ../api
+
       - name: Verify tag commit is on main
         run: |
           set -euo pipefail

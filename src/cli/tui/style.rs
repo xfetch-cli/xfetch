@@ -34,12 +34,6 @@ impl StyleField {
     }
 }
 
-pub(crate) struct Editor {
-    pub module: String,
-    pub field: StyleField,
-    pub buffer: String,
-}
-
 #[derive(Clone)]
 pub(crate) struct ModuleStyleState {
     labels: HashMap<String, String>,

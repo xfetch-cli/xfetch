@@ -1,9 +1,9 @@
 //! Interactive terminal preview (`xfetch --tui`).
 //!
 //! Top pane: the configured fetch with its theme, layout and (when set by the
-//! user) its ASCII or image logo. Bottom pane: live options. Core modules only;
-//! info plugins, config providers, effects and daemons are intentionally not
-//! executed in the preview.
+//! user) its ASCII or image logo. Bottom pane: live options. The preview is
+//! core-only by default; the explicit `preview_addons` toggle may run info
+//! plugins, but never config providers, effects, animations or daemons.
 
 mod addons;
 mod app;

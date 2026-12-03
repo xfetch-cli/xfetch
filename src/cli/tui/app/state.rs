@@ -3,9 +3,9 @@
 use super::App;
 use crate::cli::args::Cli;
 use crate::cli::tui::addons::AddonState;
-use crate::cli::tui::fields::{Cursor, Menu};
+use crate::cli::tui::fields::{ConfigDraft, Cursor, Menu};
 use crate::cli::tui::modules::ModulePlan;
-use crate::cli::tui::preview::PreviewCache;
+use crate::cli::tui::preview::{self, PreviewCache};
 use crate::cli::tui::style::ModuleStyleState;
 use crate::config::{Config, apply_theme_to_config, default_config_path, load_config_raw};
 use crate::themes;
@@ -35,6 +35,7 @@ impl App {
         let module_keys = modules.field_keys(&share_hide);
         let addons = AddonState::new(&base);
         let style = ModuleStyleState::new(&base);
+        let draft = ConfigDraft::new(&effective);
         Self {
             config_path,
             base,
@@ -42,11 +43,17 @@ impl App {
             theme,
             show_keys,
             show_colors,
+            preview_addons: false,
+            layout_touched: false,
+            theme_touched: false,
+            show_keys_touched: false,
+            show_colors_touched: false,
             modules,
             module_keys,
             share_hide,
             addons,
             style,
+            draft,
             menu: Menu::Main,
             main_cursor: Cursor::default(),
             module_cursor: Cursor::default(),
@@ -54,12 +61,17 @@ impl App {
             plugin_cursor: Cursor::default(),
             effect_cursor: Cursor::default(),
             extension_cursor: Cursor::default(),
+            command_cursor: Cursor::default(),
             resource_cursor: Cursor::default(),
             detail_cursor: Cursor::default(),
+            logo_cursor: Cursor::default(),
+            custom_cursor: Cursor::default(),
+            advanced_cursor: Cursor::default(),
             resources: Vec::new(),
             resource_extension: None,
             route_stack: Vec::new(),
             detail_module: None,
+            detail_addon: None,
             editor: None,
             cache: PreviewCache::new(),
             status: "ready".to_string(),
@@ -73,13 +85,12 @@ impl App {
         config.show_keys = self.show_keys;
         config.show_colors = self.show_colors;
         self.style.apply(&mut config);
-        config.modules = self.modules.preview_modules();
-        config.info_plugins.clear();
-        config.config_providers.clear();
-        config.effects = None;
-        config.logo_animation = None;
-        config.daemon = false;
-        config.daemon_live = false;
+        self.draft.apply(&mut config);
+        config.modules = self
+            .modules
+            .preview_modules_with_plugins(self.preview_addons);
+        config.info_plugins = self.addons.info_plugins.clone();
+        preview::apply_execution_policy(&mut config, self.preview_addons);
         config
     }
 
@@ -91,11 +102,17 @@ impl App {
             theme: self.theme.clone(),
             show_keys: self.show_keys,
             show_colors: self.show_colors,
+            preview_addons: self.preview_addons,
+            layout_touched: self.layout_touched,
+            theme_touched: self.theme_touched,
+            show_keys_touched: self.show_keys_touched,
+            show_colors_touched: self.show_colors_touched,
             modules: self.modules.clone(),
             module_keys: self.module_keys.clone(),
             share_hide: self.share_hide.clone(),
             addons: self.addons.clone(),
             style: self.style.clone(),
+            draft: self.draft.clone(),
         }
     }
 
@@ -106,21 +123,21 @@ impl App {
         self.theme = snapshot.theme;
         self.show_keys = snapshot.show_keys;
         self.show_colors = snapshot.show_colors;
+        self.preview_addons = snapshot.preview_addons;
+        self.layout_touched = snapshot.layout_touched;
+        self.theme_touched = snapshot.theme_touched;
+        self.show_keys_touched = snapshot.show_keys_touched;
+        self.show_colors_touched = snapshot.show_colors_touched;
         self.modules = snapshot.modules;
         self.module_keys = snapshot.module_keys;
         self.share_hide = snapshot.share_hide;
         self.addons = snapshot.addons;
         self.style = snapshot.style;
+        self.draft = snapshot.draft;
         self.menu = Menu::Main;
-        self.main_cursor = Cursor::default();
-        self.module_cursor = Cursor::default();
-        self.share_cursor = Cursor::default();
-        self.plugin_cursor = Cursor::default();
-        self.effect_cursor = Cursor::default();
-        self.extension_cursor = Cursor::default();
-        self.resource_cursor = Cursor::default();
-        self.detail_cursor = Cursor::default();
+        self.reset_cursors();
         self.detail_module = None;
+        self.detail_addon = None;
         self.editor = None;
         self.cache.reset();
         self.status = "returned to main config".to_string();
@@ -144,27 +161,28 @@ impl App {
         let module_keys = modules.field_keys(&share_hide);
         let addons = AddonState::new(&base);
         let style = ModuleStyleState::new(&base);
+        let draft = ConfigDraft::new(&effective);
         self.config_path = path;
         self.base = base;
         self.layout = layout;
         self.theme = theme;
         self.show_keys = show_keys;
         self.show_colors = show_colors;
+        self.preview_addons = false;
+        self.layout_touched = false;
+        self.theme_touched = false;
+        self.show_keys_touched = false;
+        self.show_colors_touched = false;
         self.modules = modules;
         self.module_keys = module_keys;
         self.share_hide = share_hide;
         self.addons = addons;
         self.style = style;
+        self.draft = draft;
         self.menu = Menu::Main;
-        self.main_cursor = Cursor::default();
-        self.module_cursor = Cursor::default();
-        self.share_cursor = Cursor::default();
-        self.plugin_cursor = Cursor::default();
-        self.effect_cursor = Cursor::default();
-        self.extension_cursor = Cursor::default();
-        self.resource_cursor = Cursor::default();
-        self.detail_cursor = Cursor::default();
+        self.reset_cursors();
         self.detail_module = None;
+        self.detail_addon = None;
         self.editor = None;
         self.cache.reset();
     }
@@ -181,5 +199,20 @@ impl App {
             choices.push(current.clone());
         }
         choices
+    }
+
+    fn reset_cursors(&mut self) {
+        self.main_cursor = Cursor::default();
+        self.module_cursor = Cursor::default();
+        self.share_cursor = Cursor::default();
+        self.plugin_cursor = Cursor::default();
+        self.effect_cursor = Cursor::default();
+        self.extension_cursor = Cursor::default();
+        self.command_cursor = Cursor::default();
+        self.resource_cursor = Cursor::default();
+        self.detail_cursor = Cursor::default();
+        self.logo_cursor = Cursor::default();
+        self.custom_cursor = Cursor::default();
+        self.advanced_cursor = Cursor::default();
     }
 }

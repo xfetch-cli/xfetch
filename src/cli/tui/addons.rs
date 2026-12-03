@@ -2,18 +2,22 @@
 //!
 //! Only installed addons are listed; toggling writes the corresponding config
 //! entries (`info_plugins`, `logo_animation`, `effects`, `config_providers`).
-//! Plugin modules are handled by `ModulePlan`.
+//! Plugin modules are handled by `ModulePlan`. Addon options are edited in
+//! place so unrelated JSONC stays untouched.
 
 use crate::addons::model::{AddonEntry, AddonKind};
+use crate::cli::tui::fields::AddonField;
 use crate::config::{
     Config, ConfigProviderConfig, EffectConfig, EffectConfigList, InfoPluginConfig,
     LogoAnimationConfig,
 };
+use serde_json::Value;
 
 #[derive(Debug, Clone)]
 pub(crate) struct AddonItem {
     pub name: String,
     pub kind: String,
+    pub description: Option<String>,
 }
 
 #[derive(Clone)]
@@ -21,10 +25,12 @@ pub(crate) struct AddonState {
     pub plugins: Vec<AddonItem>,
     pub effects: Vec<AddonItem>,
     pub extensions: Vec<AddonItem>,
+    pub commands: Vec<AddonItem>,
     pub info_plugins: Vec<InfoPluginConfig>,
     pub logo_animation: Option<LogoAnimationConfig>,
     pub effect_configs: Vec<EffectConfig>,
     pub providers: Vec<ConfigProviderConfig>,
+    effects_multiple: bool,
 }
 
 impl AddonState {
@@ -32,44 +38,41 @@ impl AddonState {
         let mut plugins: Vec<AddonItem> = crate::plugins::list_plugins()
             .unwrap_or_default()
             .into_iter()
-            .map(|(name, path)| {
-                let entry = AddonEntry::load(AddonKind::Plugin, &name, &path, config);
-                AddonItem {
-                    name,
-                    kind: entry.manifest_kind().to_string(),
-                }
-            })
+            .map(|(name, path)| addon_item(AddonKind::Plugin, name, &path, config))
             .collect();
         plugins.sort_by(|a, b| a.name.cmp(&b.name));
 
         let mut effects: Vec<AddonItem> = crate::effects::list_effects()
             .unwrap_or_default()
             .into_iter()
-            .map(|(name, _)| AddonItem {
-                name,
-                kind: "effect".to_string(),
-            })
+            .map(|(name, path)| addon_item(AddonKind::Effect, name, &path, config))
             .collect();
         effects.sort_by(|a, b| a.name.cmp(&b.name));
 
         let mut extensions: Vec<AddonItem> = crate::extensions::list_extensions()
             .unwrap_or_default()
             .into_iter()
-            .map(|(name, _)| AddonItem {
-                name,
-                kind: "config_provider".to_string(),
-            })
+            .map(|(name, path)| addon_item(AddonKind::Extension, name, &path, config))
             .collect();
         extensions.sort_by(|a, b| a.name.cmp(&b.name));
+
+        let mut commands: Vec<AddonItem> = crate::commands::list_commands()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(name, path)| addon_item(AddonKind::Command, name, &path, config))
+            .collect();
+        commands.sort_by(|a, b| a.name.cmp(&b.name));
 
         Self {
             plugins,
             effects,
             extensions,
+            commands,
             info_plugins: config.info_plugins.clone(),
             logo_animation: config.logo_animation.clone(),
             effect_configs: config.effects_list().into_iter().cloned().collect(),
             providers: config.config_providers.clone(),
+            effects_multiple: matches!(config.effects, Some(EffectConfigList::Multiple(_))),
         }
     }
 
@@ -107,6 +110,102 @@ impl AddonState {
         }
     }
 
+    pub(crate) fn plugin_fields(&self, index: usize) -> &'static [AddonField] {
+        match self.plugins.get(index) {
+            Some(item) if item.kind == "logo_animation" => &AddonField::LOGO_ANIMATION,
+            _ => &AddonField::INFO_PLUGIN,
+        }
+    }
+
+    pub(crate) fn plugin_option(&self, index: usize, field: AddonField) -> String {
+        let Some(item) = self.plugins.get(index) else {
+            return String::new();
+        };
+        if item.kind == "logo_animation" {
+            let config = self
+                .logo_animation
+                .as_ref()
+                .filter(|animation| animation.plugin.as_deref() == Some(item.name.as_str()));
+            return logo_option(config, field);
+        }
+        let config = self
+            .info_plugins
+            .iter()
+            .find(|plugin| plugin.plugin == item.name);
+        match (field, config) {
+            (AddonField::Args, Some(config)) => json_option(&config.args),
+            (AddonField::TimeoutSecs, Some(config)) => number_option(config.timeout_secs),
+            _ => String::new(),
+        }
+    }
+
+    pub(crate) fn set_plugin_option(
+        &mut self,
+        index: usize,
+        field: AddonField,
+        value: &str,
+    ) -> Result<(), String> {
+        let Some(item) = self.plugins.get(index).cloned() else {
+            return Err("plugin no longer exists".to_string());
+        };
+        if item.kind == "logo_animation" {
+            match field {
+                AddonField::Style => {
+                    let parsed = optional_string(value);
+                    self.ensure_logo_animation(&item.name).style = parsed;
+                }
+                AddonField::DurationMs => {
+                    let parsed = parse_number_option(value)?;
+                    self.ensure_logo_animation(&item.name).duration_ms = parsed;
+                }
+                AddonField::Fps => {
+                    let parsed = parse_number_option(value)?;
+                    self.ensure_logo_animation(&item.name).fps = parsed;
+                }
+                AddonField::Loop => {
+                    let parsed = parse_bool(value, "loop")?;
+                    self.ensure_logo_animation(&item.name).loop_enabled = Some(parsed);
+                }
+                AddonField::TimeoutSecs => {
+                    let parsed = parse_number_option(value)?;
+                    self.ensure_logo_animation(&item.name).timeout_secs = parsed;
+                }
+                AddonField::Args => {
+                    return Err("args is not a logo animation option".to_string());
+                }
+            }
+            return Ok(());
+        }
+        match field {
+            AddonField::Args => {
+                let parsed = parse_json_option(value)?;
+                self.ensure_info_plugin(&item.name).args = parsed;
+            }
+            AddonField::TimeoutSecs => {
+                let parsed = parse_number_option(value)?;
+                self.ensure_info_plugin(&item.name).timeout_secs = parsed;
+            }
+            _ => return Err(format!("{} is not an info plugin option", field.label())),
+        }
+        Ok(())
+    }
+
+    pub(crate) fn toggle_plugin_option(
+        &mut self,
+        index: usize,
+        field: AddonField,
+    ) -> Result<(), String> {
+        let Some(item) = self.plugins.get(index).cloned() else {
+            return Err("plugin no longer exists".to_string());
+        };
+        if item.kind != "logo_animation" || field != AddonField::Loop {
+            return Err(format!("{} is not a toggle", field.label()));
+        }
+        let config = self.ensure_logo_animation(&item.name);
+        config.loop_enabled = Some(!config.loop_enabled.unwrap_or(false));
+        Ok(())
+    }
+
     pub(crate) fn effect_active(&self, name: &str) -> bool {
         self.effect_configs
             .iter()
@@ -123,6 +222,59 @@ impl AddonState {
                 ..EffectConfig::default()
             });
         }
+    }
+
+    pub(crate) fn effect_option(&self, index: usize, field: AddonField) -> String {
+        let Some(item) = self.effects.get(index) else {
+            return String::new();
+        };
+        let config = self
+            .effect_configs
+            .iter()
+            .find(|effect| effect.plugin.as_deref() == Some(item.name.as_str()));
+        match (field, config) {
+            (AddonField::Args, Some(config)) => json_option(&config.args),
+            (AddonField::Style, Some(config)) => config.style.clone().unwrap_or_default(),
+            (AddonField::DurationMs, Some(config)) => number_option(config.duration_ms),
+            (AddonField::Fps, Some(config)) => number_option(config.fps),
+            (AddonField::TimeoutSecs, Some(config)) => number_option(config.timeout_secs),
+            _ => String::new(),
+        }
+    }
+
+    pub(crate) fn set_effect_option(
+        &mut self,
+        index: usize,
+        field: AddonField,
+        value: &str,
+    ) -> Result<(), String> {
+        let Some(item) = self.effects.get(index).cloned() else {
+            return Err("effect no longer exists".to_string());
+        };
+        match field {
+            AddonField::Args => {
+                let parsed = parse_json_option(value)?;
+                self.ensure_effect(&item.name).args = parsed;
+            }
+            AddonField::Style => {
+                let parsed = optional_string(value);
+                self.ensure_effect(&item.name).style = parsed;
+            }
+            AddonField::DurationMs => {
+                let parsed = parse_number_option(value)?;
+                self.ensure_effect(&item.name).duration_ms = parsed;
+            }
+            AddonField::Fps => {
+                let parsed = parse_number_option(value)?;
+                self.ensure_effect(&item.name).fps = parsed;
+            }
+            AddonField::TimeoutSecs => {
+                let parsed = parse_number_option(value)?;
+                self.ensure_effect(&item.name).timeout_secs = parsed;
+            }
+            AddonField::Loop => return Err("loop is not an effect option".to_string()),
+        }
+        Ok(())
     }
 
     pub(crate) fn extension_active(&self, name: &str) -> bool {
@@ -142,15 +294,55 @@ impl AddonState {
         }
     }
 
-    pub(crate) fn effects_value(&self) -> Option<EffectConfigList> {
-        if self.effect_configs.is_empty() {
-            None
-        } else {
-            Some(EffectConfigList::Multiple(self.effect_configs.clone()))
+    pub(crate) fn extension_option(&self, index: usize, field: AddonField) -> String {
+        let Some(item) = self.extensions.get(index) else {
+            return String::new();
+        };
+        let config = self
+            .providers
+            .iter()
+            .find(|provider| provider.extension == item.name);
+        match (field, config) {
+            (AddonField::Args, Some(config)) => json_option(&config.args),
+            (AddonField::TimeoutSecs, Some(config)) => number_option(config.timeout_secs),
+            _ => String::new(),
         }
     }
 
-    pub(crate) fn extras(&self, base: &Config) -> Vec<(&'static str, serde_json::Value)> {
+    pub(crate) fn set_extension_option(
+        &mut self,
+        index: usize,
+        field: AddonField,
+        value: &str,
+    ) -> Result<(), String> {
+        let Some(item) = self.extensions.get(index).cloned() else {
+            return Err("extension no longer exists".to_string());
+        };
+        match field {
+            AddonField::Args => {
+                let parsed = parse_json_option(value)?;
+                self.ensure_provider(&item.name).args = parsed;
+            }
+            AddonField::TimeoutSecs => {
+                let parsed = parse_number_option(value)?;
+                self.ensure_provider(&item.name).timeout_secs = parsed;
+            }
+            _ => return Err(format!("{} is not an extension option", field.label())),
+        }
+        Ok(())
+    }
+
+    pub(crate) fn effects_value(&self) -> Option<EffectConfigList> {
+        if self.effect_configs.is_empty() {
+            None
+        } else if self.effects_multiple || self.effect_configs.len() > 1 {
+            Some(EffectConfigList::Multiple(self.effect_configs.clone()))
+        } else {
+            Some(EffectConfigList::Single(self.effect_configs[0].clone()))
+        }
+    }
+
+    pub(crate) fn extras(&self, base: &Config) -> Vec<(&'static str, Value)> {
         let mut out = Vec::new();
         if self.info_plugins != base.info_plugins {
             out.push((
@@ -177,6 +369,142 @@ impl AddonState {
             ));
         }
         out
+    }
+
+    fn ensure_info_plugin(&mut self, name: &str) -> &mut InfoPluginConfig {
+        if let Some(index) = self
+            .info_plugins
+            .iter()
+            .position(|plugin| plugin.plugin == name)
+        {
+            return &mut self.info_plugins[index];
+        }
+        self.info_plugins.push(InfoPluginConfig {
+            plugin: name.to_string(),
+            ..InfoPluginConfig::default()
+        });
+        self.info_plugins.last_mut().expect("just pushed")
+    }
+
+    fn ensure_logo_animation(&mut self, name: &str) -> &mut LogoAnimationConfig {
+        let matches = self
+            .logo_animation
+            .as_ref()
+            .and_then(|animation| animation.plugin.as_deref())
+            == Some(name);
+        if !matches {
+            self.logo_animation = Some(LogoAnimationConfig {
+                plugin: Some(name.to_string()),
+                ..LogoAnimationConfig::default()
+            });
+        }
+        self.logo_animation.as_mut().expect("just ensured")
+    }
+
+    fn ensure_effect(&mut self, name: &str) -> &mut EffectConfig {
+        if let Some(index) = self
+            .effect_configs
+            .iter()
+            .position(|effect| effect.plugin.as_deref() == Some(name))
+        {
+            return &mut self.effect_configs[index];
+        }
+        self.effect_configs.push(EffectConfig {
+            plugin: Some(name.to_string()),
+            ..EffectConfig::default()
+        });
+        if self.effect_configs.len() > 1 {
+            self.effects_multiple = true;
+        }
+        self.effect_configs.last_mut().expect("just pushed")
+    }
+
+    fn ensure_provider(&mut self, name: &str) -> &mut ConfigProviderConfig {
+        if let Some(index) = self
+            .providers
+            .iter()
+            .position(|provider| provider.extension == name)
+        {
+            return &mut self.providers[index];
+        }
+        self.providers.push(ConfigProviderConfig {
+            extension: name.to_string(),
+            ..ConfigProviderConfig::default()
+        });
+        self.providers.last_mut().expect("just pushed")
+    }
+}
+
+fn addon_item(kind: AddonKind, name: String, path: &std::path::Path, config: &Config) -> AddonItem {
+    let entry = AddonEntry::load(kind, &name, path, config);
+    AddonItem {
+        name,
+        kind: entry.manifest_kind().to_string(),
+        description: entry.description().map(str::to_string),
+    }
+}
+
+fn logo_option(config: Option<&LogoAnimationConfig>, field: AddonField) -> String {
+    let Some(config) = config else {
+        return String::new();
+    };
+    match field {
+        AddonField::Style => config.style.clone().unwrap_or_default(),
+        AddonField::DurationMs => number_option(config.duration_ms),
+        AddonField::Fps => number_option(config.fps),
+        AddonField::Loop => config.loop_enabled.unwrap_or(false).to_string(),
+        AddonField::TimeoutSecs => number_option(config.timeout_secs),
+        AddonField::Args => String::new(),
+    }
+}
+
+fn json_option(value: &Option<Value>) -> String {
+    value
+        .as_ref()
+        .and_then(|value| serde_json::to_string(value).ok())
+        .unwrap_or_default()
+}
+
+fn number_option<T: ToString>(value: Option<T>) -> String {
+    value.map(|value| value.to_string()).unwrap_or_default()
+}
+
+fn optional_string(value: &str) -> Option<String> {
+    if value.is_empty() {
+        None
+    } else {
+        Some(value.to_string())
+    }
+}
+
+fn parse_json_option(value: &str) -> Result<Option<Value>, String> {
+    if value.trim().is_empty() {
+        return Ok(None);
+    }
+    serde_json::from_str::<Value>(value)
+        .map(Some)
+        .map_err(|err| format!("args must be valid JSON: {err}"))
+}
+
+fn parse_number_option<T>(value: &str) -> Result<Option<T>, String>
+where
+    T: std::str::FromStr,
+{
+    if value.trim().is_empty() {
+        return Ok(None);
+    }
+    value
+        .trim()
+        .parse::<T>()
+        .map(Some)
+        .map_err(|_| "value must be a number".to_string())
+}
+
+fn parse_bool(value: &str, label: &str) -> Result<bool, String> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "on" | "true" | "yes" | "1" => Ok(true),
+        "off" | "false" | "no" | "0" => Ok(false),
+        _ => Err(format!("{label} must be on or off")),
     }
 }
 
