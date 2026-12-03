@@ -8,6 +8,9 @@ pub(crate) enum Field {
     ShowColors,
     Modules,
     Share,
+    Plugins,
+    Effects,
+    Extensions,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -21,14 +24,24 @@ pub(crate) enum Menu {
     Main,
     Modules,
     Share,
+    Plugins,
+    Effects,
+    Extensions,
+    Resources,
+    ModuleDetail,
 }
 
 impl Menu {
     pub(crate) fn title(self) -> &'static str {
         match self {
             Self::Main => "options",
-            Self::Modules => "modules (space toggle, h share, esc back)",
+            Self::Modules => "modules (space toggle, enter style, h share, esc back)",
             Self::Share => "share mode (space toggle, esc back)",
+            Self::Plugins => "plugins (space toggle, esc back)",
+            Self::Effects => "effects (space toggle, esc back)",
+            Self::Extensions => "extensions (space toggle, enter resources, esc back)",
+            Self::Resources => "resources (enter edit, esc back)",
+            Self::ModuleDetail => "module style",
         }
     }
 }
@@ -40,6 +53,9 @@ pub(crate) const FIELDS: &[Field] = &[
     Field::ShowColors,
     Field::Modules,
     Field::Share,
+    Field::Plugins,
+    Field::Effects,
+    Field::Extensions,
 ];
 
 pub(crate) fn label(field: Field) -> &'static str {
@@ -50,6 +66,9 @@ pub(crate) fn label(field: Field) -> &'static str {
         Field::ShowColors => "show_colors",
         Field::Modules => "modules",
         Field::Share => "share",
+        Field::Plugins => "plugins",
+        Field::Effects => "effects",
+        Field::Extensions => "extensions",
     }
 }
 

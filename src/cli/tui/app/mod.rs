@@ -5,19 +5,38 @@ mod menu;
 mod save;
 mod state;
 
+use super::addons::AddonState;
 use super::draw::{self, Screen};
 use super::fields::{Cursor, Menu};
 use super::modules::ModulePlan;
 use super::platform::TerminalSession;
 use super::preview::PreviewCache;
+use super::style::{Editor, ModuleStyleState};
 use crate::config::Config;
 use crossterm::event::{self, Event, KeyEventKind};
 use std::io;
 use std::path::PathBuf;
+use xfetch_extension_api::ProviderResource;
 
 const HELP_MAIN: &str =
     " q quit   s save   ↑/↓ move   ←/→ change   enter open   space toggle   r refresh ";
 const HELP_MENU: &str = " q quit   s save   ↑/↓ move   space toggle   h share   esc/← back ";
+const HELP_DETAIL: &str = " q quit   s save   ↑/↓ field   enter edit   esc/← back ";
+const HELP_EDITOR: &str = " type value   enter save   esc cancel ";
+
+struct ContextSnapshot {
+    config_path: PathBuf,
+    base: Config,
+    layout: String,
+    theme: Option<String>,
+    show_keys: bool,
+    show_colors: bool,
+    modules: ModulePlan,
+    module_keys: Vec<String>,
+    share_hide: Vec<String>,
+    addons: AddonState,
+    style: ModuleStyleState,
+}
 
 pub(crate) struct App {
     config_path: PathBuf,
@@ -29,10 +48,22 @@ pub(crate) struct App {
     modules: ModulePlan,
     module_keys: Vec<String>,
     share_hide: Vec<String>,
+    addons: AddonState,
+    style: ModuleStyleState,
     menu: Menu,
     main_cursor: Cursor,
     module_cursor: Cursor,
     share_cursor: Cursor,
+    plugin_cursor: Cursor,
+    effect_cursor: Cursor,
+    extension_cursor: Cursor,
+    resource_cursor: Cursor,
+    detail_cursor: Cursor,
+    resources: Vec<ProviderResource>,
+    resource_extension: Option<String>,
+    route_stack: Vec<ContextSnapshot>,
+    detail_module: Option<String>,
+    editor: Option<Editor>,
     cache: PreviewCache,
     status: String,
 }
@@ -70,14 +101,39 @@ impl App {
             width.saturating_sub(4),
             preview_height.saturating_sub(2),
         );
-        let options = self.visible_options(options_height.saturating_sub(2));
+        let options = if let Some(editor) = &self.editor {
+            vec![(
+                true,
+                format!("{:<10} {}_", editor.field.label(), editor.buffer),
+            )]
+        } else {
+            self.visible_options(options_height.saturating_sub(2))
+        };
         let title = format!(
             "preview  layout={}  theme={}",
             self.layout,
             menu::theme_label(&self.theme)
         );
-        let options_title = self.menu.title().to_string();
-        let help = if self.menu == Menu::Main {
+        let options_title = if let Some(editor) = &self.editor {
+            format!("editing {} · {}", editor.module, editor.field.label())
+        } else if self.menu == Menu::ModuleDetail {
+            format!(
+                "module style: {}",
+                self.detail_module.as_deref().unwrap_or("")
+            )
+        } else if self.menu == Menu::Resources {
+            format!(
+                "resources: {}",
+                self.resource_extension.as_deref().unwrap_or("extension")
+            )
+        } else {
+            self.menu.title().to_string()
+        };
+        let help = if self.editor.is_some() {
+            HELP_EDITOR
+        } else if self.menu == Menu::ModuleDetail {
+            HELP_DETAIL
+        } else if self.menu == Menu::Main {
             HELP_MAIN
         } else {
             HELP_MENU
