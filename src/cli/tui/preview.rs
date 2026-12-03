@@ -14,6 +14,7 @@ use std::collections::HashSet;
 pub(crate) struct PreviewCache {
     info: Option<Info>,
     probed_modules: HashSet<String>,
+    info_signature: String,
     logo: Option<ConfiguredLogo>,
     logo_signature: String,
     force_no_cache: bool,
@@ -24,6 +25,7 @@ impl PreviewCache {
         Self {
             info: None,
             probed_modules: HashSet::new(),
+            info_signature: String::new(),
             logo: None,
             logo_signature: String::new(),
             force_no_cache: false,
@@ -33,6 +35,7 @@ impl PreviewCache {
     pub(crate) fn reset(&mut self) {
         self.info = None;
         self.probed_modules.clear();
+        self.info_signature.clear();
         self.logo = None;
         self.logo_signature.clear();
         self.force_no_cache = true;
@@ -40,7 +43,18 @@ impl PreviewCache {
 
     fn ensure_info(&mut self, config: &Config) {
         let needed: HashSet<String> = modules::flatten(&config.modules).into_iter().collect();
-        if self.info.is_some() && needed.is_subset(&self.probed_modules) {
+        let signature = format!(
+            "{:?}|{:?}|{:?}|{:?}|{:?}",
+            config.modules,
+            config.info_plugins,
+            config.disable_cache,
+            config.disable_ip_fetching,
+            config.os_wsl_style
+        );
+        if self.info.is_some()
+            && needed.is_subset(&self.probed_modules)
+            && signature == self.info_signature
+        {
             return;
         }
         let no_cache = if self.force_no_cache {
@@ -55,6 +69,7 @@ impl PreviewCache {
         let (info, _) = Info::with_config(config, false);
         self.info = Some(info);
         self.probed_modules = needed;
+        self.info_signature = signature;
     }
 
     fn logo(&mut self, config: &Config) -> Option<&ConfiguredLogo> {
@@ -138,6 +153,17 @@ enum Arrangement {
     LogoRight,
     StackedFirst,
     StackedLast,
+}
+
+pub(crate) fn apply_execution_policy(config: &mut Config, run_addons: bool) {
+    config.effects = None;
+    config.logo_animation = None;
+    config.daemon = false;
+    config.daemon_live = false;
+    config.config_providers.clear();
+    if !run_addons {
+        config.info_plugins.clear();
+    }
 }
 
 struct PreviewStyle {

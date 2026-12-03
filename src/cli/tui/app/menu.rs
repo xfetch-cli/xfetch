@@ -2,7 +2,9 @@
 
 use super::App;
 use crate::cli::share;
-use crate::cli::tui::fields::{self, Cursor, Field, Menu};
+use crate::cli::tui::fields::{
+    self, AddonField, AdvancedField, Cursor, CustomXField, Field, LogoField, Menu,
+};
 use crate::cli::tui::style::StyleField;
 
 impl App {
@@ -12,22 +14,40 @@ impl App {
             Menu::Modules => &mut self.module_cursor,
             Menu::Share => &mut self.share_cursor,
             Menu::Plugins => &mut self.plugin_cursor,
+            Menu::PluginDetail => &mut self.detail_cursor,
             Menu::Effects => &mut self.effect_cursor,
+            Menu::EffectDetail => &mut self.detail_cursor,
             Menu::Extensions => &mut self.extension_cursor,
+            Menu::ExtensionDetail => &mut self.detail_cursor,
+            Menu::Commands => &mut self.command_cursor,
             Menu::Resources => &mut self.resource_cursor,
             Menu::ModuleDetail => &mut self.detail_cursor,
+            Menu::Logo => &mut self.logo_cursor,
+            Menu::CustomX => &mut self.custom_cursor,
+            Menu::Advanced => &mut self.advanced_cursor,
         }
     }
 
     pub(super) fn active_len(&self) -> usize {
         match self.menu {
             Menu::Main => fields::FIELDS.len(),
-            Menu::Modules | Menu::Share => self.module_keys.len(),
+            Menu::Modules => self.modules.rows().len(),
+            Menu::Share => self.module_keys.len(),
             Menu::Plugins => self.addons.plugins.len(),
+            Menu::PluginDetail => self
+                .detail_addon
+                .map(|(_, index)| self.addons.plugin_fields(index).len())
+                .unwrap_or(0),
             Menu::Effects => self.addons.effects.len(),
+            Menu::EffectDetail => AddonField::EFFECT.len(),
             Menu::Extensions => self.addons.extensions.len(),
+            Menu::ExtensionDetail => AddonField::EXTENSION.len(),
+            Menu::Commands => self.addons.commands.len(),
             Menu::Resources => self.resources.len(),
             Menu::ModuleDetail => StyleField::ALL.len(),
+            Menu::Logo => LogoField::ALL.len(),
+            Menu::CustomX => CustomXField::ALL.len(),
+            Menu::Advanced => AdvancedField::ALL.len(),
         }
     }
 
@@ -56,13 +76,20 @@ impl App {
             .map(|index| {
                 let text = match menu {
                     Menu::Main => self.main_text(fields::FIELDS[index]),
-                    Menu::Modules => self.module_text(&self.module_keys[index]),
+                    Menu::Modules => self.module_row_text(index),
                     Menu::Share => self.share_text(&self.module_keys[index]),
                     Menu::Plugins => self.plugin_text(index),
+                    Menu::PluginDetail => self.plugin_detail_text(index),
                     Menu::Effects => self.effect_text(index),
+                    Menu::EffectDetail => self.effect_detail_text(index),
                     Menu::Extensions => self.extension_text(index),
+                    Menu::ExtensionDetail => self.extension_detail_text(index),
+                    Menu::Commands => self.command_text(index),
                     Menu::Resources => self.resource_text(index),
                     Menu::ModuleDetail => self.detail_text(StyleField::ALL[index]),
+                    Menu::Logo => self.logo_text(LogoField::ALL[index]),
+                    Menu::CustomX => self.custom_x_text(CustomXField::ALL[index]),
+                    Menu::Advanced => self.advanced_text(AdvancedField::ALL[index]),
                 };
                 (index == selected, text)
             })
@@ -75,13 +102,24 @@ impl App {
             Field::Theme => theme_label(&self.theme),
             Field::ShowKeys => on_off(self.show_keys).to_string(),
             Field::ShowColors => on_off(self.show_colors).to_string(),
+            Field::PreviewAddons => {
+                if self.preview_addons {
+                    "on (info plugins; providers/effects/animations off)".to_string()
+                } else {
+                    "off (core-only preview)".to_string()
+                }
+            }
             Field::Modules => {
-                let shown = self
-                    .module_keys
+                let rows = self.modules.rows();
+                let shown = rows
                     .iter()
-                    .filter(|key| self.modules.is_enabled(key))
+                    .filter(|row| {
+                        row.key
+                            .as_deref()
+                            .is_some_and(|key| self.modules.is_enabled(key))
+                    })
                     .count();
-                format!("{shown}/{} shown  →", self.module_keys.len())
+                format!("{shown} shown  →")
             }
             Field::Share => format!("{} rule(s) excl. defaults  →", self.share_hide.len()),
             Field::Plugins => {
@@ -111,17 +149,53 @@ impl App {
                     .count();
                 format!("{active}/{} active  →", self.addons.extensions.len())
             }
+            Field::Commands => format!("{} installed  →", self.addons.commands.len()),
+            Field::Logo => {
+                let path = self
+                    .draft
+                    .logo_text(LogoField::Path)
+                    .or_else_nonempty(self.draft.logo_text(LogoField::Ascii));
+                if path.is_empty() {
+                    "→".to_string()
+                } else {
+                    format!("{path}  →")
+                }
+            }
+            Field::CustomX => "→".to_string(),
+            Field::Advanced => {
+                let daemon = if self.draft.advanced_text(AdvancedField::Daemon) == "on" {
+                    "daemon on"
+                } else {
+                    "daemon off"
+                };
+                format!("{daemon}  →")
+            }
         };
         format!("{:<24} {value}", fields::label(field))
     }
 
-    fn module_text(&self, key: &str) -> String {
-        let shown = if self.modules.is_enabled(key) {
-            "x"
-        } else {
-            " "
+    fn module_row_text(&self, index: usize) -> String {
+        let rows = self.modules.rows();
+        let Some(row) = rows.get(index) else {
+            return String::new();
         };
-        format!("{key:<24} [main:{shown}] [share:{}]", self.share_state(key))
+        let indent = "  ".repeat(row.depth);
+        if let Some(key) = &row.key {
+            let shown = if self.modules.is_enabled(key) {
+                "x"
+            } else {
+                " "
+            };
+            format!(
+                "{indent}{key:<24} [main:{shown}] [share:{}]",
+                self.share_state(key)
+            )
+        } else {
+            format!(
+                "{indent}{:<24} [group]",
+                row.title.as_deref().unwrap_or_default()
+            )
+        }
     }
 
     fn share_text(&self, key: &str) -> String {
@@ -155,7 +229,28 @@ impl App {
         } else {
             " "
         };
-        format!("[{mark}] {:<20} ({})", item.name, item.kind)
+        format!(
+            "[{mark}] {:<20} ({}) {}",
+            item.name,
+            item.kind,
+            item.description.as_deref().unwrap_or("")
+        )
+    }
+
+    fn plugin_detail_text(&self, index: usize) -> String {
+        let Some((_, plugin_index)) = self.detail_addon else {
+            return String::new();
+        };
+        let fields = self.addons.plugin_fields(plugin_index);
+        let Some(field) = fields.get(index).copied() else {
+            return String::new();
+        };
+        let value = self.addons.plugin_option(plugin_index, field);
+        format!(
+            "{:<14} {}",
+            field.label(),
+            if value.is_empty() { "(empty)" } else { &value }
+        )
     }
 
     fn effect_text(&self, index: usize) -> String {
@@ -167,7 +262,26 @@ impl App {
         } else {
             " "
         };
-        format!("[{mark}] {}", item.name)
+        format!(
+            "[{mark}] {:<20} {}",
+            item.name,
+            item.description.as_deref().unwrap_or("")
+        )
+    }
+
+    fn effect_detail_text(&self, index: usize) -> String {
+        let Some((_, effect_index)) = self.detail_addon else {
+            return String::new();
+        };
+        let Some(field) = AddonField::EFFECT.get(index).copied() else {
+            return String::new();
+        };
+        let value = self.addons.effect_option(effect_index, field);
+        format!(
+            "{:<14} {}",
+            field.label(),
+            if value.is_empty() { "(empty)" } else { &value }
+        )
     }
 
     fn extension_text(&self, index: usize) -> String {
@@ -179,7 +293,37 @@ impl App {
         } else {
             " "
         };
-        format!("[{mark}] {}", item.name)
+        format!(
+            "[{mark}] {:<20} {}",
+            item.name,
+            item.description.as_deref().unwrap_or("")
+        )
+    }
+
+    fn extension_detail_text(&self, index: usize) -> String {
+        let Some((_, extension_index)) = self.detail_addon else {
+            return String::new();
+        };
+        let Some(field) = AddonField::EXTENSION.get(index).copied() else {
+            return String::new();
+        };
+        let value = self.addons.extension_option(extension_index, field);
+        format!(
+            "{:<14} {}",
+            field.label(),
+            if value.is_empty() { "(empty)" } else { &value }
+        )
+    }
+
+    fn command_text(&self, index: usize) -> String {
+        let Some(item) = self.addons.commands.get(index) else {
+            return String::new();
+        };
+        format!(
+            "{:<20} {}",
+            item.name,
+            item.description.as_deref().unwrap_or("")
+        )
     }
 
     fn detail_text(&self, field: StyleField) -> String {
@@ -192,6 +336,29 @@ impl App {
             field.label(),
             if value.is_empty() { "(empty)" } else { &value }
         )
+    }
+
+    fn logo_text(&self, field: LogoField) -> String {
+        let value = self.draft.logo_text(field);
+        format!(
+            "{:<20} {}",
+            field.label(),
+            if value.is_empty() { "(empty)" } else { &value }
+        )
+    }
+
+    fn custom_x_text(&self, field: CustomXField) -> String {
+        let value = self.draft.custom_x_text(field);
+        format!(
+            "{:<16} {}",
+            field.label(),
+            if value.is_empty() { "(empty)" } else { &value }
+        )
+    }
+
+    fn advanced_text(&self, field: AdvancedField) -> String {
+        let value = self.draft.advanced_text(field);
+        format!("{:<20} {value}", field.label())
     }
 
     pub(super) fn plugin_is_active(&self, name: &str) -> bool {
@@ -210,6 +377,16 @@ impl App {
         } else {
             "show"
         }
+    }
+}
+
+trait NonEmptyOption {
+    fn or_else_nonempty(self, fallback: String) -> String;
+}
+
+impl NonEmptyOption for String {
+    fn or_else_nonempty(self, fallback: String) -> String {
+        if self.is_empty() { fallback } else { self }
     }
 }
 

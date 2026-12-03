@@ -149,20 +149,23 @@ yay -S xfetch-git        # build from source
 - **Themes, plugins, extensions & commands**: Switch visual themes, extend info with plugins, transform the config with extensions, and add CLI commands.
 - **WebAssembly guests**: Plugins, effects and extensions can be sandboxed `.wasm` artifacts written in Rust, Python, Go, C and more, with manifest-based capabilities. See [docs/WASM.md](docs/WASM.md).
 - **Share mode**: `xfetch --share` prints a plain report without logo, icons or colors and hides sensitive modules by default; add more with `share_hide` in the config.
+- **Interactive TUI**: `xfetch --tui` edits the config with a live preview, addon options, module groups and the JSONC file preserved on save.
 
-<h3>What's new in 1.0.3</h3>
+<h3>What's new in 1.0.5</h3>
 
-- **Scriptable CLI**: JSON output, `--get`, runtime overrides, templates, a
-  stable schema, explicit exit codes, shell completions and a man page.
-- **Command addons**: install and run plain-text CLI addons with
-  `xfetch command` and `xfetch run`.
-- **Diagnostics and recovery**: `doctor`, `paths`, `env`, `build-info`,
-  config validation, encrypted backups/restores and `self-uninstall`.
-- **Addon lifecycle**: `.install.json` receipts, update, rollback and `--all`
-  installs for plugins, effects, extensions and commands.
-- **Right-side logo layout**: `layout: "right"` keeps the info on the left and
-  renders the logo on the right.
-- **Windows**: native self-update, winget detection and `winget install xfetch`.
+- **Interactive TUI**: `xfetch --tui` now edits the logo, `custom_x`, palette
+  and runtime fields, module groups/order, plugin/effect/extension options and
+  installed commands. It creates a missing JSONC config on save and preserves
+  comments and unknown fields.
+- **Addon admin API**: the plugin, effect, command and extension APIs gained
+  `describe`, so the TUI can show and edit addon options and extension
+  resources. All four API crates are published as `0.3.2`.
+- **Share mode**: `xfetch --share` prints a shareable, privacy-filtered report
+  with optional `share_hide` rules.
+- **Security hardening**: restore path confinement, validated theme keys,
+  SHA-256-required remote wasm downloads and cosign verification for updates.
+- **Reliability**: atomic cache writes with limits, validated daemon PID files,
+  structural JSONC edits and clearer invalid-config warnings.
 
 <h2 id="configuration" align="center"> Configuration </h2>
 

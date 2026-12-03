@@ -177,7 +177,7 @@ python3 scripts/generate_attributions.py
 | `password-hash` | 0.6.1 | MIT OR Apache-2.0 | no | <https://github.com/RustCrypto/traits> |
 | `percent-encoding` | 2.3.2 | MIT OR Apache-2.0 | no | <https://github.com/servo/rust-url/> |
 | `phc` | 0.6.1 | Apache-2.0 OR MIT | no | <https://github.com/RustCrypto/formats> |
-| `pin-project-lite` | 0.2.17 | Apache-2.0 OR MIT | no | <https://github.com/taiki-e/pin-project-lite> |
+| `pin-project-lite` | 0.2.19 | Apache-2.0 OR MIT | no | <https://github.com/taiki-e/pin-project-lite> |
 | `png` | 0.18.1 | MIT OR Apache-2.0 | no | <https://github.com/image-rs/image-png> |
 | `poly1305` | 0.9.1 | Apache-2.0 OR MIT | no | <https://github.com/RustCrypto/universal-hashes> |
 | `postcard` | 1.1.3 | MIT OR Apache-2.0 | no | <https://github.com/jamesmunns/postcard> |
@@ -328,10 +328,10 @@ python3 scripts/generate_attributions.py
 | `witx` | 0.9.1 | Apache-2.0 | no | <https://github.com/WebAssembly/WASI> |
 | `writeable` | 0.6.4 | Unicode-3.0 | no | <https://github.com/unicode-org/icu4x> |
 | `xattr` | 1.7.0 | MIT OR Apache-2.0 | no | <https://github.com/Stebalien/xattr> |
-| `xfetch-api-common` | 0.3.1 | MIT | no | <https://github.com/xfetch-cli/api> |
-| `xfetch-effect-api` | 0.3.1 | MIT | yes | <https://github.com/xfetch-cli/api> |
-| `xfetch-extension-api` | 0.3.1 | MIT | yes | <https://github.com/xfetch-cli/api> |
-| `xfetch-plugin-api` | 0.3.1 | MIT | yes | <https://github.com/xfetch-cli/api> |
+| `xfetch-api-common` | 0.3.1 | GPL-3.0-only | no | <https://github.com/xfetch-cli/api> |
+| `xfetch-effect-api` | 0.3.2 | GPL-3.0-only | yes | <https://github.com/xfetch-cli/api> |
+| `xfetch-extension-api` | 0.3.2 | GPL-3.0-only | yes | <https://github.com/xfetch-cli/api> |
+| `xfetch-plugin-api` | 0.3.2 | GPL-3.0-only | yes | <https://github.com/xfetch-cli/api> |
 | `yoke` | 0.8.4 | Unicode-3.0 | no | <https://github.com/unicode-org/icu4x> |
 | `yoke-derive` | 0.8.4 | Unicode-3.0 | no | <https://github.com/unicode-org/icu4x> |
 | `zerocopy` | 0.8.63 | BSD-2-Clause OR Apache-2.0 OR MIT | no | <https://github.com/google/zerocopy> |

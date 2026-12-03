@@ -7,11 +7,11 @@ mod state;
 
 use super::addons::AddonState;
 use super::draw::{self, Screen};
-use super::fields::{Cursor, Menu};
+use super::fields::{AddonTarget, ConfigDraft, Cursor, Editor, Menu};
 use super::modules::ModulePlan;
 use super::platform::TerminalSession;
 use super::preview::PreviewCache;
-use super::style::{Editor, ModuleStyleState};
+use super::style::ModuleStyleState;
 use crate::config::Config;
 use crossterm::event::{self, Event, KeyEventKind};
 use std::io;
@@ -21,6 +21,8 @@ use xfetch_extension_api::ProviderResource;
 const HELP_MAIN: &str =
     " q quit   s save   ↑/↓ move   ←/→ change   enter open   space toggle   r refresh ";
 const HELP_MENU: &str = " q quit   s save   ↑/↓ move   space toggle   h share   esc/← back ";
+const HELP_MODULES: &str =
+    " space toggle   enter style   J/K reorder   g group   i in   o out   e rename/dissolve ";
 const HELP_DETAIL: &str = " q quit   s save   ↑/↓ field   enter edit   esc/← back ";
 const HELP_EDITOR: &str = " type value   enter save   esc cancel ";
 
@@ -31,11 +33,17 @@ struct ContextSnapshot {
     theme: Option<String>,
     show_keys: bool,
     show_colors: bool,
+    preview_addons: bool,
+    layout_touched: bool,
+    theme_touched: bool,
+    show_keys_touched: bool,
+    show_colors_touched: bool,
     modules: ModulePlan,
     module_keys: Vec<String>,
     share_hide: Vec<String>,
     addons: AddonState,
     style: ModuleStyleState,
+    draft: ConfigDraft,
 }
 
 pub(crate) struct App {
@@ -45,11 +53,17 @@ pub(crate) struct App {
     theme: Option<String>,
     show_keys: bool,
     show_colors: bool,
+    preview_addons: bool,
+    layout_touched: bool,
+    theme_touched: bool,
+    show_keys_touched: bool,
+    show_colors_touched: bool,
     modules: ModulePlan,
     module_keys: Vec<String>,
     share_hide: Vec<String>,
     addons: AddonState,
     style: ModuleStyleState,
+    draft: ConfigDraft,
     menu: Menu,
     main_cursor: Cursor,
     module_cursor: Cursor,
@@ -57,12 +71,17 @@ pub(crate) struct App {
     plugin_cursor: Cursor,
     effect_cursor: Cursor,
     extension_cursor: Cursor,
+    command_cursor: Cursor,
     resource_cursor: Cursor,
     detail_cursor: Cursor,
+    logo_cursor: Cursor,
+    custom_cursor: Cursor,
+    advanced_cursor: Cursor,
     resources: Vec<ProviderResource>,
     resource_extension: Option<String>,
     route_stack: Vec<ContextSnapshot>,
     detail_module: Option<String>,
+    detail_addon: Option<(AddonTarget, usize)>,
     editor: Option<Editor>,
     cache: PreviewCache,
     status: String,
@@ -104,18 +123,19 @@ impl App {
         let options = if let Some(editor) = &self.editor {
             vec![(
                 true,
-                format!("{:<10} {}_", editor.field.label(), editor.buffer),
+                format!("{:<10} {}_", editor.target.label(), editor.buffer),
             )]
         } else {
             self.visible_options(options_height.saturating_sub(2))
         };
         let title = format!(
-            "preview  layout={}  theme={}",
+            "preview  layout={}  theme={}  addons={}",
             self.layout,
-            menu::theme_label(&self.theme)
+            menu::theme_label(&self.theme),
+            menu::on_off(self.preview_addons)
         );
         let options_title = if let Some(editor) = &self.editor {
-            format!("editing {} · {}", editor.module, editor.field.label())
+            format!("editing {}", editor.target.label())
         } else if self.menu == Menu::ModuleDetail {
             format!(
                 "module style: {}",
@@ -133,6 +153,8 @@ impl App {
             HELP_EDITOR
         } else if self.menu == Menu::ModuleDetail {
             HELP_DETAIL
+        } else if self.menu == Menu::Modules {
+            HELP_MODULES
         } else if self.menu == Menu::Main {
             HELP_MAIN
         } else {

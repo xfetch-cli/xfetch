@@ -2,6 +2,7 @@
 
 use super::App;
 use crate::cli::tui::save as tui_save;
+use serde_json::Value;
 
 impl App {
     pub(super) fn save(&mut self) {
@@ -9,19 +10,39 @@ impl App {
         let modules_changed =
             serde_json::to_value(&modules).ok() != serde_json::to_value(&self.base.modules).ok();
         let share_changed = self.share_hide != self.base.share_hide;
-        let mut extra = self.addons.extras(&self.base);
-        extra.extend(self.style.extras(&self.base));
+        let mut updates: Vec<(&str, Value)> = Vec::new();
+        if self.layout_touched {
+            updates.push(("layout", Value::String(self.layout.clone())));
+        }
+        if self.show_keys_touched {
+            updates.push(("show_keys", Value::Bool(self.show_keys)));
+        }
+        if self.show_colors_touched {
+            updates.push(("show_colors", Value::Bool(self.show_colors)));
+        }
+        if self.theme_touched
+            && let Some(theme) = &self.theme
+        {
+            updates.push(("theme", Value::String(theme.clone())));
+        }
+        updates.extend(self.draft.extras(&self.base));
+        updates.extend(self.addons.extras(&self.base));
+        updates.extend(self.style.extras(&self.base));
         match tui_save::save(
             &self.config_path,
-            &self.layout,
-            self.theme.as_deref(),
-            self.show_keys,
-            self.show_colors,
+            &updates,
             modules_changed.then_some(&modules),
             share_changed.then_some(&self.share_hide),
-            &extra,
         ) {
             Ok(()) => {
+                self.base.modules = modules;
+                if share_changed {
+                    self.base.share_hide = self.share_hide.clone();
+                }
+                self.layout_touched = false;
+                self.theme_touched = false;
+                self.show_keys_touched = false;
+                self.show_colors_touched = false;
                 self.status = if self.theme_overrides_visuals() {
                     "saved (active theme may override layout/show_colors)".to_string()
                 } else {
