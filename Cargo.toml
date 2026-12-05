@@ -43,7 +43,7 @@ sysinfo = "0.40.1"
 ureq = "3.5.1"
 url = { version = "2.5.9", optional = true }
 viuer = { version = "0.11.0", default-features = false }
-wasmtime = { version = "51.0.0", optional = true, default-features = false, features = [
+wasmtime = { version = "51.0.1", optional = true, default-features = false, features = [
     "std",
     "runtime",
     "cranelift",
@@ -52,7 +52,7 @@ wasmtime = { version = "51.0.0", optional = true, default-features = false, feat
     "cache",
     "parallel-compilation",
 ] }
-wasmtime-wasi = { version = "51.0.0", optional = true, default-features = false, features = [
+wasmtime-wasi = { version = "51.0.1", optional = true, default-features = false, features = [
     "p1",
     "p2",
 ] }
