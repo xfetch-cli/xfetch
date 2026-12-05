@@ -24,8 +24,21 @@ pub fn get_cpu_info(sys: &System) -> String {
 }
 
 pub fn get_memory_info(sys: &System) -> String {
-    let total = super::b_to_gib(sys.total_memory());
-    let used = super::b_to_gib(sys.used_memory());
+    format_memory(sys.total_memory(), sys.used_memory())
+}
+
+#[cfg(all(target_os = "linux", feature = "sinf-memory"))]
+pub(super) fn sinf_memory_bytes() -> Option<(u64, u64)> {
+    let mut system = sinf::system::System::new().ok()?;
+    system.refresh_memory_specifics(sinf::system::MemoryRefreshKind::nothing().with_ram());
+    let total = system.total_memory();
+    let used = total.checked_sub(system.available_memory())?;
+    (total > 0).then_some((total, used))
+}
+
+pub(super) fn format_memory(total: u64, used: u64) -> String {
+    let total = super::b_to_gib(total);
+    let used = super::b_to_gib(used);
     let percent = (used / total) * 100.0;
     format!("{:.2} GiB / {:.2} GiB ({:.0}%)", used, total, percent)
 }

@@ -2036,6 +2036,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
+name = "sinf"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "617f69ec709daa9682a461e8cdec4adfdaa32a4a6ca4b75ddc371b7648fd6fb2"
+dependencies = [
+ "libc",
+ "ntapi",
+ "objc2-core-foundation",
+ "objc2-io-kit",
+ "windows",
+]
+
+[[package]]
 name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3219,6 +3232,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.1",
+ "sinf",
  "sysinfo",
  "tar",
  "ureq",

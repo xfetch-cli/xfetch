@@ -23,6 +23,7 @@ path = "src/main.rs"
 default = ["wasm", "update"]
 wasm = ["dep:wasmtime", "dep:wasmtime-wasi", "dep:anyhow", "dep:url"]
 update = ["dep:tar", "dep:zip", "dep:self-replace"]
+sinf-memory = ["dep:sinf"]
 
 [dependencies]
 anyhow = { version = "1", optional = true }
@@ -69,6 +70,9 @@ getrandom = "0.4"
 # on Unix targets (Windows uses `zip`/`self-replace` below instead).
 [target.'cfg(unix)'.dependencies]
 tar = { version = "0.4", optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+sinf = { version = "0.1.0", default-features = false, features = ["system"], optional = true }
 
 # Windows-only native probes: CPU/date/battery/GPU are read through the Win32
 # API instead of PDH counters or PowerShell subprocesses (see

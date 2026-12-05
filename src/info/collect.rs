@@ -124,6 +124,18 @@ impl Info {
 
         let plugin_info = plugin_info_opt;
 
+        #[cfg(all(target_os = "linux", feature = "sinf-memory"))]
+        let pilot_memory = needed
+            .contains("memory")
+            .then(hardware::sinf_memory_bytes)
+            .flatten()
+            .map(|(total, used)| hardware::format_memory(total, used));
+        #[cfg(not(all(target_os = "linux", feature = "sinf-memory")))]
+        let pilot_memory: Option<String> = None;
+        let memory = pilot_memory
+            .or_else(|| sys.as_ref().map(hardware::get_memory_info))
+            .unwrap_or_default();
+
         let bench_lines = if benchmark {
             let total = _total_start.elapsed();
             vec![
@@ -154,10 +166,7 @@ impl Info {
                 terminal: software::get_terminal_info(),
                 cpu: sys.as_ref().map(hardware::get_cpu_info).unwrap_or_default(),
                 gpu,
-                memory: sys
-                    .as_ref()
-                    .map(hardware::get_memory_info)
-                    .unwrap_or_default(),
+                memory,
                 swap: sys
                     .as_ref()
                     .map(hardware::get_swap_info)

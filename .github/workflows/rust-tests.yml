@@ -37,6 +37,9 @@ jobs:
       - name: Run tests
         run: cargo test --locked
 
+      - name: Test experimental sinf memory provider
+        run: cargo test --locked --no-default-features --features sinf-memory --bin xfetch info::hardware::tests
+
   macos-tests:
     name: cargo test (macos)
     runs-on: macos-15-intel
