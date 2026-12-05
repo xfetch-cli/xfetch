@@ -1,10 +1,10 @@
-use sysinfo::{Disks, System};
+use sinf::{disk::Disks, system::System};
 
 pub fn get_cpu_info(sys: &System) -> String {
-    // sysinfo's CPU refresh opens a PDH query with one counter per logical
+    // sinf's CPU refresh opens a PDH query with one counter per logical
     // processor (~270 ms) even when CPU usage is never read; the Windows
     // probe reads brand/count/clock natively instead (see
-    // `platform/windows/cpu.rs`). Other platforms keep the sysinfo path.
+    // `platform/windows/cpu.rs`). Other platforms keep the sinf path.
     #[cfg(target_os = "windows")]
     {
         let _ = sys;

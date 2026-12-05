@@ -85,7 +85,6 @@ python3 scripts/generate_attributions.py
 | `directories` | 6.0.0 | MIT OR Apache-2.0 | no | <https://github.com/soc/directories-rs> |
 | `dirs` | 7.0.0 | MIT OR Apache-2.0 | yes | <https://codeberg.org/dirs/dirs-rs> |
 | `dirs-sys` | 0.5.0 | MIT OR Apache-2.0 | no | <https://github.com/dirs-dev/dirs-sys-rs> |
-| `dispatch2` | 0.3.1 | Zlib OR Apache-2.0 OR MIT | no | <https://github.com/madsmtm/objc2> |
 | `displaydoc` | 0.2.7 | MIT OR Apache-2.0 | no | <https://github.com/yaahc/displaydoc> |
 | `document-features` | 0.2.12 | MIT OR Apache-2.0 | no | <https://github.com/slint-ui/document-features> |
 | `either` | 1.19.0 | MIT OR Apache-2.0 | no | <https://github.com/rayon-rs/either> |
@@ -162,12 +161,8 @@ python3 scripts/generate_attributions.py
 | `nix` | 0.32.0 | MIT | no | <https://github.com/nix-rust/nix> |
 | `ntapi` | 0.4.3 | Apache-2.0 OR MIT | no | <https://github.com/MSxDOS/ntapi> |
 | `num-traits` | 0.2.19 | MIT OR Apache-2.0 | no | <https://github.com/rust-num/num-traits> |
-| `objc2` | 0.6.5 | MIT | no | <https://github.com/madsmtm/objc2> |
 | `objc2-core-foundation` | 0.3.2 | Zlib OR Apache-2.0 OR MIT | no | <https://github.com/madsmtm/objc2> |
-| `objc2-encode` | 4.1.0 | MIT | no | <https://github.com/madsmtm/objc2> |
-| `objc2-foundation` | 0.3.2 | MIT | no | <https://github.com/madsmtm/objc2> |
 | `objc2-io-kit` | 0.3.2 | Zlib OR Apache-2.0 OR MIT | no | <https://github.com/madsmtm/objc2> |
-| `objc2-open-directory` | 0.3.2 | Zlib OR Apache-2.0 OR MIT | no | <https://github.com/madsmtm/objc2> |
 | `object` | 0.40.0 | Apache-2.0 OR MIT | no | <https://github.com/gimli-rs/object> |
 | `once_cell` | 1.21.4 | MIT OR Apache-2.0 | no | <https://github.com/matklad/once_cell> |
 | `once_cell_polyfill` | 1.70.2 | MIT OR Apache-2.0 | no | <https://github.com/polyfill-rs/once_cell_polyfill> |
@@ -221,6 +216,7 @@ python3 scripts/generate_attributions.py
 | `signal-hook-registry` | 1.4.8 | MIT OR Apache-2.0 | no | <https://github.com/vorner/signal-hook> |
 | `simd-adler32` | 0.3.10 | MIT | no | <https://github.com/mcountryman/simd-adler32> |
 | `simdutf8` | 0.1.5 | MIT OR Apache-2.0 | no | <https://github.com/rusticstuff/simdutf8> |
+| `sinf` | 0.1.0 | GPL-3.0-or-later | yes | <https://github.com/rscluster/sinf> |
 | `slab` | 0.4.12 | MIT | no | <https://github.com/tokio-rs/slab> |
 | `smallvec` | 1.16.5 | MIT OR Apache-2.0 | no | <https://github.com/servo/rust-smallvec> |
 | `socket2` | 0.6.5 | MIT OR Apache-2.0 | no | <https://github.com/rust-lang/socket2> |
@@ -230,7 +226,6 @@ python3 scripts/generate_attributions.py
 | `syn` | 2.0.119 | MIT OR Apache-2.0 | no | <https://github.com/dtolnay/syn> |
 | `syn` | 3.0.10 | MIT OR Apache-2.0 | no | <https://github.com/dtolnay/syn> |
 | `synstructure` | 0.14.0 | MIT | no | <https://github.com/mystor/synstructure> |
-| `sysinfo` | 0.40.3 | MIT | yes | <https://github.com/GuillaumeGomez/sysinfo> |
 | `tar` | 0.4.46 | MIT OR Apache-2.0 | yes | <https://github.com/composefs/tar-rs> |
 | `target-lexicon` | 0.13.6 | Apache-2.0 WITH LLVM-exception | no | <https://github.com/bytecodealliance/target-lexicon> |
 | `tempfile` | 3.27.0 | MIT OR Apache-2.0 | no | <https://github.com/Stebalien/tempfile> |

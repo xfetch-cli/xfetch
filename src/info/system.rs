@@ -1,8 +1,9 @@
+use sinf::network::Networks;
+use sinf::system::System;
 use std::net::IpAddr;
 use std::sync::LazyLock;
 use std::thread;
 use std::time::Duration;
-use sysinfo::{Networks, System};
 use ureq::Agent;
 
 const PUBLIC_IP_HOSTS: [&str; 3] = ["ifconfig.me", "api.ipify.org", "icanhazip.com"];

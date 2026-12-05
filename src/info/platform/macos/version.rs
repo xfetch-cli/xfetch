@@ -1,7 +1,7 @@
 //! macOS version mapping for the logo catalog (`--gen-config`), mirror of
 //! `windows/version.rs`.
 //!
-//! sysinfo's `os_version()` returns version strings like `"24.0"` (macOS 15 /
+//! sinf's `os_version()` returns version strings like `"24.0"` (macOS 15 /
 //! Sequoia); the numeric major version decides the catalog id.
 
 /// Maps a macOS version string to a catalog id (macOS 15 → sequoia, ...).
@@ -42,7 +42,7 @@ pub fn macos_version_id(version: &str) -> Option<&'static str> {
 /// mapped.
 pub fn detect_os_ids() -> (String, Vec<String>) {
     let mut ids = Vec::new();
-    if let Ok(v) = sysinfo::System::os_version()
+    if let Ok(v) = sinf::system::System::os_version()
         && let Some(specific) = macos_version_id(&v)
     {
         ids.push(specific.to_string());

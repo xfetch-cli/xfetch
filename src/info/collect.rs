@@ -1,10 +1,10 @@
 use crate::cache;
 use crate::config::{Config, InfoPluginConfig};
 use crate::plugins::run_info_plugin;
+use sinf::{disk::Disks, network::Networks, system::System};
 use std::collections::HashMap;
 use std::thread;
 use std::time::{Duration, Instant};
-use sysinfo::{Disks, Networks, System};
 
 #[cfg(target_os = "linux")]
 use super::platform;
@@ -23,7 +23,7 @@ impl Info {
         let _total_start = Instant::now();
         let needed = collect_module_keys(&config.modules);
 
-        // The three sysinfo containers are independent: initialize them
+        // The three sinf containers are independent: initialize them
         // concurrently instead of serially. Only CPU/memory/swap need a
         // `System` instance, and only those resources: `new_all() +
         // refresh_all()` also walks every process, which xfetch never reads
