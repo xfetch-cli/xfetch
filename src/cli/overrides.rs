@@ -1,4 +1,4 @@
-use crate::cli::args::Cli;
+use crate::cli::args::{Cli, Commands};
 use crate::cli::modules;
 use crate::config::{ConfigOverrides, ModuleConfig, resolve_theme_path};
 use crate::error::XFetchError;
@@ -51,6 +51,11 @@ pub fn validate(cli: &Cli) -> Result<(), XFetchError> {
         || cli.modules.is_some()
         || cli.template.is_some()
         || cli.format.is_some();
+    if matches!(cli.command, Some(Commands::Inventory { .. })) && other_action {
+        return Err(XFetchError::Usage(
+            "Run 'xfetch inventory' on its own to collect a local report.".to_string(),
+        ));
+    }
     if (cli.backup || cli.restore) && other_action {
         return Err(XFetchError::Usage(
             "--backup/--restore cannot be combined with another action flag.".to_string(),

@@ -59,6 +59,11 @@ pub(super) fn needs_network(keys: &HashSet<String>) -> bool {
     keys.contains("local_ip") || keys.contains("local_ip:v6") || keys.contains("interfaces")
 }
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(super) fn ram_refresh_kind() -> RefreshKind {
+    RefreshKind::nothing().with_memory(MemoryRefreshKind::nothing().with_ram())
+}
+
 pub(super) fn needs_any_packages(keys: &HashSet<String>) -> bool {
     keys.contains("packages") || keys.iter().any(|k| k.starts_with("packages:"))
 }

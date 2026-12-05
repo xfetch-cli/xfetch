@@ -2,8 +2,8 @@ use crate::addons::model::AddonKind;
 use crate::cli::args::{AddonKindArg, Cli, Commands};
 use crate::cli::{
     Context, addon_cmd, backup_cmd, backup_restore, build_info_cmd, completions, config_cmd,
-    doctor, env_cmd, fetch, logo_cmd, modules, overrides, paths_cmd, run_cmd, schema_cmd, settings,
-    share, theme_cmd, tui, uninstall_cmd, update_cmd, wasm_cmd,
+    doctor, env_cmd, fetch, inventory, logo_cmd, modules, overrides, paths_cmd, run_cmd,
+    schema_cmd, settings, share, theme_cmd, tui, uninstall_cmd, update_cmd, wasm_cmd,
 };
 use crate::error::XFetchError;
 use crate::runtime;
@@ -178,6 +178,7 @@ pub fn run(mut cli: Cli) -> Result<(), XFetchError> {
             ctx.config_path.clone(),
             &ctx.overrides,
         ),
+        Some(Commands::Inventory { action }) => inventory::run(action),
         Some(Commands::Modules) => modules::print_modules(json),
         Some(Commands::Config { action }) => {
             config_cmd::run(action, &cli, &ctx.overrides, ctx.config_path.clone())

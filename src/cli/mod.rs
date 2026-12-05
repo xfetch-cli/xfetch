@@ -9,6 +9,7 @@ pub mod dispatch;
 pub mod doctor;
 pub mod env_cmd;
 pub mod fetch;
+mod inventory;
 pub mod jsonc_edit;
 pub mod logo_cmd;
 pub mod modules;

@@ -834,13 +834,68 @@ xfetch schema backup
 xfetch schema addon
 xfetch schema update
 xfetch schema doctor
-xfetch schema config</code></pre>
+xfetch schema config
+xfetch schema inventory</code></pre>
 
 <p>
   <code>schema</code> prints JSON Schema documents for the machine-readable
   outputs. <code>xfetch schema</code> prints all schemas in one object;
   <code>xfetch schema &lt;kind&gt;</code> prints one schema. The schemas are
   descriptive contracts for the <code>schema_version: 1</code> outputs.
+</p>
+
+<h2>Local Inventory</h2>
+
+<pre><code class="language-bash">xfetch inventory &gt; inventory.json
+xfetch schema inventory &gt; inventory.schema.json</code></pre>
+
+<p>
+  <code>inventory</code> exports a versioned JSON report on Linux, macOS and
+  Windows. It never loads the XFetch config, runs addons or contacts the
+  network. The report excludes usernames,
+  hostnames, addresses and hardware serial numbers.
+</p>
+
+<p>
+  On Linux, the distribution ID comes from <code>os-release</code>, and the
+  kernel release and memory total come from <code>/proc</code>. Linux reports
+  <code>MemTotal</code> in bytes, which may be the host value inside a
+  container. On macOS, the kernel field is the Darwin release, and Windows
+  reports its kernel build number. Both use their local system APIs for total
+  physical memory, and their distribution ID is <code>null</code>.
+  <code>process_architecture</code> is the architecture of the
+  XFetch binary, which can differ from the underlying hardware.
+  An unavailable distribution ID, kernel release or memory total is
+  represented by <code>null</code>. Collection produces an unsigned report.
+</p>
+
+<h3>Sign, verify and compare reports offline</h3>
+
+<p>
+  These commands require OpenSSH <code>ssh-keygen</code> with <code>-Y</code>
+  support. Set up an <code>allowed_signers</code> file with trusted public keys
+  obtained separately from the reports. Each entry associates a signer
+  identity such as <code>inventory-demo</code> with an SSH public key.
+  Use a key managed by your organization for production reports.
+</p>
+
+<pre><code class="language-bash">xfetch inventory &gt; before.json
+xfetch inventory sign before.json --key inventory-key &gt; before.sig
+xfetch inventory verify before.json --signature before.sig \
+  --allowed-signers allowed_signers --identity inventory-demo
+
+xfetch inventory compare before.json after.json \
+  --before-signature before.sig --after-signature after.sig \
+  --allowed-signers allowed_signers --identity inventory-demo</code></pre>
+
+<p>
+  Sign each report separately. The signature covers the exact JSON bytes,
+  including whitespace, and uses the <code>xfetch-inventory</code> namespace.
+  Verification checks report integrity and the expected signer against the
+  local trust file. Collection time, device identity and the accuracy of the
+  measurements require independent evidence. Compare reports that you have
+  associated with the same device. Comparison verifies both signatures and
+  emits JSON with <code>changed</code> and <code>unavailable</code> statuses.
 </p>
 
 <h2>Self-Uninstall</h2>
