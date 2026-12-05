@@ -80,6 +80,241 @@ fn json_and_get_outputs() {
 }
 
 #[test]
+fn inventory_has_a_closed_schema_and_collects_locally() {
+    let dir = temp_dir("inventory");
+    let schema = command(&dir, &["schema", "inventory"]);
+    assert!(schema.status.success());
+    let schema = stdout_json(&schema);
+    assert_eq!(schema["additionalProperties"], false);
+    assert_eq!(schema["properties"]["schema_version"]["const"], 1);
+
+    let output = command(&dir, &["inventory", "--config", "nonexistent.jsonc"]);
+    if !cfg!(any(
+        target_os = "linux",
+        target_os = "macos",
+        target_os = "windows"
+    )) {
+        assert_eq!(output.status.code(), Some(2));
+        assert!(
+            String::from_utf8_lossy(&output.stderr)
+                .contains("supported on Linux, macOS, and Windows")
+        );
+        assert!(output.stdout.is_empty());
+        return;
+    }
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(output.stderr.is_empty());
+    let report = stdout_json(&output);
+    let mut keys: Vec<_> = report
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    keys.sort_unstable();
+    assert_eq!(
+        keys,
+        [
+            "distribution_id",
+            "kernel_release",
+            "memory_total_bytes",
+            "os",
+            "process_architecture",
+            "schema_version",
+            "xfetch_version",
+        ]
+    );
+    assert_eq!(schema["required"].as_array().unwrap().len(), keys.len());
+    for key in keys {
+        assert!(schema["properties"].get(key).is_some(), "{key}");
+        assert!(
+            schema["required"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|value| value == key)
+        );
+    }
+    assert_eq!(report["schema_version"], 1);
+    assert_eq!(report["os"], std::env::consts::OS);
+    assert_eq!(report["process_architecture"], std::env::consts::ARCH);
+    if cfg!(any(target_os = "macos", target_os = "windows")) {
+        assert!(report["distribution_id"].is_null());
+        assert!(
+            report["kernel_release"]
+                .as_str()
+                .is_some_and(|release| !release.is_empty())
+        );
+        assert!(
+            report["memory_total_bytes"]
+                .as_u64()
+                .is_some_and(|total| total > 0)
+        );
+    }
+    if let Ok(meminfo) = fs::read_to_string("/proc/meminfo")
+        && let Some(kib) = meminfo
+            .lines()
+            .find_map(|line| line.strip_prefix("MemTotal:"))
+            .and_then(|line| line.split_ascii_whitespace().next())
+        && let Ok(kib) = kib.parse::<u64>()
+    {
+        assert_eq!(report["memory_total_bytes"], kib * 1024);
+    }
+    let conflict = command(&dir, &["inventory", "--gen-config", "--logo", "arch"]);
+    assert_eq!(conflict.status.code(), Some(2));
+    assert!(conflict.stdout.is_empty());
+}
+
+#[test]
+fn signed_inventory_rejects_changes_and_untrusted_keys() {
+    let dir = temp_dir("signed-inventory");
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_xfetch"))
+            .current_dir(&dir)
+            .args(args)
+            .output()
+            .expect("run xfetch inventory")
+    };
+    for name in ["signer", "other"] {
+        let generated = Command::new("ssh-keygen")
+            .current_dir(&dir)
+            .args(["-q", "-t", "ed25519", "-N", "", "-f", name])
+            .output();
+        if generated
+            .as_ref()
+            .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+        {
+            assert!(
+                std::env::var_os("GITHUB_ACTIONS").is_none(),
+                "GitHub Actions must provide OpenSSH ssh-keygen for the inventory tests"
+            );
+            eprintln!("Skipping signed inventory test: OpenSSH ssh-keygen is unavailable");
+            return;
+        }
+        let generated = generated.expect("run ssh-keygen");
+        assert!(
+            generated.status.success(),
+            "{}",
+            String::from_utf8_lossy(&generated.stderr)
+        );
+    }
+
+    for name in ["signer", "other"] {
+        let public_key = fs::read_to_string(dir.join(format!("{name}.pub"))).unwrap();
+        fs::write(
+            dir.join(format!("{name}.allowed")),
+            format!("inventory-demo {public_key}"),
+        )
+        .unwrap();
+    }
+    let mut report = serde_json::json!({
+        "schema_version": 1,
+        "xfetch_version": "1.0.5",
+        "os": "linux",
+        "distribution_id": "debian",
+        "kernel_release": "6.1.0",
+        "process_architecture": "x86_64",
+        "memory_total_bytes": 4096,
+    });
+    for name in ["before", "after"] {
+        let report_name = format!("{name}.json");
+        fs::write(dir.join(&report_name), serde_json::to_vec(&report).unwrap()).unwrap();
+        let signed = run(&["inventory", "sign", &report_name, "--key", "signer"]);
+        assert!(
+            signed.status.success(),
+            "{}",
+            String::from_utf8_lossy(&signed.stderr)
+        );
+        fs::write(dir.join(format!("{name}.sig")), signed.stdout).unwrap();
+        report["memory_total_bytes"] = (8192_u64).into();
+        report["kernel_release"] = serde_json::Value::Null;
+        report["os"] = "windows".into();
+        report["distribution_id"] = serde_json::Value::Null;
+    }
+
+    let verify = |trust: &str| {
+        run(&[
+            "inventory",
+            "verify",
+            "before.json",
+            "--signature",
+            "before.sig",
+            "--allowed-signers",
+            trust,
+            "--identity",
+            "inventory-demo",
+        ])
+    };
+    let valid = verify("signer.allowed");
+    assert!(
+        valid.status.success(),
+        "{}",
+        String::from_utf8_lossy(&valid.stderr)
+    );
+    assert_eq!(stdout_json(&valid)["verified"], true);
+    let untrusted = verify("other.allowed");
+    assert!(!untrusted.status.success());
+    assert!(untrusted.stdout.is_empty());
+
+    let compare = || {
+        run(&[
+            "inventory",
+            "compare",
+            "before.json",
+            "after.json",
+            "--before-signature",
+            "before.sig",
+            "--after-signature",
+            "after.sig",
+            "--allowed-signers",
+            "signer.allowed",
+            "--identity",
+            "inventory-demo",
+        ])
+    };
+    let comparison = compare();
+    assert!(
+        comparison.status.success(),
+        "{}",
+        String::from_utf8_lossy(&comparison.stderr)
+    );
+    assert_eq!(
+        stdout_json(&comparison)["differences"],
+        serde_json::json!([
+            { "field": "os", "status": "changed", "before": "linux", "after": "windows" },
+            { "field": "distribution_id", "status": "unavailable", "before": "debian", "after": null },
+            { "field": "kernel_release", "status": "unavailable", "before": "6.1.0", "after": null },
+            { "field": "memory_total_bytes", "status": "changed", "before": 4096, "after": 8192 },
+        ])
+    );
+
+    // Alter a value without invalidating the JSON schema.
+    report["memory_total_bytes"] = (16_384_u64).into();
+    fs::write(
+        dir.join("before.json"),
+        serde_json::to_vec(&report).unwrap(),
+    )
+    .unwrap();
+    for output in [verify("signer.allowed"), compare()] {
+        assert!(!output.status.success());
+        assert!(output.stdout.is_empty());
+    }
+    report.as_object_mut().unwrap().remove("kernel_release");
+    fs::write(
+        dir.join("invalid.json"),
+        serde_json::to_vec(&report).unwrap(),
+    )
+    .unwrap();
+    let invalid = run(&["inventory", "sign", "invalid.json", "--key", "signer"]);
+    assert!(!invalid.status.success());
+    assert!(invalid.stdout.is_empty());
+}
+
+#[test]
 fn template_and_format_outputs() {
     let dir = temp_dir("template");
     let format = command(&dir, &["--format", "os={{os}} missing={{nope}}"]);

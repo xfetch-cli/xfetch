@@ -22,6 +22,15 @@ pub fn get_kernel_info() -> String {
     System::kernel_version().unwrap_or_else(|_| super::unknown())
 }
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(crate) fn inventory_kernel_and_memory() -> (Option<String>, Option<u64>) {
+    let memory = System::new_with_specifics(super::types::ram_refresh_kind())
+        .ok()
+        .map(|system| system.total_memory())
+        .filter(|&total| total > 0);
+    (System::kernel_version().ok(), memory)
+}
+
 pub fn get_host_name() -> String {
     System::host_name().unwrap_or_else(|_| super::unknown())
 }

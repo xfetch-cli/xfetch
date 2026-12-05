@@ -2,7 +2,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 
 use super::addons::{AddonCommands, AddonKindArg};
 use super::config::ConfigCommands;
-use super::misc::{LogoCommands, SchemaKind, ThemeCommands, WasmCommands};
+use super::misc::{InventoryAction, LogoCommands, SchemaKind, ThemeCommands, WasmCommands};
 
 #[derive(Parser, Debug)]
 #[command(
@@ -256,6 +256,11 @@ pub enum Commands {
         /// Print a preview of the configured logo/image in a TTY.
         #[arg(long)]
         image: bool,
+    },
+    /// Export a local hardware and OS inventory as JSON.
+    Inventory {
+        #[command(subcommand)]
+        action: Option<InventoryAction>,
     },
     /// List the module keys accepted in the config.
     Modules,

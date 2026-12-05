@@ -1,4 +1,39 @@
 use clap::{Subcommand, ValueEnum};
+use std::path::PathBuf;
+
+#[derive(Subcommand, Debug)]
+pub enum InventoryAction {
+    /// Emit an OpenSSH signature for an inventory report.
+    Sign {
+        report: PathBuf,
+        /// OpenSSH signing key.
+        #[arg(long)]
+        key: PathBuf,
+    },
+    /// Verify a signed inventory report against a local trust file.
+    Verify {
+        report: PathBuf,
+        #[arg(long)]
+        signature: PathBuf,
+        #[arg(long)]
+        allowed_signers: PathBuf,
+        #[arg(long)]
+        identity: String,
+    },
+    /// Compare two inventory reports after verifying both signatures.
+    Compare {
+        before: PathBuf,
+        after: PathBuf,
+        #[arg(long)]
+        before_signature: PathBuf,
+        #[arg(long)]
+        after_signature: PathBuf,
+        #[arg(long)]
+        allowed_signers: PathBuf,
+        #[arg(long)]
+        identity: String,
+    },
+}
 
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum SchemaKind {
@@ -8,6 +43,7 @@ pub enum SchemaKind {
     Update,
     Doctor,
     Config,
+    Inventory,
     #[default]
     All,
 }

@@ -1,4 +1,5 @@
 use crate::cli::args::SchemaKind;
+use crate::cli::inventory;
 use crate::cli::output;
 use crate::error::XFetchError;
 use serde_json::{Value, json};
@@ -11,6 +12,7 @@ pub fn run(kind: SchemaKind) -> Result<(), XFetchError> {
         SchemaKind::Update => update_schema(),
         SchemaKind::Doctor => doctor_schema(),
         SchemaKind::Config => config_schema(),
+        SchemaKind::Inventory => inventory::schema(),
         SchemaKind::All => json!({
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "title": "xfetch CLI outputs",
@@ -22,6 +24,7 @@ pub fn run(kind: SchemaKind) -> Result<(), XFetchError> {
                 "update": update_schema(),
                 "doctor": doctor_schema(),
                 "config": config_schema(),
+                "inventory": inventory::schema(),
             },
         }),
     };

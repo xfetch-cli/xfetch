@@ -3,7 +3,7 @@ Print the JSON Schema for the CLI machine-readable outputs
 Usage: xfetch schema [OPTIONS] [KIND]
 
 Arguments:
-  [KIND]  [default: all] [possible values: fetch, backup, addon, update, doctor, config, all]
+  [KIND]  [default: all] [possible values: fetch, backup, addon, update, doctor, config, inventory, all]
 
 Options:
   -c, --config <CONFIG>        

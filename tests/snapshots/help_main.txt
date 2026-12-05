@@ -14,6 +14,7 @@ Commands:
   wasm            WebAssembly guest tooling: inspect artifacts, run them with a raw JSON request and print the component protocol
   update          Check for a newer xfetch release and install it
   doctor          Diagnose the installation, configuration, terminal and addons
+  inventory       Export a local hardware and OS inventory as JSON
   modules         List the module keys accepted in the config
   config          Inspect or edit the configuration
   completions     Generate shell completions

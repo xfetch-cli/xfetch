@@ -5,7 +5,7 @@ mod root;
 
 pub use addons::{AddonCommands, AddonKindArg};
 pub use config::ConfigCommands;
-pub use misc::{LogoCommands, SchemaKind, ThemeCommands, WasmCommands};
+pub use misc::{InventoryAction, LogoCommands, SchemaKind, ThemeCommands, WasmCommands};
 pub use root::{Cli, ColorChoice, Commands, LogLevel};
 
 #[cfg(test)]
