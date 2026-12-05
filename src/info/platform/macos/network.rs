@@ -6,7 +6,7 @@
 //! the physical interface (en0/en1). This module prefers a physical interface
 //! and only falls back to the generic behavior when every address is virtual.
 
-use sysinfo::Networks;
+use sinf::network::Networks;
 
 /// Virtual-adapter name markers; such interfaces are skipped when a physical
 /// one is available.

@@ -5,9 +5,9 @@
 //! only signals the process when both still match a running `xfetch`. Legacy
 //! files with only the PID are accepted after the executable name check.
 
+use sinf::system::{Pid, ProcessesToUpdate, System};
 use std::fs;
 use std::path::Path;
-use sysinfo::{Pid, ProcessesToUpdate, System};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PidIdentity {

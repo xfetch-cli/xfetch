@@ -1,6 +1,6 @@
 //! Native Windows CPU probe.
 //!
-//! sysinfo's CPU refresh opens PDH counters for every logical processor
+//! sinf's CPU refresh opens PDH counters for every logical processor
 //! (`\Processor(n)\% Idle Time`) even when only the brand and frequency are
 //! read, which costs ~270 ms per fetch on a 16-thread machine. xfetch only
 //! renders brand, logical count and current clock, so those values are read
@@ -85,7 +85,7 @@ fn reg_dword(subkey: &str, value: &str) -> Option<u32> {
     (status == ERROR_SUCCESS).then_some(data)
 }
 
-/// Current clock of the first logical processor, matching sysinfo's
+/// Current clock of the first logical processor, matching sinf's
 /// `frequency()` (which also samples `CallNtPowerInformation`).
 fn current_mhz(count: usize) -> Option<u32> {
     if count == 0 {

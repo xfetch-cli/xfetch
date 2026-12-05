@@ -1,8 +1,8 @@
 use crate::config::ModuleConfig;
-use std::collections::{HashMap, HashSet};
 #[cfg(not(target_os = "windows"))]
-use sysinfo::CpuRefreshKind;
-use sysinfo::{MemoryRefreshKind, RefreshKind};
+use sinf::system::CpuRefreshKind;
+use sinf::system::{MemoryRefreshKind, RefreshKind};
+use std::collections::{HashMap, HashSet};
 
 const BYTES_PER_GIB: f64 = 1024.0 * 1024.0 * 1024.0;
 
@@ -32,13 +32,13 @@ pub(super) fn collect_module_keys(modules: &[ModuleConfig]) -> HashSet<String> {
 }
 
 /// Whether a `System` instance is needed: only the CPU/memory/swap probes
-/// read from it (os, kernel, hostname and uptime are sysinfo statics).
+/// read from it (os, kernel, hostname and uptime are sinf statics).
 pub(super) fn needs_cpu_mem(keys: &HashSet<String>) -> bool {
     keys.contains("cpu") || keys.contains("memory") || keys.contains("swap")
 }
 
 /// Refresh policy for the shared `System`. On Windows the CPU values are
-/// probed natively (`platform/windows/cpu.rs`) and sysinfo's CPU refresh
+/// probed natively (`platform/windows/cpu.rs`) and sinf's CPU refresh
 /// opens PDH counters (~270 ms) whenever a `CpuRefreshKind` is requested,
 /// even with all its flags off — so the CPU refresh is omitted entirely
 /// there. Other platforms keep the full refresh.

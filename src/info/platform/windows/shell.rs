@@ -7,7 +7,7 @@
 //! and mapping the first known shell executable (terminal hosts such as
 //! conhost/WindowsTerminal are skipped).
 
-use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
+use sinf::system::{ProcessRefreshKind, ProcessesToUpdate, System};
 
 /// Shell executable names (without the `.exe` suffix) we can identify.
 const SHELL_NAMES: &[&str] = &[
@@ -45,7 +45,7 @@ fn shell_label(name: &str) -> String {
 pub fn detect_shell_name() -> Option<String> {
     let mut sys = System::new().ok()?;
     sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing());
-    let current = sysinfo::get_current_pid().ok()?;
+    let current = sinf::system::get_current_pid().ok()?;
     let mut proc = sys.process(current)?;
     for _ in 0..MAX_DEPTH {
         let parent_pid = proc.parent()?;
