@@ -77,7 +77,75 @@ trap cleanup EXIT INT TERM HUP
 # OS / Architecture detection
 # ──────────────────────────────────────────────
 
+# True inside Termux (native Android userland, bionic libc).
+is_termux() {
+    if [ -n "${TERMUX_VERSION:-}" ] || [ -n "${TERMUX_APP_PID:-}" ]; then
+        return 0
+    fi
+    case "${PREFIX:-}" in
+        *com.termux*) return 0 ;;
+    esac
+    return 1
+}
+
+# True on an Android kernel (native Termux or any proot-distro rootfs).
+is_android_kernel() {
+    if [ -n "${ANDROID_ROOT:-}" ] && [ -d "${ANDROID_ROOT}" ]; then
+        return 0
+    fi
+    if [ -r /proc/version ] && grep -qi android /proc/version 2>/dev/null; then
+        return 0
+    fi
+    case "$(uname -r 2>/dev/null)" in
+        *ndroid*) return 0 ;;
+    esac
+    if command -v getprop >/dev/null 2>&1 \
+        && [ -n "$(getprop ro.build.version.release 2>/dev/null)" ]; then
+        return 0
+    fi
+    return 1
+}
+
+# True inside proot-distro, whatever guest distribution it runs. Current
+# proot-distro exports PD_CONTAINER and container=proot-distro; older versions
+# and raw proot are detected through PROOT_* or the ptrace tracer on Android.
+is_proot() {
+    if [ -n "${PD_CONTAINER:-}" ] || [ "${container:-}" = "proot-distro" ]; then
+        return 0
+    fi
+    if [ -n "${PROOT_LOADER:-}" ] || [ -n "${PROOT_TMP_DIR:-}" ] || [ -n "${PROOT_DISTRO:-}" ]; then
+        return 0
+    fi
+    if is_android_kernel \
+        && grep -q '^TracerPid:[[:space:]]*[1-9]' /proc/self/status 2>/dev/null; then
+        return 0
+    fi
+    return 1
+}
+
+# In a proot guest the host's Termux $PREFIX is not a guest path.
+apply_environment_defaults() {
+    if is_proot; then
+        case "${PREFIX}" in
+            *com.termux*)
+                PREFIX="${HOME}/.local"
+                BIN_DIR="${PREFIX}/bin"
+                ;;
+        esac
+    fi
+}
+
 detect_os() {
+    # A proot guest is a normal Linux userland on the Android kernel; the
+    # target resolver still picks the static build because is_proot is true.
+    if is_proot; then
+        echo "linux"
+        return
+    fi
+    if is_termux; then
+        echo "android"
+        return
+    fi
     case "$(uname -s)" in
         Linux)  echo "linux" ;;
         Darwin) echo "macos" ;;
@@ -106,13 +174,25 @@ is_musl() {
 resolve_target() {
     case "${OS_NAME}-${ARCH_NAME}" in
         linux-x86_64)
-            if is_musl; then
+            # proot may be glibc or musl; the static build works on both.
+            if is_musl || is_proot; then
                 TARGET_TRIPLE="x86_64-unknown-linux-musl"
             else
                 TARGET_TRIPLE="x86_64-unknown-linux-gnu"
             fi
             ;;
-        linux-aarch64) TARGET_TRIPLE="aarch64-unknown-linux-gnu" ;;
+        linux-aarch64)
+            # proot rootfs may be glibc or musl; the static build works on both.
+            if is_musl || is_proot; then
+                TARGET_TRIPLE="aarch64-unknown-linux-musl"
+            else
+                TARGET_TRIPLE="aarch64-unknown-linux-gnu"
+            fi
+            ;;
+        # Termux runs bionic, so the glibc build cannot load. The static musl
+        # build is the universal aarch64 artifact (Termux, proot and ARM Linux).
+        android-aarch64) TARGET_TRIPLE="aarch64-unknown-linux-musl" ;;
+        android-x86_64)  TARGET_TRIPLE="x86_64-unknown-linux-musl" ;;
         macos-x86_64)  TARGET_TRIPLE="x86_64-apple-darwin" ;;
         macos-aarch64) TARGET_TRIPLE="aarch64-apple-darwin" ;;
         windows-x86_64) die "On Windows use PowerShell: irm ${REPO_RAW}/install-prebuilt.ps1 | iex" ;;
@@ -693,6 +773,7 @@ EOF
 
 main() {
     parse_args "$@"
+    apply_environment_defaults
 
     if [ "${FLAG_NO_CHECKSUM}" -eq 1 ] && [ "${FLAG_REQUIRE_SIGNATURE}" -eq 1 ]; then
         die "--no-checksum and --require-signature are mutually exclusive."
@@ -704,7 +785,9 @@ main() {
 
     log "Installing ${PROJECT} (prebuilt) on ${OS_NAME} (${ARCH_NAME})"
 
-    if [ "${EUID:-${UID}}" = "0" ] && [ "${FLAG_YES}" -eq 0 ]; then
+    # Termux and proot-distro legitimately run as root/non-root with no TTY.
+    if [ "${EUID:-${UID}}" = "0" ] && [ "${FLAG_YES}" -eq 0 ] \
+        && ! is_termux && ! is_proot; then
         warn "Running as root is not recommended for local installs."
         if has_tty; then
             printf "[%s] Continue as root? [y/N]: " "${PROJECT}"
@@ -726,8 +809,7 @@ main() {
         warn "The install will abort before verifying the archive unless --no-checksum is used (dangerous)."
     fi
     case "${OS_NAME}" in
-        linux)   command -v tar >/dev/null 2>&1 || die "tar is required." ;;
-        macos)   command -v tar >/dev/null 2>&1 || die "tar is required." ;;
+        linux|android|macos) command -v tar >/dev/null 2>&1 || die "tar is required." ;;
     esac
 
     if ! mkdir -p "${BIN_DIR}" 2>/dev/null; then

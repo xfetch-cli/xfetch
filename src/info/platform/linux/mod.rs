@@ -13,8 +13,12 @@ pub mod os_release;
 pub mod packages;
 mod xpm;
 
+#[cfg(not(target_os = "android"))]
 pub use battery::get_battery_info;
 pub use datetime::get_datetime_info;
-pub use gpu::{get_gpu_info, gpu_fields};
+#[cfg(not(target_os = "android"))]
+pub use gpu::get_gpu_info;
+pub use gpu::gpu_fields;
 pub use network::get_local_ip_info;
+#[cfg(not(target_os = "android"))]
 pub use packages::get_packages_breakdown;

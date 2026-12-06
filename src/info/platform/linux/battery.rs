@@ -3,6 +3,7 @@ use crate::info::platform::shared::NA;
 const BATT_DIR: &str = "/sys/class/power_supply";
 const BATT_CAPACITY: &str = "capacity";
 const BATT_STATUS: &str = "status";
+#[cfg(not(target_os = "android"))]
 const BATT_PREFIXES: [&str; 6] = [
     "BAT",
     "bat",
@@ -12,8 +13,8 @@ const BATT_PREFIXES: [&str; 6] = [
     "ps-battery",
 ];
 
-fn is_battery_dir(base: &std::path::Path, name: &str) -> bool {
-    if !BATT_PREFIXES.iter().any(|p| name.starts_with(p)) {
+fn is_battery_dir(base: &std::path::Path, name: &str, prefixes: &[&str]) -> bool {
+    if !prefixes.iter().any(|p| name.starts_with(p)) {
         return false;
     }
     // Only a real battery counts: type must be "Battery" (excludes Mains/USB/UPS).
@@ -33,7 +34,14 @@ fn is_battery_dir(base: &std::path::Path, name: &str) -> bool {
     true
 }
 
+#[cfg(not(target_os = "android"))]
 pub fn get_battery_info() -> String {
+    get_battery_info_with_prefixes(&BATT_PREFIXES)
+}
+
+/// Shared sysfs probe. `prefixes` lets a platform add its own power-supply
+/// names (Android exposes the system battery as `battery`).
+pub(crate) fn get_battery_info_with_prefixes(prefixes: &[&str]) -> String {
     let batt_dir = std::path::Path::new(BATT_DIR);
     let Ok(entries) = std::fs::read_dir(batt_dir) else {
         return NA.to_string();
@@ -45,7 +53,7 @@ pub fn get_battery_info() -> String {
         let name = entry.file_name();
         let name = name.to_string_lossy();
         let base = entry.path();
-        if !is_battery_dir(&base, &name) {
+        if !is_battery_dir(&base, &name, prefixes) {
             continue;
         }
         if let Ok(cap) = std::fs::read_to_string(base.join(BATT_CAPACITY))

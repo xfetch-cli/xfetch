@@ -12,9 +12,19 @@ fn sha256_matches_known_vector() {
 // Release target is known on supported platforms.
 #[test]
 fn release_target_is_known_on_supported_platforms() {
-    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+    #[cfg(any(
+        target_os = "linux",
+        target_os = "android",
+        target_os = "macos",
+        target_os = "windows"
+    ))]
     assert!(platform::release_target().is_some());
-    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    #[cfg(not(any(
+        target_os = "linux",
+        target_os = "android",
+        target_os = "macos",
+        target_os = "windows"
+    )))]
     assert!(platform::release_target().is_none());
 }
 
