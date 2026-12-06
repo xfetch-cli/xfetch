@@ -23,7 +23,7 @@ pub fn collect() -> PlatformInfo {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 pub fn command_exists(command: &str) -> bool {
     std::env::var_os("PATH")
         .map(|paths| std::env::split_paths(&paths).any(|dir| dir.join(command).is_file()))
@@ -37,14 +37,14 @@ pub fn env_detail(name: &str) -> Option<Detail> {
     })
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "windows")]
 mod windows;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 fn platform_details() -> Vec<Detail> {
     linux::collect()
 }
@@ -59,7 +59,12 @@ fn platform_details() -> Vec<Detail> {
     windows::collect()
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+#[cfg(not(any(
+    target_os = "linux",
+    target_os = "android",
+    target_os = "macos",
+    target_os = "windows"
+)))]
 fn platform_details() -> Vec<Detail> {
     Vec::new()
 }

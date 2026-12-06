@@ -77,6 +77,40 @@
 
 <pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install.sh | bash -s -- --yes</code></pre>
 
+<h3>Termux / Android (aarch64)</h3>
+
+<p>
+  The prebuilt installer detects Termux and installs the static
+  <code>aarch64-unknown-linux-musl</code> binary into <code>$PREFIX/bin</code>,
+  which is already on <code>PATH</code>. No Rust toolchain or compilation is
+  needed, and every core feature (including the WebAssembly runtime) is
+  included.
+</p>
+
+<pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install-prebuilt.sh | bash</code></pre>
+
+<p>
+  Building from source on-device also works; the source installer uses
+  <code>pkg</code> to install Rust and clang when they are missing:
+</p>
+
+<pre><code class="language-bash">pkg install rust clang
+curl -fsSL https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install.sh | bash</code></pre>
+
+<h3>proot-distro (ARM)</h3>
+
+<p>
+  Inside a <code>proot-distro</code> container the installer detects proot
+  through its <code>PD_CONTAINER</code>/<code>container</code> markers (and the
+  Android kernel for older versions) and selects the same static aarch64
+  build. This works for any guest distribution, glibc or musl (Debian, Ubuntu,
+  Alpine, Arch, Fedora, ...), and both installers are supported:
+</p>
+
+<pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install-prebuilt.sh | bash</code></pre>
+
+<pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install.sh | bash</code></pre>
+
 <h3>Windows (PowerShell)</h3>
 
 <p>

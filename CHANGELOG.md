@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Platforms
+
+- Native Android/Termux support: the core builds for `aarch64-linux-android`
+  through the shared Linux backend, package counts read the Termux dpkg
+  database, battery/GPU probes handle Android sysfs and system properties, and
+  logo/OS detection reports `android`.
+- New `aarch64-unknown-linux-musl` release asset: a static aarch64 build for
+  Termux, proot-distro and ARM Linux.
+- Both installers detect Termux and proot-distro (whatever guest
+  distribution) and select the static aarch64 build automatically;
+  `xfetch update` follows the same target.
+
 ## 2026-12-03 — v1.0.5
 
 ### Security

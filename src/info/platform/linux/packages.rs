@@ -186,9 +186,17 @@ fn count_flatpak_apps() -> Option<usize> {
 }
 
 /// Package counts read from the distro's own databases instead of subprocesses.
-fn db_package_counts() -> Vec<(&'static str, usize)> {
+/// `extra_dpkg_db` lets a platform add a second dpkg database (Termux keeps
+/// its own under `$PREFIX`).
+fn db_package_counts(extra_dpkg_db: Option<&Path>) -> Vec<(&'static str, usize)> {
     let mut counts = Vec::new();
     if let Some(n) = count_lines_with_prefix(DPKG_DB, "Package:") {
+        counts.push((DPKG_CMD, n));
+    }
+    if let Some(n) = extra_dpkg_db
+        .and_then(Path::to_str)
+        .and_then(|path| count_lines_with_prefix(path, "Package:"))
+    {
         counts.push((DPKG_CMD, n));
     }
     if let Some(n) = count_lines_with_prefix(APK_DB, "P:") {
@@ -206,8 +214,14 @@ fn db_package_counts() -> Vec<(&'static str, usize)> {
     counts
 }
 
+#[cfg(not(target_os = "android"))]
 pub fn get_packages_breakdown() -> Vec<(String, String)> {
-    let db_counts = db_package_counts();
+    get_packages_breakdown_with(None)
+}
+
+/// Shared implementation; a platform may pass an extra dpkg database path.
+pub(crate) fn get_packages_breakdown_with(extra_dpkg_db: Option<&Path>) -> Vec<(String, String)> {
+    let db_counts = db_package_counts(extra_dpkg_db);
     let pending: Vec<PackageCheck> = CHECKS
         .iter()
         .filter(|check| {

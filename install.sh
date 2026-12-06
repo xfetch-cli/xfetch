@@ -9,6 +9,56 @@ set -euo pipefail
 IFS=$'\n\t'
 
 # ──────────────────────────────────────────────
+# Android / Termux / proot detection
+# ──────────────────────────────────────────────
+
+# True inside Termux (native Android userland, bionic libc).
+is_termux() {
+    if [ -n "${TERMUX_VERSION:-}" ] || [ -n "${TERMUX_APP_PID:-}" ]; then
+        return 0
+    fi
+    case "${PREFIX:-}" in
+        *com.termux*) return 0 ;;
+    esac
+    return 1
+}
+
+# True on an Android kernel (native Termux or any proot-distro rootfs).
+is_android_kernel() {
+    if [ -n "${ANDROID_ROOT:-}" ] && [ -d "${ANDROID_ROOT}" ]; then
+        return 0
+    fi
+    if [ -r /proc/version ] && grep -qi android /proc/version 2>/dev/null; then
+        return 0
+    fi
+    case "$(uname -r 2>/dev/null)" in
+        *ndroid*) return 0 ;;
+    esac
+    if command -v getprop >/dev/null 2>&1 \
+        && [ -n "$(getprop ro.build.version.release 2>/dev/null)" ]; then
+        return 0
+    fi
+    return 1
+}
+
+# True inside proot-distro, whatever guest distribution it runs. Current
+# proot-distro exports PD_CONTAINER and container=proot-distro; older versions
+# and raw proot are detected through PROOT_* or the ptrace tracer on Android.
+is_proot() {
+    if [ -n "${PD_CONTAINER:-}" ] || [ "${container:-}" = "proot-distro" ]; then
+        return 0
+    fi
+    if [ -n "${PROOT_LOADER:-}" ] || [ -n "${PROOT_TMP_DIR:-}" ] || [ -n "${PROOT_DISTRO:-}" ]; then
+        return 0
+    fi
+    if is_android_kernel \
+        && grep -q '^TracerPid:[[:space:]]*[1-9]' /proc/self/status 2>/dev/null; then
+        return 0
+    fi
+    return 1
+}
+
+# ──────────────────────────────────────────────
 # Configuration
 # ──────────────────────────────────────────────
 REPO_URL="https://github.com/xfetch-cli/xfetch.git"
@@ -17,7 +67,13 @@ REPO_RAW="https://raw.githubusercontent.com/xfetch-cli/xfetch/main"
 PROJECT="xfetch"
 PROJECT_DESC="cross-platform system information fetcher"
 
-# Default paths (may be overridden by flags)
+# Default paths (may be overridden by flags). In a proot guest the host's
+# Termux $PREFIX does not name a guest path, so fall back to $HOME/.local.
+if is_proot; then
+    case "${PREFIX:-}" in
+        *com.termux*) PREFIX="${HOME}/.local" ;;
+    esac
+fi
 PREFIX="${PREFIX:-${HOME}/.local}"
 BIN_DIR="${BIN_DIR:-${PREFIX}/bin}"
 CONFIG_DIR="${CONFIG_DIR:-${HOME}/.config/${PROJECT}}"
@@ -66,6 +122,14 @@ trap cleanup EXIT INT TERM HUP
 # ──────────────────────────────────────────────
 
 detect_os() {
+    if is_proot; then
+        echo "linux"
+        return
+    fi
+    if is_termux; then
+        echo "android"
+        return
+    fi
     case "$(uname -s)" in
         Linux)  echo "linux" ;;
         Darwin) echo "macos" ;;
@@ -219,6 +283,11 @@ parse_args() {
 # ──────────────────────────────────────────────
 
 detect_distro() {
+    # Termux has no /etc/os-release; pkg is its package manager.
+    if is_termux && ! is_proot; then
+        echo "termux"
+        return
+    fi
     # Map /etc/os-release (with ID_LIKE fallbacks) to a package-manager family
     local id="" id_like=""
     if [ -r /etc/os-release ]; then
@@ -253,6 +322,7 @@ system_deps_cmd() {
         solus)    echo "eopkg install -y -c system.devel git curl" ;;
         mageia)   echo "urpmi --auto git curl gcc gcc-c++ make" ;;
         slackware) echo "slapt-get -y -i git curl gcc binutils make" ;;
+        termux)   echo "pkg install -y rust clang git curl" ;;
         *)        echo "" ;;
     esac
 }
@@ -338,8 +408,15 @@ check_deps() {
         die "Aborting: use install.ps1 on Windows."
     fi
 
-    if [ "${FLAG_SKIP_CARGO_INSTALL}" -eq 0 ]; then
-        if ! command -v cargo >/dev/null 2>&1; then
+    if [ "${FLAG_SKIP_CARGO_INSTALL}" -eq 0 ] && ! command -v cargo >/dev/null 2>&1; then
+        if [ "${os}" = "android" ]; then
+            if ! command -v pkg >/dev/null 2>&1; then
+                die "pkg not found; install Termux packages manually: pkg install rust clang git curl"
+            fi
+            log "Installing Rust and build tools via pkg (Termux)..."
+            pkg install -y rust clang git curl \
+                || die "Failed to install Termux packages. Run: pkg install rust clang git curl"
+        else
             if [ "${FLAG_YES}" -eq 1 ] || ! has_tty; then
                 warn "Rust (cargo) is not installed. Will attempt to install Rust via rustup..."
             else
@@ -375,7 +452,22 @@ check_deps() {
 
     if [ ${#missing[@]} -gt 0 ]; then
         warn "Missing system dependencies: ${missing[*]}"
-        if [ "${FLAG_INSTALL_DEPS}" -eq 1 ] || has_tty; then
+        if [ "${os}" = "android" ]; then
+            local pkgs=()
+            local dep
+            for dep in "${missing[@]}"; do
+                case "${dep}" in
+                    cc) pkgs+=("clang") ;;
+                    *)  pkgs+=("${dep}") ;;
+                esac
+            done
+            if ! command -v pkg >/dev/null 2>&1; then
+                die "pkg not found; install Termux packages manually: pkg install ${pkgs[*]}"
+            fi
+            log "Installing Termux packages: ${pkgs[*]}"
+            pkg install -y "${pkgs[@]}" \
+                || die "Failed to install Termux packages: pkg install ${pkgs[*]}"
+        elif [ "${FLAG_INSTALL_DEPS}" -eq 1 ] || has_tty; then
             # Interactive runs ask automatically; --install-deps pre-authorizes
             # non-interactive runs (CI, containers) to install them.
             if ! install_system_deps "${missing[@]}"; then
@@ -690,8 +782,10 @@ main() {
 
     log "Installing ${PROJECT} on ${os} (${arch})"
 
-    # Check we're not running as root unnecessarily (for local installs)
-    if [ "${EUID:-${UID}}" = "0" ] && [ "${FLAG_YES}" -eq 0 ]; then
+    # Check we're not running as root unnecessarily (for local installs).
+    # Termux and proot-distro legitimately run as root or without a TTY.
+    if [ "${EUID:-${UID}}" = "0" ] && [ "${FLAG_YES}" -eq 0 ] \
+        && ! is_proot && ! is_termux; then
         warn "Running as root is not recommended for local installs."
         if has_tty; then
             printf "[%s] Continue as root? [y/N]: " "${PROJECT}"

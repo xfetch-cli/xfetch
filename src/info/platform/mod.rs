@@ -8,7 +8,12 @@
 
 pub mod shared;
 
-#[cfg(target_os = "linux")]
+/// Android-specific overrides on top of the shared Linux backend.
+#[cfg(target_os = "android")]
+pub mod android;
+/// Android reuses the Linux probes (`/proc`, `/sys`, ...) and overrides the
+/// pieces that differ in `android/`; `linux/` stays Linux-only.
+#[cfg(any(target_os = "linux", target_os = "android"))]
 pub mod linux;
 #[cfg(target_os = "macos")]
 pub mod macos;
@@ -18,6 +23,8 @@ pub mod windows;
 #[cfg(target_os = "linux")]
 pub mod wsl;
 
+#[cfg(target_os = "android")]
+pub use android::*;
 #[cfg(target_os = "linux")]
 pub use linux::*;
 #[cfg(target_os = "macos")]
@@ -31,8 +38,12 @@ pub use windows::network::get_local_ip_info;
 pub use windows::*;
 
 /// Logo catalog category for the running OS (`--gen-config`).
+///
+/// The catalog only ships `linux`, `macos` and `windows` categories, so
+/// Android resolves against the Linux category (and its default logo) until
+/// dedicated Android art is added.
 pub fn logo_category() -> &'static str {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "android"))]
     {
         "linux"
     }
@@ -47,13 +58,18 @@ pub fn logo_category() -> &'static str {
 }
 
 /// `(ID, ID_LIKE)` for the running OS, used by the logo catalog resolution.
-/// On Linux these come from `/etc/os-release` (lowercased); on macOS/Windows
-/// the base id plus a version-specific candidate (e.g. `macos-ventura`,
-/// `windows-11`) when the version can be mapped.
+/// On Linux these come from `/etc/os-release` (lowercased); on native Android
+/// the id is `android` plus a version candidate; on macOS/Windows the base id
+/// plus a version-specific candidate (e.g. `macos-ventura`, `windows-11`) when
+/// the version can be mapped.
 pub fn detect_os_ids() -> (String, Vec<String>) {
     #[cfg(target_os = "linux")]
     {
         linux::os_release::detect_os_ids()
+    }
+    #[cfg(target_os = "android")]
+    {
+        android::os_release::detect_os_ids()
     }
     #[cfg(target_os = "macos")]
     {
@@ -88,7 +104,7 @@ pub struct LivePolicy {
 /// platform-agnostic; only this cadence/module choice is per-OS.
 #[cfg(unix)]
 pub fn live_policy() -> LivePolicy {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "android"))]
     {
         linux::live::live_policy()
     }

@@ -21,6 +21,7 @@ pub fn parse_os_release(content: &str) -> (String, Vec<String>) {
 
 /// `(ID, ID_LIKE)` for the running Linux distro, read from `/etc/os-release`
 /// (lowercased). Falls back to `("linux", [])` when the file is missing.
+#[cfg(not(target_os = "android"))]
 pub fn detect_os_ids() -> (String, Vec<String>) {
     parse_os_release(&std::fs::read_to_string("/etc/os-release").unwrap_or_default())
 }

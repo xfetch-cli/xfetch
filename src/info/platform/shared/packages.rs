@@ -1,5 +1,5 @@
 use super::commands::run_cmd_with_timeout;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 use std::thread;
 use std::time::Duration;
 
@@ -12,7 +12,7 @@ use std::time::Duration;
 /// probes independently (e.g. `snap` gets a short timeout because it hangs
 /// forever when the snapd daemon is not running). Used by the Linux runner;
 /// macOS and Windows keep their own.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 #[derive(Clone)]
 pub struct PackageCheck<'a> {
     pub binary: &'a str,
@@ -22,7 +22,7 @@ pub struct PackageCheck<'a> {
 }
 
 pub const PACKAGE_CHECK_TIMEOUT: Duration = Duration::from_secs(10);
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 pub const SNAP_CHECK_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// Runs a package probe and returns its stdout when the command succeeds.
@@ -34,7 +34,7 @@ pub fn run_package_check_stdout(cmd: &str, args: &[&str], timeout: Duration) -> 
         .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 pub fn run_package_check_with_timeout(check: &PackageCheck<'_>) -> Option<usize> {
     run_package_check_stdout(check.binary, check.args, check.timeout).map(|out| out.lines().count())
 }
@@ -116,7 +116,7 @@ pub fn format_package_count(count: usize, cmd: &str) -> String {
     format!("{} ({})", count, cmd)
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 pub fn run_package_checks(checks: &[PackageCheck]) -> Vec<(String, String)> {
     thread::scope(|s| {
         let handles: Vec<_> = checks
