@@ -143,15 +143,22 @@
   <li><code>terminal</code>: Current terminal emulator</li>
   <li><code>wm</code>: Window Manager / Desktop Environment</li>
   <li><code>cpu</code>: CPU model and frequency</li>
+  <li><code>cpu:temp</code>: CPU temperature (Linux, hwmon/thermal)</li>
+  <li><code>cpu:power</code>: CPU package power (Linux, RAPL/hwmon)</li>
   <li><code>gpu</code>: GPU model</li>
   <li><code>memory</code>: RAM usage</li>
   <li><code>swap</code>: Swap memory usage</li>
   <li><code>disk</code>: Disk usage (first disk)</li>
+  <li><code>disk:health</code>: SMART health of the first disk (Linux/Windows)</li>
+  <li><code>disk:io</code>: I/O counters of the first disk (Linux/Windows)</li>
+  <li><code>disk:inodes</code>: Inode usage of the first disk (Linux)</li>
   <li><code>battery</code>: Battery percentage and status</li>
   <li><code>local_ip</code>: Local IPv4 address</li>
   <li><code>local_ip:v6</code>: Local IPv6 address</li>
   <li><code>public_ip</code>: Public IP address (requires network access)</li>
   <li><code>interfaces</code>: Network interfaces</li>
+  <li><code>dns</code>: Configured DNS servers (Linux/Windows)</li>
+  <li><code>wifi</code>: Wireless SSID, signal and frequency (Linux/Windows)</li>
   <li><code>palette</code>: Color palette</li>
 </ul>
 

@@ -1,3 +1,5 @@
+#![recursion_limit = "256"]
+
 mod addons;
 mod atomic_fs;
 mod cache;

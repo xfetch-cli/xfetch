@@ -34,7 +34,20 @@ pub(super) fn collect_module_keys(modules: &[ModuleConfig]) -> HashSet<String> {
 /// Whether a `System` instance is needed: only the CPU/memory/swap probes
 /// read from it (os, kernel, hostname and uptime are sinf statics).
 pub(super) fn needs_cpu_mem(keys: &HashSet<String>) -> bool {
-    keys.contains("cpu") || keys.contains("memory") || keys.contains("swap")
+    keys.contains("cpu")
+        || keys.contains("cpu:temp")
+        || keys.contains("cpu:power")
+        || keys.contains("memory")
+        || keys.contains("swap")
+}
+
+/// Whether the disk container is needed. All `disk*` keys share one
+/// `Disks` snapshot.
+pub(super) fn needs_disks(keys: &HashSet<String>) -> bool {
+    keys.contains("disk")
+        || keys.contains("disk:health")
+        || keys.contains("disk:io")
+        || keys.contains("disk:inodes")
 }
 
 /// Refresh policy for the shared `System`. On Windows the CPU values are
@@ -56,7 +69,11 @@ pub(super) fn system_refresh_kind() -> RefreshKind {
 }
 
 pub(super) fn needs_network(keys: &HashSet<String>) -> bool {
-    keys.contains("local_ip") || keys.contains("local_ip:v6") || keys.contains("interfaces")
+    keys.contains("local_ip")
+        || keys.contains("local_ip:v6")
+        || keys.contains("interfaces")
+        || keys.contains("dns")
+        || keys.contains("wifi")
 }
 
 pub(super) fn needs_any_packages(keys: &HashSet<String>) -> bool {
@@ -70,10 +87,15 @@ pub struct Info {
     pub shell: String,
     pub terminal: String,
     pub cpu: String,
+    pub cpu_temperature: String,
+    pub cpu_power: String,
     pub gpu: Vec<String>,
     pub memory: String,
     pub swap: String,
     pub disks: Vec<String>,
+    pub disk_health: String,
+    pub disk_io: String,
+    pub disk_inodes: String,
     pub battery: String,
     pub uptime: String,
     pub packages: String,
@@ -85,5 +107,7 @@ pub struct Info {
     pub local_ip_v6: String,
     pub public_ip: String,
     pub network_interfaces: String,
+    pub dns_servers: String,
+    pub wifi: String,
     pub plugin_info: HashMap<String, Vec<String>>,
 }
