@@ -6,13 +6,27 @@ pub enum AddonKindArg {
     Effect,
     Extension,
     Command,
+    Layer,
 }
 
 #[derive(Subcommand, Debug)]
 pub enum AddonCommands {
     /// Install an addon from a catalog name, local path, repository, wasm file or URL.
+    #[command(
+        long_about = "Install an addon from a catalog name, local path, repository, wasm file or URL.
+
+For layers, a bare name is resolved through the ordered xfetch-layers routing catalog (dev first). Use --repo to bypass routing. Each installed layer owns its own --help: run 'xfetch <layer> --help'.",
+        after_help = "Examples:
+  xfetch layer install git-context
+  xfetch layer install ./layers/git-context
+  xfetch layer install https://example.com/xfetch-layer-demo.wasm --sha256 <64-hex-digest>
+  xfetch layer install git-context --repo https://github.com/xfetch-layers/dev.git"
+    )]
     Install {
+        /// Layer/addon name, local directory, native binary, wasm file or URL.
+        #[arg(value_name = "SOURCE")]
         path: Option<String>,
+        /// Repository to install from; overrides catalog routing.
         #[arg(long, short)]
         repo: Option<String>,
         /// Expected SHA-256 (hex) of a downloaded wasm artifact.
@@ -24,7 +38,7 @@ pub enum AddonCommands {
         /// Sidecar manifest to attach to a direct wasm file or URL.
         #[arg(long, value_name = "FILE")]
         manifest: Option<String>,
-        /// Install every addon available in the catalog.
+        /// Install every addon available in the routed catalog.
         #[arg(long)]
         all: bool,
         /// Reinstall addons that are already installed (with --all).

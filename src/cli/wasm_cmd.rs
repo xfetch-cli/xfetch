@@ -29,6 +29,7 @@ pub fn run(action: WasmCommands, cli: &Cli) -> Result<(), XFetchError> {
                 "effect" => crate::wasm::GuestKind::Effect,
                 "extension" => crate::wasm::GuestKind::Extension,
                 "command" => crate::wasm::GuestKind::Command,
+                "layer" => crate::wasm::GuestKind::Layer,
                 _ => crate::wasm::GuestKind::Plugin,
             };
             let timeout = timeout.map(std::time::Duration::from_secs);

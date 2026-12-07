@@ -146,8 +146,8 @@ yay -S xfetch-git        # build from source
 - **Effects**: Installable intro animations that reveal the info with style (e.g. a "decrypt" effect) — opt-in via `"effects"` in the config.
 - **Daemon mode**: Pin an animated fetch at the top of the terminal and keep using the shell below.
 - **Live stats daemon**: Turn the pinned fetch into a live panel — re-probes cpu/memory/battery/... every few seconds (`daemon_live`), with hot reload of the config on the fly (`daemon_live_reload`).
-- **Themes, plugins, extensions & commands**: Switch visual themes, extend info with plugins, transform the config with extensions, and add CLI commands.
-- **WebAssembly guests**: Plugins, effects and extensions can be sandboxed `.wasm` artifacts written in Rust, Python, Go, C and more, with manifest-based capabilities. See [docs/WASM.md](docs/WASM.md).
+- **Themes, plugins, extensions, commands & layers**: Switch visual themes, extend info with plugins, transform the config with extensions, add CLI commands, and install complete layer features that run as `xfetch <name>` and can hook the fetch pipeline.
+- **WebAssembly guests**: Plugins, effects, extensions, commands and layers can be sandboxed `.wasm` artifacts written in Rust, Python, Go, C and more, with manifest-based capabilities. See [docs/WASM.md](docs/WASM.md).
 - **Share mode**: `xfetch --share` prints a plain report without logo, icons or colors and hides sensitive modules by default; add more with `share_hide` in the config.
 - **Interactive TUI**: `xfetch --tui` edits the config with a live preview, addon options, module groups and the JSONC file preserved on save.
 
@@ -232,6 +232,8 @@ xfetch --backup                 # back up the current config
 xfetch --restore                # restore the latest backup
 xfetch command install github   # install a command addon
 xfetch run github -- owner/repo # run it
+xfetch layer install demo       # install a layer
+xfetch demo -- hello            # run its top-level command
 xfetch theme search dark        # search the remote theme registry
 xfetch logo preview arch        # preview a catalog logo
 xfetch schema fetch             # JSON Schema for machine output
@@ -275,6 +277,7 @@ xfetch update                   # update to the latest release
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/PLUGINS.md">Plugins</a></li>
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/EFFECTS.md">Effects</a></li>
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/EXTENSIONS.md">Extensions</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/LAYERS.md">Layers</a></li>
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/UNINSTALLATION.md">Uninstall</a></li>
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/ROADMAP.md">Roadmap</a></li>
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/LICENSE">License</a></li>

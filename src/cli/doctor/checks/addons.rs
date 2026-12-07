@@ -8,12 +8,14 @@ pub(crate) fn check_addons(checks: &mut Vec<crate::cli::doctor::Check>) {
         AddonKind::Effect,
         AddonKind::Extension,
         AddonKind::Command,
+        AddonKind::Layer,
     ] {
         let installed = match kind {
             AddonKind::Plugin => crate::plugins::list_plugins(),
             AddonKind::Effect => crate::effects::list_effects(),
             AddonKind::Extension => crate::extensions::list_extensions(),
             AddonKind::Command => crate::commands::list_commands(),
+            AddonKind::Layer => crate::layers::list_layers(),
         };
         match installed {
             Ok(entries) => {

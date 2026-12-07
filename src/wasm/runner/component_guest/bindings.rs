@@ -21,6 +21,9 @@ pub mod extension {
 pub mod command {
     wasmtime::component::bindgen!({ path: "wit/xfetch-runtime.wit", world: "command" });
 }
+pub mod layer {
+    wasmtime::component::bindgen!({ path: "wit/xfetch-runtime.wit", world: "layer" });
+}
 
 /// Implements the generated `host` interface for one world.
 ///
@@ -119,3 +122,4 @@ impl_host_interface!(plugin, to_host_error_plugin);
 impl_host_interface!(effect, to_host_error_effect);
 impl_host_interface!(extension, to_host_error_extension);
 impl_host_interface!(command, to_host_error_command);
+impl_host_interface!(layer, to_host_error_layer);

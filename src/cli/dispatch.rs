@@ -2,8 +2,8 @@ use crate::addons::model::AddonKind;
 use crate::cli::args::{AddonKindArg, Cli, Commands};
 use crate::cli::{
     Context, addon_cmd, backup_cmd, backup_restore, build_info_cmd, completions, config_cmd,
-    doctor, env_cmd, fetch, logo_cmd, modules, overrides, paths_cmd, run_cmd, schema_cmd, settings,
-    share, theme_cmd, tui, uninstall_cmd, update_cmd, wasm_cmd,
+    doctor, env_cmd, fetch, layer_cmd, logo_cmd, modules, overrides, paths_cmd, run_cmd,
+    schema_cmd, settings, share, theme_cmd, tui, uninstall_cmd, update_cmd, wasm_cmd,
 };
 use crate::error::XFetchError;
 use crate::runtime;
@@ -151,6 +151,13 @@ pub fn run(mut cli: Cli) -> Result<(), XFetchError> {
             &ctx.overrides,
             ctx.config_path.clone(),
         ),
+        Some(Commands::Layer { action }) => addon_cmd::run(
+            AddonKind::Layer,
+            action,
+            &cli,
+            &ctx.overrides,
+            ctx.config_path.clone(),
+        ),
         Some(Commands::Run { name, render, args }) => {
             run_cmd::run(&name, &args, render, cli.json, &ctx)
         }
@@ -189,6 +196,7 @@ pub fn run(mut cli: Cli) -> Result<(), XFetchError> {
         Some(Commands::Env) => env_cmd::run(ctx.config_path.clone(), cli.json),
         Some(Commands::BuildInfo) => build_info_cmd::run(cli.json),
         Some(Commands::SelfUninstall { purge, yes }) => uninstall_cmd::run(purge, yes, cli.json),
+        Some(Commands::External(argv)) => layer_cmd::run(&argv, &cli, &ctx),
         None => fetch::run(&cli, &ctx),
     }
 }
@@ -199,5 +207,6 @@ fn addon_kind(kind: AddonKindArg) -> AddonKind {
         AddonKindArg::Effect => AddonKind::Effect,
         AddonKindArg::Extension => AddonKind::Extension,
         AddonKindArg::Command => AddonKind::Command,
+        AddonKindArg::Layer => AddonKind::Layer,
     }
 }

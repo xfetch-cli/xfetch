@@ -72,5 +72,6 @@ pub(super) fn install_one(
         AddonKind::Effect => crate::effects::install_effect(source, repo, sha256),
         AddonKind::Extension => crate::extensions::install_extension(source, repo, sha256),
         AddonKind::Command => crate::commands::install_command(source, repo, sha256),
+        AddonKind::Layer => crate::layers::install_layer(source, repo, sha256),
     }
 }

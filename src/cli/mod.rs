@@ -10,6 +10,7 @@ pub mod doctor;
 pub mod env_cmd;
 pub mod fetch;
 pub mod jsonc_edit;
+pub mod layer_cmd;
 pub mod logo_cmd;
 pub mod modules;
 pub mod output;

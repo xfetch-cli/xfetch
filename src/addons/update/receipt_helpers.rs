@@ -12,6 +12,8 @@ pub(super) fn installed_names(kind: AddonKind) -> Result<Vec<String>, String> {
             .map(|entries| entries.into_iter().map(|(name, _)| name).collect())?,
         AddonKind::Command => crate::commands::list_commands()
             .map(|entries| entries.into_iter().map(|(name, _)| name).collect())?,
+        AddonKind::Layer => crate::layers::list_layers()
+            .map(|entries| entries.into_iter().map(|(name, _)| name).collect())?,
     };
     Ok(entries)
 }
@@ -61,5 +63,6 @@ pub(super) fn title(kind: AddonKind) -> &'static str {
         AddonKind::Effect => "Effect",
         AddonKind::Extension => "Extension",
         AddonKind::Command => "Command",
+        AddonKind::Layer => "Layer",
     }
 }

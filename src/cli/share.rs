@@ -74,6 +74,7 @@ fn share_config(mut config: Config) -> Config {
     config.show_colors = false;
     config.disable_ip_fetching = Some(true);
     config.info_plugins.clear();
+    config.layers.clear();
     config.effects = None;
     config.logo_animation = None;
     config.daemon = false;

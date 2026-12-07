@@ -18,6 +18,14 @@ pub fn config_snippet(kind: AddonKind, name: &str, manifest_kind: Option<&str>) 
         AddonKind::Command => vec![format!(
             "No config needed; run it with: xfetch run {name} -- <args>"
         )],
+        AddonKind::Layer => vec![
+            format!("Run its command with: xfetch {name} -- <args>"),
+            String::new(),
+            "Enable fetch hooks with:".to_string(),
+            "\"layers\": [".to_string(),
+            format!("    {{ \"layer\": \"{name}\", \"hooks\": [\"pre_fetch\", \"post_render\"] }}"),
+            "]".to_string(),
+        ],
     }
 }
 

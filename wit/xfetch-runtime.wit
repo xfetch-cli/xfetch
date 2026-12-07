@@ -1,15 +1,15 @@
 /// XFetch guest runtime protocol.
 ///
 /// Canonical source of truth for WebAssembly components that run as xfetch
-/// plugins, effects or extensions. Core-module guests (target
-/// `wasm32-wasip1`) use the JSON stdin/stdout protocol instead; this package
-/// only applies to the component model.
+/// plugins, effects, extensions, commands or layers. Core-module guests
+/// (target `wasm32-wasip1`) use the JSON stdin/stdout protocol instead; this
+/// package only applies to the component model.
 ///
 /// The exported `run` function receives the same JSON request documented in
 /// `api/docs/protocol.md` and must return the response. The request's `kind`
 /// field selects the contract (`logo_animation`, `info_provider`, `effect`,
-/// `config_provider` or `command`). Command guests return plain text lines
-/// instead of JSON.
+/// `config_provider`, `command` or `layer`). Command guests return plain text
+/// lines instead of JSON; layer guests return a JSON response object.
 ///
 /// Host capabilities are deny-by-default: a component can only call
 /// `http-request` and `exec` when its manifest allowlist accepts the request.
@@ -124,6 +124,17 @@ world extension {
 /// and `args`. The response is plain text; the core prints it as-is unless a
 /// layout is requested.
 world command {
+    import host;
+    export run: func(request: string) -> result<string, string>;
+}
+
+/// A layer guest: top-level commands and fetch-pipeline hooks.
+///
+/// The request string is JSON with `version`, `kind: "layer"`, `layer`,
+/// `operation`, `command`, `argv`, optional `args`, `config` and `lines`.
+/// The response is a JSON `LayerResponse` object with `exit_code`, `stdout`,
+/// `stderr`, `render` and optional replacement `config` or `lines`.
+world layer {
     import host;
     export run: func(request: string) -> result<string, string>;
 }

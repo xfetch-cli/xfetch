@@ -20,6 +20,7 @@ impl App {
             Menu::Extensions => &mut self.extension_cursor,
             Menu::ExtensionDetail => &mut self.detail_cursor,
             Menu::Commands => &mut self.command_cursor,
+            Menu::Layers => &mut self.layer_cursor,
             Menu::Resources => &mut self.resource_cursor,
             Menu::ModuleDetail => &mut self.detail_cursor,
             Menu::Logo => &mut self.logo_cursor,
@@ -43,6 +44,7 @@ impl App {
             Menu::Extensions => self.addons.extensions.len(),
             Menu::ExtensionDetail => AddonField::EXTENSION.len(),
             Menu::Commands => self.addons.commands.len(),
+            Menu::Layers => self.addons.layers.len(),
             Menu::Resources => self.resources.len(),
             Menu::ModuleDetail => StyleField::ALL.len(),
             Menu::Logo => LogoField::ALL.len(),
@@ -85,6 +87,7 @@ impl App {
                     Menu::Extensions => self.extension_text(index),
                     Menu::ExtensionDetail => self.extension_detail_text(index),
                     Menu::Commands => self.command_text(index),
+                    Menu::Layers => self.layer_text(index),
                     Menu::Resources => self.resource_text(index),
                     Menu::ModuleDetail => self.detail_text(StyleField::ALL[index]),
                     Menu::Logo => self.logo_text(LogoField::ALL[index]),
@@ -150,6 +153,11 @@ impl App {
                 format!("{active}/{} active  →", self.addons.extensions.len())
             }
             Field::Commands => format!("{} installed  →", self.addons.commands.len()),
+            Field::Layers => format!(
+                "{} installed, {} hooked  →",
+                self.addons.layers.len(),
+                self.layers_hooked()
+            ),
             Field::Logo => {
                 let path = self
                     .draft
@@ -313,6 +321,56 @@ impl App {
             field.label(),
             if value.is_empty() { "(empty)" } else { &value }
         )
+    }
+
+    fn layer_text(&self, index: usize) -> String {
+        let Some(item) = self.addons.layers.get(index) else {
+            return String::new();
+        };
+        let hooks = self.layer_hooks(&item.name);
+        if hooks.is_empty() {
+            format!(
+                "{:<20} {}",
+                item.name,
+                item.description.as_deref().unwrap_or("")
+            )
+        } else {
+            format!(
+                "{:<20} {}  [{}]",
+                item.name,
+                item.description.as_deref().unwrap_or(""),
+                hooks.join(", ")
+            )
+        }
+    }
+
+    fn layer_hooks(&self, name: &str) -> Vec<String> {
+        self.base
+            .layers
+            .iter()
+            .find(|layer| layer.layer == name)
+            .map(|layer| {
+                layer
+                    .hooks
+                    .iter()
+                    .map(|hook| {
+                        match hook {
+                            crate::config::LayerHook::PreFetch => "pre_fetch",
+                            crate::config::LayerHook::PostRender => "post_render",
+                        }
+                        .to_string()
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    fn layers_hooked(&self) -> usize {
+        self.base
+            .layers
+            .iter()
+            .filter(|layer| !layer.hooks.is_empty())
+            .count()
     }
 
     fn command_text(&self, index: usize) -> String {

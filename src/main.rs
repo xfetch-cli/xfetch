@@ -12,6 +12,7 @@ mod extensions;
 mod hash;
 mod info;
 mod install_support;
+mod layers;
 mod logos;
 mod net;
 mod plugins;

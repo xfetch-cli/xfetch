@@ -126,5 +126,6 @@ fn title(kind: AddonKind) -> &'static str {
         AddonKind::Effect => "Effect",
         AddonKind::Extension => "Extension",
         AddonKind::Command => "Command",
+        AddonKind::Layer => "Layer",
     }
 }

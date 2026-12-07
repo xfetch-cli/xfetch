@@ -53,3 +53,24 @@ fn override_wins() {
         "custom"
     );
 }
+
+// Infers the name from a directory path ending in a dot.
+#[test]
+fn infers_name_from_dot_directory() {
+    let parent = std::env::temp_dir().join(format!(
+        "xfetch-infer-dot-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let directory = parent.join("dev");
+    fs::create_dir_all(&directory).expect("create temp layer");
+    let source = format!("{}/", directory.display());
+    assert_eq!(
+        infer_name(AddonKind::Layer, &source, None).expect("name"),
+        "dev"
+    );
+    let _ = fs::remove_dir_all(parent);
+}
