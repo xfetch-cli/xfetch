@@ -31,11 +31,15 @@ FLAG_VERBOSE=0
 FLAG_SKIP_CONFIG=0
 FLAG_SKIP_CARGO_INSTALL=0
 FLAG_INSTALL_DEPS=0
+ANDROID_WASM=0
+[ -n "${XFETCH_ANDROID_WASM:-}" ] && ANDROID_WASM=1
+IS_ANDROID=0
+IS_TERMUX=0
+IS_PROOT_DISTRO=0
 
 # Runtime
 TEMP_DIR=""
 EXISTING_CONFIG=0
-SHELL_RC_FILES=""
 
 # ──────────────────────────────────────────────
 # Utility functions
@@ -142,7 +146,8 @@ Options:
   -b, --bin-dir <dir>     Binary install directory (default: \${PREFIX}/bin)
   -c, --config-dir <dir>  Config directory (default: \${HOME}/.config/${PROJECT})
   -n, --no-modify-path    Do not modify shell config files to add to PATH
-  -y, --yes               Automatic yes to all prompts
+  -y, --yes               Automatic yes to all prompts, including system
+                          dependency installation
   -s, --skip-config       Skip copying default config files
   -q, --quiet             Quiet mode (minimal output)
   -v, --verbose           Verbose output
@@ -157,6 +162,7 @@ Environment variables:
   BIN_DIR                 Same as --bin-dir
   CONFIG_DIR              Same as --config-dir
   DATA_DIR                Data files directory
+  XFETCH_ANDROID_WASM=1   Build wasm support on Android (experimental)
 
 Examples:
   # Quick install (remote, no sudo needed)
@@ -188,7 +194,7 @@ parse_args() {
             -h|--help) usage ;;
             -l|--local) FLAG_LOCAL=1 ;;
             -n|--no-modify-path) FLAG_MODIFY_PATH=0 ;;
-            -y|--yes) FLAG_YES=1 ;;
+            -y|--yes) FLAG_YES=1; FLAG_INSTALL_DEPS=1 ;;
             -s|--skip-config) FLAG_SKIP_CONFIG=1 ;;
             -v|--verbose) FLAG_VERBOSE=1 ;;
             -q|--quiet) FLAG_VERBOSE=0 ;;
@@ -226,15 +232,16 @@ detect_distro() {
         id_like="$(sed -n 's/^ID_LIKE=//p' /etc/os-release | tr -d '"' | head -n 1)"
     fi
     case "${id} ${id_like}" in
+        x\ *|*xlinux*|*equislinux*) echo "xlinux" ;;
         *debian*|*ubuntu*)       echo "debian" ;;
         *arch*|*manjaro*|*endeavouros*) echo "arch" ;;
+        *mageia*)                echo "mageia" ;;
         *fedora*|*rhel*|*centos*|*rocky*|*alma*|*amzn*) echo "fedora" ;;
-        *suse*|*opensuse*)       echo "suse" ;;
+        *suse*)               echo "suse" ;;
         *alpine*)                echo "alpine" ;;
         *void*)                  echo "void" ;;
         *gentoo*)                echo "gentoo" ;;
         *solus*)                 echo "solus" ;;
-        *mageia*)                echo "mageia" ;;
         *slackware*)             echo "slackware" ;;
         *)                       echo "unknown" ;;
     esac
@@ -243,16 +250,17 @@ detect_distro() {
 system_deps_cmd() {
     # Command that installs a C toolchain + git + curl on this distribution
     case "$(detect_distro)" in
-        debian)   echo "apt-get update && apt-get install -y build-essential git curl" ;;
-        arch)     echo "pacman -Sy --noconfirm base-devel git curl" ;;
-        fedora)   echo "dnf install -y gcc gcc-c++ make git curl" ;;
-        suse)     echo "zypper -n install -t pattern devel_basis && zypper -n install git curl" ;;
-        alpine)   echo "apk add build-base git curl" ;;
-        void)     echo "xbps-install -y base-devel git curl" ;;
-        gentoo)   echo "emerge --ask=n --oneshot sys-devel/gcc sys-devel/binutils git curl" ;;
-        solus)    echo "eopkg install -y -c system.devel git curl" ;;
-        mageia)   echo "urpmi --auto git curl gcc gcc-c++ make" ;;
-        slackware) echo "slapt-get -y -i git curl gcc binutils make" ;;
+        xlinux)   echo "xpm sync --no-confirm && xpm install --no-confirm --needed base-devel pkgconf ca-certificates git curl" ;;
+        debian)   echo "apt-get update && apt-get install -y build-essential pkg-config ca-certificates git curl" ;;
+        arch)     echo "pacman -Sy --noconfirm base-devel pkgconf ca-certificates git curl" ;;
+        fedora)   echo "dnf install -y gcc gcc-c++ make pkgconf-pkg-config ca-certificates git curl" ;;
+        suse)     echo "zypper -n install -t pattern devel_basis && zypper -n install pkg-config ca-certificates git curl" ;;
+        alpine)   echo "apk add build-base pkgconf ca-certificates git curl" ;;
+        void)     echo "xbps-install -y base-devel pkg-config ca-certificates git curl" ;;
+        gentoo)   echo "emerge --ask=n --oneshot sys-devel/gcc sys-devel/binutils dev-util/pkgconf net-misc/curl dev-vcs/git" ;;
+        solus)    echo "eopkg install -y -c system.devel pkg-config ca-certificates git curl" ;;
+        mageia)   echo "urpmi --auto git curl gcc gcc-c++ make pkgconfig ca-certificates" ;;
+        slackware) echo "slapt-get -y -i git curl gcc binutils make pkg-config ca-certificates" ;;
         *)        echo "" ;;
     esac
 }
@@ -328,9 +336,125 @@ install_system_deps() {
     ok "System dependencies installed."
 }
 
+ensure_cargo_path() {
+    # rustup installs cargo/rustc under ~/.cargo/bin before the shell is
+    # restarted. Pick those up so a fresh system with Rust already installed
+    # does not get treated as if Rust were missing.
+    if [ -f "${HOME}/.cargo/env" ]; then
+        # shellcheck disable=SC1091
+        . "${HOME}/.cargo/env"
+    fi
+    if [ -x "${HOME}/.cargo/bin/cargo" ]; then
+        case ":${PATH}:" in
+            *":${HOME}/.cargo/bin:"*) ;;
+            *) export PATH="${HOME}/.cargo/bin:${PATH}" ;;
+        esac
+    fi
+}
+
+detect_android_environment() {
+    local android_kernel=0
+
+    if [ "$(uname -s)" = "Linux" ] \
+        && { uname -o 2>/dev/null | grep -qi android \
+            || grep -qi android /proc/version 2>/dev/null; }; then
+        android_kernel=1
+    fi
+
+    # proot-distro exports container=proot-distro and binds Termux's $PREFIX
+    # (including `pkg`) into the guest. Detect it before Termux, otherwise a
+    # proot-distro Debian/Ubuntu guest would be mistaken for native Termux.
+    if [ "${container:-}" = "proot-distro" ] \
+        || [ -n "${PD_CONTAINER:-}" ] \
+        || [ -n "${PROOT_DISTRO:-}" ] \
+        || [ -n "${PROOT_TMP_DIR:-}" ]; then
+        if [ "${android_kernel}" -eq 1 ] \
+            || [ -n "${TERMUX_VERSION:-}" ] \
+            || [ -d /data/data/com.termux/files/usr ]; then
+            IS_ANDROID=1
+        fi
+        if [ -r /etc/os-release ]; then
+            IS_PROOT_DISTRO=1
+        fi
+        return
+    fi
+
+    # Native Termux. TERMUX_VERSION is the reliable marker; the directory
+    # fallback keeps older Termux installs working.
+    if command -v pkg >/dev/null 2>&1 \
+        && { [ -n "${TERMUX_VERSION:-}" ] || [ -d /data/data/com.termux/files/usr ]; }; then
+        IS_ANDROID=1
+        IS_TERMUX=1
+        export CC=clang
+        export CXX=clang++
+        export AR=llvm-ar
+        return
+    fi
+
+    if [ "${XFETCH_ANDROID:-0}" = "1" ] || [ "${android_kernel}" -eq 1 ]; then
+        IS_ANDROID=1
+        if [ -r /etc/os-release ]; then
+            IS_PROOT_DISTRO=1
+        fi
+    fi
+}
+
+install_termux_deps() {
+    command -v pkg >/dev/null 2>&1 || die "Termux 'pkg' was not found."
+    log "Android Termux detected; installing packages..."
+    pkg update -y
+    pkg install -y rust git curl build-essential ca-certificates
+    if ! cargo_usable; then
+        pkg upgrade -y rust
+    fi
+    export CC=clang
+    export CXX=clang++
+    export AR=llvm-ar
+}
+
+install_distro_cargo() {
+    local cmd=""
+    case "$(detect_distro)" in
+        xlinux) cmd="xpm sync --no-confirm && xpm install --no-confirm --needed rust" ;;
+        debian) cmd="apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y cargo rustc" ;;
+        arch) cmd="pacman -S --noconfirm rust" ;;
+        fedora) cmd="dnf install -y cargo rust" ;;
+        suse) cmd="zypper -n install cargo rust" ;;
+        alpine) cmd="apk add --no-cache rust cargo" ;;
+        void) cmd="xbps-install -y rust cargo" ;;
+        gentoo) cmd="emerge --ask=n --oneshot dev-lang/rust-bin" ;;
+        solus) cmd="eopkg install -y rust" ;;
+        mageia) cmd="urpmi --auto rust cargo" ;;
+        *) return 1 ;;
+    esac
+    [ -n "${cmd}" ] || return 1
+    log "Installing distribution cargo/rust..."
+    run_as_root sh -c "${cmd}"
+}
+
+tool_version_ok() {
+    local tool="$1" version major rest minor
+    command -v "${tool}" >/dev/null 2>&1 || return 1
+    "${tool}" --version >/dev/null 2>&1 || return 1
+    version="$("${tool}" --version 2>/dev/null || true)"
+    version="${version#* }"
+    version="${version%% *}"
+    [ -n "${version}" ] || return 1
+    major="${version%%.*}"
+    rest="${version#*.}"
+    minor="${rest%%.*}"
+    [ "${major:-0}" -gt 1 ] || { [ "${major:-0}" -eq 1 ] && [ "${minor:-0}" -ge 97 ]; }
+}
+
+cargo_usable() {
+    tool_version_ok cargo || return 1
+    tool_version_ok rustc || return 1
+}
+
 check_deps() {
-    local os
+    local os distro
     os="$(detect_os)"
+    distro="$(detect_distro)"
 
     if [ "${os}" = "windows" ]; then
         warn "Native Windows is supported via install.ps1 (PowerShell)."
@@ -338,28 +462,34 @@ check_deps() {
         die "Aborting: use install.ps1 on Windows."
     fi
 
-    if [ "${FLAG_SKIP_CARGO_INSTALL}" -eq 0 ]; then
-        if ! command -v cargo >/dev/null 2>&1; then
-            if [ "${FLAG_YES}" -eq 1 ] || ! has_tty; then
-                warn "Rust (cargo) is not installed. Will attempt to install Rust via rustup..."
-            else
-                warn "Rust (cargo) is not installed."
-                warn "The installer can install Rust via rustup for you."
-                printf "[%s] Install Rust now? [Y/n]: " "${PROJECT}"
-                read -r response
-                case "${response}" in
-                    n|N|no) die "Aborted. Please install Rust manually: https://rustup.rs/" ;;
-                    *) ;;
-                esac
-            fi
-            if ! command -v curl >/dev/null 2>&1; then
-                die "curl is required to install Rust via rustup."
-            fi
-            install_rust
+    detect_android_environment
+    ensure_cargo_path
+
+    if [ "${IS_TERMUX}" -eq 1 ]; then
+        if [ "${FLAG_SKIP_CARGO_INSTALL}" -eq 0 ] \
+            && { ! cargo_usable \
+                || ! command -v git >/dev/null 2>&1 \
+                || ! command -v curl >/dev/null 2>&1 \
+                || ! command -v clang >/dev/null 2>&1; }; then
+            install_termux_deps
         fi
+        ensure_cargo_path
+        if [ "${FLAG_SKIP_CARGO_INSTALL}" -eq 0 ] && ! cargo_usable; then
+            die "Termux Rust/cargo is missing or older than 1.97. Run 'pkg update && pkg upgrade rust' and retry."
+        fi
+        if ! command -v install >/dev/null 2>&1; then
+            warn "coreutils 'install' command not found. Will use cp fallback."
+        fi
+        return 0
     fi
 
-    # Collect missing system tools (git, curl, C compiler)
+    if [ "${IS_ANDROID}" -eq 1 ] && [ "${IS_PROOT_DISTRO}" -eq 0 ]; then
+        warn "Android environment detected without Termux or a Linux distribution."
+        warn "Use Termux, or run this installer inside proot-distro."
+    fi
+
+    # Install the system toolchain before touching Rust: rustup itself needs
+    # curl, and the build needs git and a C compiler.
     local missing=()
     if [ "${FLAG_LOCAL}" -eq 0 ] && ! command -v git >/dev/null 2>&1; then
         missing+=("git")
@@ -375,9 +505,9 @@ check_deps() {
 
     if [ ${#missing[@]} -gt 0 ]; then
         warn "Missing system dependencies: ${missing[*]}"
-        if [ "${FLAG_INSTALL_DEPS}" -eq 1 ] || has_tty; then
-            # Interactive runs ask automatically; --install-deps pre-authorizes
-            # non-interactive runs (CI, containers) to install them.
+        if [ "${FLAG_INSTALL_DEPS}" -eq 1 ] || [ "${FLAG_YES}" -eq 1 ] || has_tty; then
+            # Interactive runs ask automatically; --install-deps and --yes
+            # pre-authorize dependency installation.
             if ! install_system_deps "${missing[@]}"; then
                 die "Could not install system dependencies automatically."
             fi
@@ -393,8 +523,41 @@ check_deps() {
                     warn "Install a C compiler, git and curl (the build-essential/base-devel equivalent of your distro)."
                 fi
             fi
-            warn "Or re-run with --install-deps (e.g. CI runs) to install them automatically."
+            warn "Or re-run with --install-deps or --yes (e.g. CI runs) to install them automatically."
             die "Missing required dependencies. Please install them and try again."
+        fi
+    fi
+
+    if [ "${FLAG_SKIP_CARGO_INSTALL}" -eq 0 ] && ! cargo_usable; then
+        if [ "${IS_PROOT_DISTRO}" -eq 1 ] || [ "${distro}" = "xlinux" ]; then
+            log "Trying the distribution cargo package..."
+            install_distro_cargo || warn "Distribution cargo package unavailable."
+            ensure_cargo_path
+        fi
+
+        if ! cargo_usable; then
+            if [ "${FLAG_YES}" -eq 1 ] || ! has_tty; then
+                warn "Rust (cargo/rustc) is missing, incomplete or older than 1.97. Will install Rust via rustup..."
+            else
+                warn "Rust (cargo/rustc) is missing, incomplete or older than 1.97."
+                warn "The installer can install Rust via rustup for you."
+                printf "[%s] Install Rust now? [Y/n]: " "${PROJECT}"
+                read -r response
+                case "${response}" in
+                    n|N|no) die "Aborted. Please install Rust manually: https://rustup.rs/" ;;
+                    *) ;;
+                esac
+            fi
+            if ! command -v curl >/dev/null 2>&1; then
+                die "A working curl is required to install Rust via rustup."
+            fi
+            install_rust
+            ensure_cargo_path
+            if ! cargo_usable && command -v rustup >/dev/null 2>&1; then
+                rustup default stable >/dev/null 2>&1 || true
+                ensure_cargo_path
+            fi
+            cargo_usable || die "Rust install finished without a working cargo >= 1.97."
         fi
     fi
 
@@ -430,7 +593,8 @@ preflight() {
 install_rust() {
     log "Installing Rust via rustup..."
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
-        | sh -s -- -y 2>/dev/null || die "Failed to install Rust."
+        | sh -s -- -y --profile default --default-toolchain stable 2>/dev/null \
+        || die "Failed to install Rust."
     # Source the env so cargo is available immediately
     if [ -f "${HOME}/.cargo/env" ]; then
         # shellcheck disable=SC1091
@@ -517,7 +681,12 @@ build_project() {
     local src_dir="$1"
 
     log "Building ${PROJECT} (release mode)..."
-    (cd "${src_dir}" && CARGO_NET_GIT_FETCH_WITH_CLI=true cargo build --release --locked)
+    local -a cargo_args=(build --release --locked)
+    if [ "${IS_ANDROID}" -eq 1 ] && [ "${ANDROID_WASM}" -eq 0 ]; then
+        cargo_args+=(--no-default-features --features update)
+        log "Android build: wasm support disabled (set XFETCH_ANDROID_WASM=1 to enable)."
+    fi
+    (cd "${src_dir}" && CARGO_NET_GIT_FETCH_WITH_CLI=true cargo "${cargo_args[@]}")
     ok "Build completed successfully."
 }
 

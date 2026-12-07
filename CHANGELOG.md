@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.0.6
 
 ### Added
 
@@ -36,13 +36,36 @@
 - `xfetch layer install --help` documents the ordered source, repository,
   SHA-256, name, manifest, all and force options, plus that each installed
   layer owns its own `--help`.
+- Android support integrated into `install.sh`: detects Termux and
+  proot-distro, installs the matching packages (including cargo/rustc), and
+  builds with `--no-default-features --features update` by default because
+  wasmtime can be unstable on some arm64 devices. Set
+  `XFETCH_ANDROID_WASM=1` to opt into wasm.
+- Installer: X Linux (`ID=x`, `ID_LIKE=arch`) is detected as a separate
+  `xlinux` distribution and uses `xpm` (`sync`, `install --needed`) for build
+  dependencies and the Rust package. It is not merged into the `arch`/pacman
+  path; package names remain the Arch names.
 
 ### Fixed
 
+- The installer now detects proot-distro before native Termux. proot-distro
+  binds Termux's `$PREFIX` (including `pkg`) into the guest, so the old check
+  could mistake a Debian/Ubuntu proot guest for Termux and install packages
+  with the wrong manager. proot guests now use their guest package manager and
+  keep the Android build flags.
 - `xfetch layer install .` derives the installed name from the canonical
   repository directory instead of failing on `"."`.
 - Remote layer installs accept a repository root as the layer source when
   `xfetch-layer.json` declares the requested layer name.
+- The installer now picks up an existing rustup cargo/rustc in
+  `~/.cargo/bin` before deciding that Rust is missing.
+- The installer verifies that `cargo --version` and `rustc --version` succeed
+  and that both are at least 1.97. Incomplete rustup installs without a default
+  toolchain are repaired instead of failing halfway through the build.
+- `--yes` now authorizes system dependency installation, so a virgin system
+  with only Rust/cargo can be provisioned non-interactively.
+- System dependencies are installed before Rust, and the distro commands now
+  include `pkg-config` and CA certificates.
 
 ### Security
 
