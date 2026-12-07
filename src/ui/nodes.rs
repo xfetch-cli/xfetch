@@ -133,6 +133,8 @@ pub(crate) fn get_module_value(info: &Info, key: &str) -> Option<String> {
         }
         "shell" => Some(info.shell.clone()),
         "cpu" => Some(info.cpu.clone()),
+        "cpu:temp" => Some(info.cpu_temperature.clone()),
+        "cpu:power" => Some(info.cpu_power.clone()),
         "gpu" => {
             if info.gpu.is_empty() {
                 Some(UNKNOWN_FALLBACK.to_string())
@@ -149,6 +151,9 @@ pub(crate) fn get_module_value(info: &Info, key: &str) -> Option<String> {
                 Some(info.disks[0].clone())
             }
         }
+        "disk:health" => Some(info.disk_health.clone()),
+        "disk:io" => Some(info.disk_io.clone()),
+        "disk:inodes" => Some(info.disk_inodes.clone()),
         "battery" => Some(info.battery.clone()),
         "uptime" => Some(info.uptime.clone()),
         "terminal" => Some(info.terminal.clone()),
@@ -158,6 +163,8 @@ pub(crate) fn get_module_value(info: &Info, key: &str) -> Option<String> {
         "local_ip:v6" => Some(info.local_ip_v6.clone()),
         "public_ip" => Some(info.public_ip.clone()),
         "interfaces" => Some(info.network_interfaces.clone()),
+        "dns" => Some(info.dns_servers.clone()),
+        "wifi" => Some(info.wifi.clone()),
         PALETTE_KEY => None,
         HEADER_KEY => Some(format!("{}@{}", info.user, info.host_name)),
         SEP_KEY => Some(SEPARATOR.to_string()),

@@ -105,6 +105,7 @@ xfetch --json --modules os,kernel,cpu</code></pre>
     <tr><td><code>packages_breakdown</code></td><td>array of objects</td><td><code>{"manager": "...", "count": "..."}</code>.</td></tr>
     <tr><td><code>datetime</code>, <code>local_ip</code>, <code>local_ip_v6</code>, <code>public_ip</code></td><td>string</td><td>Session/network values.</td></tr>
     <tr><td><code>network_interfaces</code></td><td>string</td><td>Interface summary.</td></tr>
+    <tr><td><code>cpu_temperature</code>, <code>cpu_power</code>, <code>disk_health</code>, <code>disk_io</code>, <code>disk_inodes</code>, <code>dns_servers</code>, <code>wifi</code></td><td>string</td><td>Only present when the matching extended module is configured (e.g. <code>cpu:temp</code>, <code>disk:health</code>, <code>dns</code>, <code>wifi</code>).</td></tr>
     <tr><td><code>plugins</code></td><td>object</td><td>Map of <code>plugin:&lt;name&gt;</code> to output lines.</td></tr>
     <tr><td><code>benchmark</code></td><td>array of strings</td><td>Only with <code>--benchmark</code>.</td></tr>
   </tbody>
@@ -327,9 +328,11 @@ plugins: {{#each plugin:banner}}{{this}}{{/each}}
     <tr><td><code>plugin</code> (alias <code>plugins</code>)</td><td>Manage plugins. See <a href="PLUGINS.md">PLUGINS.md</a>.</td></tr>
     <tr><td><code>effects</code> (alias <code>effect</code>)</td><td>Manage intro effects. See <a href="EFFECTS.md">EFFECTS.md</a>.</td></tr>
     <tr><td><code>extension</code> (alias <code>extensions</code>)</td><td>Manage config providers. See <a href="EXTENSIONS.md">EXTENSIONS.md</a>.</td></tr>
-    <tr><td><code>addon &lt;kind&gt; &lt;action&gt;</code></td><td>Unified addon command. <code>kind</code> is <code>plugin</code>, <code>effect</code>, <code>extension</code> or <code>command</code>.</td></tr>
+    <tr><td><code>addon &lt;kind&gt; &lt;action&gt;</code></td><td>Unified addon command. <code>kind</code> is <code>plugin</code>, <code>effect</code>, <code>extension</code>, <code>command</code> or <code>layer</code>.</td></tr>
     <tr><td><code>command</code> (alias <code>commands</code>)</td><td>Manage CLI command addons: install, update, rollback, list, info, search and remove.</td></tr>
+    <tr><td><code>layer</code> (aliases <code>layers</code>, <code>capas</code>)</td><td>Manage layers: complete features that add top-level commands and fetch hooks. See <a href="LAYERS.md">LAYERS.md</a>.</td></tr>
     <tr><td><code>run &lt;name&gt; [--] &lt;args&gt;</code></td><td>Run an installed command addon. <code>--render</code> uses the core layout and logo.</td></tr>
+    <tr><td><code>&lt;layer&gt; [args...]</code></td><td>Run an installed layer directly. Unknown top-level commands are resolved as layers.</td></tr>
     <tr><td><code>theme</code></td><td>Search, install, update, list, set, remove or export themes. See <a href="THEMES.md">THEMES.md</a>.</td></tr>
     <tr><td><code>logo</code></td><td>List and preview logos from the ASCII logo catalog.</td></tr>
     <tr><td><code>wasm</code></td><td>Inspect and run WebAssembly guests. See <a href="WASM.md">WASM.md</a>.</td></tr>
@@ -350,16 +353,18 @@ plugins: {{#each plugin:banner}}{{this}}{{/each}}
 <h2>Addon Commands</h2>
 
 <p>
-  The <code>plugin</code>, <code>effects</code>, <code>extension</code> and
-  <code>command</code> families accept the same management actions. The unified
-  form is equivalent:
+  The <code>plugin</code>, <code>effects</code>, <code>extension</code>,
+  <code>command</code> and <code>layer</code> families accept the same
+  management actions. The unified form is equivalent:
 </p>
 
 <pre><code class="language-bash">xfetch addon plugin install banner
 xfetch addon effect install decrypt
 xfetch addon extension install config-roulette
 xfetch addon command install github
+xfetch addon layer install demo
 xfetch command install github
+xfetch layer install demo
 xfetch plugin install banner
 xfetch effects install decrypt
 xfetch extension install config-roulette</code></pre>
@@ -478,6 +483,59 @@ xfetch --layout right run github --render -- rust-lang/rust</code></pre>
   plain text. Native commands may read argv and/or the JSON request on stdin.
   See the <a href="WASM.md">WASM</a> guide and the API
   <code>command-sdk.md</code>.
+</p>
+
+<h2>Layers</h2>
+
+<p>
+  Layers are complete features installed as
+  <code>xfetch-layer-&lt;name&gt;</code> and invoked directly as
+  <code>xfetch &lt;name&gt; [args...]</code>. A bare name is resolved through
+  the ordered <a href="https://github.com/xfetch-layers/catalog">xfetch-layers
+  routing catalog</a>, with <code>dev</code> first; <code>--repo</code>
+  bypasses routing. Each layer owns its own help: <code>xfetch &lt;layer&gt;
+  --help</code> is passed to the layer. A layer returns a JSON response
+  with <code>exit_code</code>, <code>stdout</code>, <code>stderr</code> and an
+  optional <code>render</code> flag. With <code>--json</code>, the core wraps
+  the result as
+  <code>{schema_version, layer, args, exit_code, stdout, stderr, render}</code>,
+  and propagates a non-zero layer exit code. <code>layer info --json</code>
+  adds a <code>describe</code> object with the layer's advertised commands and
+  hooks. Global flags must come before the layer name; flags after it belong
+  to the layer.
+</p>
+
+<pre><code class="language-bash">xfetch layer install git-context
+xfetch layer install git-context --repo https://github.com/xfetch-layers/dev.git
+xfetch layer list
+xfetch layer info git-context
+xfetch layer search git
+xfetch layer remove git-context
+
+xfetch demo -- hello
+xfetch --json demo hello
+xfetch --layout right demo -- hello</code></pre>
+
+<p>
+  Layers can also hook the fetch pipeline. The <code>layers</code> config list
+  selects the layer and the hooks it may run:
+</p>
+
+<pre><code class="language-jsonc">"layers": [
+  {
+    "layer": "demo",
+    "hooks": ["pre_fetch", "post_render"],
+    "args": { "mode": "compact" },
+    "timeout_secs": 10
+  }
+]</code></pre>
+
+<p>
+  <code>pre_fetch</code> replaces the resolved config before probes and
+  rendering; <code>post_render</code> replaces the rendered content lines
+  before effects and printing. Hook failures are reported and skipped. See
+  <a href="LAYERS.md">LAYERS.md</a> for the protocol and the wasm
+  <code>layer</code> world.
 </p>
 
 <h2>Theme and Logo Commands</h2>
@@ -919,6 +977,9 @@ xfetch man --output ~/.local/share/man/man1/xfetch.1</code></pre>
     <tr><td><code>XFETCH_COMMAND_INDEX</code></td><td>Command addon catalog URL or local path.</td></tr>
     <tr><td><code>XFETCH_COMMAND_REPO</code></td><td>Default command addon install repository.</td></tr>
     <tr><td><code>XFETCH_COMMAND_DEV_DIR</code></td><td>Extra development directory for command lookup.</td></tr>
+    <tr><td><code>XFETCH_LAYER_INDEX</code></td><td>Central layer routing catalog URL or local path (defaults to <code>xfetch-layers/catalog</code>).</td></tr>
+    <tr><td><code>XFETCH_LAYER_REPO</code></td><td>Fallback layer repository when routing finds no match (defaults to <code>xfetch-layers/dev</code>).</td></tr>
+    <tr><td><code>XFETCH_LAYER_DEV_DIR</code></td><td>Extra development directory for layer lookup.</td></tr>
     <tr><td><code>XFETCH_ALLOW_BUILD</code></td><td>Allow manifest build commands non-interactively (<code>1</code>, <code>true</code> or <code>yes</code>).</td></tr>
     <tr><td><code>XFETCH_REQUIRE_SIGNATURE</code></td><td>Fail <code>xfetch update</code> when cosign or the signature bundle is missing.</td></tr>
     <tr><td><code>XFETCH_BACKUP_PASSPHRASE</code></td><td>Passphrase for encrypted config backups.</td></tr>
@@ -1100,7 +1161,8 @@ xfetch --share --config ~/.config/xfetch/config.jsonc</code></pre>
   Share mode always hides the identifying core modules: <code>user</code>,
   <code>hostname</code>/<code>host</code>, <code>header</code>,
   <code>local_ip</code>, <code>local_ip:v6</code>, <code>public_ip</code>,
-  <code>interfaces</code> and plugin output. It also drops the
+  <code>interfaces</code>, <code>dns</code>, <code>wifi</code> and plugin
+  output. It also drops the
   <code>palette</code> row because it is made of color glyphs. It does not run
   info plugins, config providers, effects or logo animations, and it disables
   public-IP fetching. Add module keys to <code>share_hide</code> in the config

@@ -16,6 +16,7 @@ pub enum AddonKind {
     Effect,
     Extension,
     Command,
+    Layer,
 }
 
 impl AddonKind {
@@ -26,6 +27,7 @@ impl AddonKind {
             Self::Effect => "effect",
             Self::Extension => "extension",
             Self::Command => "command",
+            Self::Layer => "layer",
         }
     }
 
@@ -36,6 +38,7 @@ impl AddonKind {
             Self::Effect => "effects",
             Self::Extension => "extensions",
             Self::Command => "commands",
+            Self::Layer => "layers",
         }
     }
 
@@ -46,6 +49,7 @@ impl AddonKind {
             Self::Effect => "xfetch-effect-",
             Self::Extension => "xfetch-extension-",
             Self::Command => "xfetch-command-",
+            Self::Layer => "xfetch-layer-",
         }
     }
 
@@ -56,6 +60,7 @@ impl AddonKind {
             Self::Effect => default_effect_dir(),
             Self::Extension => default_extension_dir(),
             Self::Command => crate::commands::default_command_dir(),
+            Self::Layer => crate::layers::default_layer_dir(),
         }
     }
 
@@ -66,6 +71,7 @@ impl AddonKind {
             Self::Effect => effect_binary_name(name),
             Self::Extension => extension_binary_name(name),
             Self::Command => crate::commands::command_binary_name(name),
+            Self::Layer => crate::layers::layer_binary_name(name),
         }
     }
 
@@ -76,6 +82,7 @@ impl AddonKind {
             Self::Effect => effect_wasm_name(name),
             Self::Extension => extension_wasm_name(name),
             Self::Command => crate::commands::command_wasm_name(name),
+            Self::Layer => crate::layers::layer_wasm_name(name),
         }
     }
 
@@ -86,6 +93,7 @@ impl AddonKind {
             Self::Effect => effect_manifest_name(name),
             Self::Extension => extension_manifest_name(name),
             Self::Command => crate::commands::command_manifest_name(name),
+            Self::Layer => crate::layers::layer_manifest_name(name),
         }
     }
 
@@ -142,5 +150,6 @@ pub(super) fn fallback_kind(kind: AddonKind) -> &'static str {
         AddonKind::Effect => "effect",
         AddonKind::Extension => "config_provider",
         AddonKind::Command => "command",
+        AddonKind::Layer => "layer",
     }
 }

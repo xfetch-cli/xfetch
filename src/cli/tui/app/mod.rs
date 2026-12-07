@@ -72,6 +72,7 @@ pub(crate) struct App {
     effect_cursor: Cursor,
     extension_cursor: Cursor,
     command_cursor: Cursor,
+    layer_cursor: Cursor,
     resource_cursor: Cursor,
     detail_cursor: Cursor,
     logo_cursor: Cursor,

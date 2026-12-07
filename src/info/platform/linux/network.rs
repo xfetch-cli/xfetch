@@ -6,7 +6,7 @@
 //! NIC. This module prefers a physical interface and only falls back to the
 //! generic behavior when every address is virtual.
 
-use sysinfo::Networks;
+use sinf::network::Networks;
 
 /// Virtual-interface name markers; such interfaces are skipped when a physical
 /// one is available.

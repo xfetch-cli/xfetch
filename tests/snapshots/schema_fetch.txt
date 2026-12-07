@@ -14,10 +14,25 @@
     "cpu": {
       "type": "string"
     },
+    "cpu_power": {
+      "type": "string"
+    },
+    "cpu_temperature": {
+      "type": "string"
+    },
     "datetime": {
       "type": "string"
     },
     "desktop": {
+      "type": "string"
+    },
+    "disk_health": {
+      "type": "string"
+    },
+    "disk_inodes": {
+      "type": "string"
+    },
+    "disk_io": {
       "type": "string"
     },
     "disks": {
@@ -25,6 +40,9 @@
         "type": "string"
       },
       "type": "array"
+    },
+    "dns_servers": {
+      "type": "string"
     },
     "gpu": {
       "items": {
@@ -110,6 +128,9 @@
       "type": "string"
     },
     "version": {
+      "type": "string"
+    },
+    "wifi": {
       "type": "string"
     }
   },

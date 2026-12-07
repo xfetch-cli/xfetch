@@ -59,10 +59,15 @@ fn fetch_schema() -> Value {
             "terminal": { "type": "string" },
             "desktop": { "type": "string" },
             "cpu": { "type": "string" },
+            "cpu_temperature": { "type": "string" },
+            "cpu_power": { "type": "string" },
             "gpu": { "type": "array", "items": { "type": "string" } },
             "memory": { "type": "string" },
             "swap": { "type": "string" },
             "disks": { "type": "array", "items": { "type": "string" } },
+            "disk_health": { "type": "string" },
+            "disk_io": { "type": "string" },
+            "disk_inodes": { "type": "string" },
             "battery": { "type": "string" },
             "uptime": { "type": "string" },
             "packages": { "type": "string" },
@@ -82,6 +87,8 @@ fn fetch_schema() -> Value {
             "local_ip_v6": { "type": "string" },
             "public_ip": { "type": "string" },
             "network_interfaces": { "type": "string" },
+            "dns_servers": { "type": "string" },
+            "wifi": { "type": "string" },
             "plugins": {
                 "type": "object",
                 "additionalProperties": {
@@ -165,7 +172,7 @@ fn addon_schema() -> Value {
         "type": "object",
         "properties": {
             "schema_version": { "type": "integer", "const": 1 },
-            "kind": { "type": "string", "enum": ["plugin", "effect", "extension"] },
+            "kind": { "type": "string", "enum": ["plugin", "effect", "extension", "command", "layer"] },
             "name": { "type": "string" },
             "path": { "type": "string" },
             "runtime": { "type": "string", "enum": ["native", "wasm"] },

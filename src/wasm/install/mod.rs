@@ -1,6 +1,6 @@
 //! Installation helpers for wasm artifacts.
 //!
-//! Shared by the plugin, effect and extension installers. A wasm source
+//! Shared by the addon installers. A wasm source
 //! directory is recognized by any of:
 //!
 //! - a source manifest (`xfetch-<label>.json`, `<label>.json` or

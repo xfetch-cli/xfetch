@@ -43,7 +43,7 @@ pub struct Manifest {
     pub version: Option<String>,
     pub description: Option<String>,
     /// Informational contract: `info_provider`, `logo_animation`, `effect`,
-    /// `config_provider` or `command`.
+    /// `config_provider`, `command` or `layer`.
     pub kind: Option<String>,
     /// Optional runtime hint (`core` or `component`); detection always reads
     /// the binary header, this only documents intent.

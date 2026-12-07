@@ -6,7 +6,8 @@ use crate::info::Info;
 use crate::runtime;
 
 pub fn run(cli: &Cli, ctx: &Context) -> Result<(), XFetchError> {
-    let config = ctx.load_config();
+    let mut config = ctx.load_config();
+    crate::layers::run_pre_fetch_hooks(&mut config);
 
     let output_mode = !cli.get.is_empty() || cli.template.is_some() || cli.format.is_some();
     let daemon = cli.daemon || config.daemon || (config.daemon_live && !cli.no_daemon_live);

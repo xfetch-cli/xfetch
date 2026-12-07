@@ -1,6 +1,6 @@
 [package]
 name = "xfetch-cli"
-version = "1.0.5"
+version = "1.0.6"
 edition = "2024"
 rust-version = "1.97.0"
 authors = ["xscriptor <x@xscriptor.com>"]
@@ -38,12 +38,12 @@ image = { version = "0.25.10", default-features = false, features = ["png", "jpe
 json_comments = "0.2.2"
 libc = "0.2"
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
-sysinfo = "0.40.1"
+serde_json = "1.0.157"
+sinf = { version = "0.1.1", default-features = false, features = ["disk", "network", "system"] }
 ureq = "3.5.1"
 url = { version = "2.5.9", optional = true }
 viuer = { version = "0.11.0", default-features = false }
-wasmtime = { version = "51.0.0", optional = true, default-features = false, features = [
+wasmtime = { version = "51.0.1", optional = true, default-features = false, features = [
     "std",
     "runtime",
     "cranelift",
@@ -52,13 +52,14 @@ wasmtime = { version = "51.0.0", optional = true, default-features = false, feat
     "cache",
     "parallel-compilation",
 ] }
-wasmtime-wasi = { version = "51.0.0", optional = true, default-features = false, features = [
+wasmtime-wasi = { version = "51.0.1", optional = true, default-features = false, features = [
     "p1",
     "p2",
 ] }
-xfetch-plugin-api = { version = "0.3.2", package = "xfetch-plugin-api", path = "../api/crates/plugin-api" }
-xfetch-extension-api = { version = "0.3.2", package = "xfetch-extension-api", path = "../api/crates/extension-api" }
-xfetch-effect-api = { version = "0.3.2", package = "xfetch-effect-api", path = "../api/crates/effect-api" }
+xfetch-plugin-api = { version = "0.3.3", package = "xfetch-plugin-api", path = "../api/crates/plugin-api" }
+xfetch-extension-api = { version = "0.3.3", package = "xfetch-extension-api", path = "../api/crates/extension-api" }
+xfetch-effect-api = { version = "0.3.3", package = "xfetch-effect-api", path = "../api/crates/effect-api" }
+xfetch-layer-api = { version = "0.3.3", package = "xfetch-layer-api", path = "../api/crates/layer-api" }
 clap_complete = "4"
 clap_mangen = "0.3"
 chacha20poly1305 = "0.11.0"

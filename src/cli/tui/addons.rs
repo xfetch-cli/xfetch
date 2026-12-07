@@ -26,6 +26,7 @@ pub(crate) struct AddonState {
     pub effects: Vec<AddonItem>,
     pub extensions: Vec<AddonItem>,
     pub commands: Vec<AddonItem>,
+    pub layers: Vec<AddonItem>,
     pub info_plugins: Vec<InfoPluginConfig>,
     pub logo_animation: Option<LogoAnimationConfig>,
     pub effect_configs: Vec<EffectConfig>,
@@ -63,11 +64,19 @@ impl AddonState {
             .collect();
         commands.sort_by(|a, b| a.name.cmp(&b.name));
 
+        let mut layers: Vec<AddonItem> = crate::layers::list_layers()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(name, path)| addon_item(AddonKind::Layer, name, &path, config))
+            .collect();
+        layers.sort_by(|a, b| a.name.cmp(&b.name));
+
         Self {
             plugins,
             effects,
             extensions,
             commands,
+            layers,
             info_plugins: config.info_plugins.clone(),
             logo_animation: config.logo_animation.clone(),
             effect_configs: config.effects_list().into_iter().cloned().collect(),

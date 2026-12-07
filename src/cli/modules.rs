@@ -56,6 +56,16 @@ pub const MODULES: &[ModuleInfo] = &[
         platforms: "all",
     },
     ModuleInfo {
+        key: "cpu:temp",
+        description: "CPU temperature (hwmon/thermal)",
+        platforms: "linux",
+    },
+    ModuleInfo {
+        key: "cpu:power",
+        description: "CPU package power (RAPL/hwmon)",
+        platforms: "linux",
+    },
+    ModuleInfo {
         key: "gpu",
         description: "GPU model and vendor",
         platforms: "all",
@@ -74,6 +84,21 @@ pub const MODULES: &[ModuleInfo] = &[
         key: "disk",
         description: "Disk usage",
         platforms: "all",
+    },
+    ModuleInfo {
+        key: "disk:health",
+        description: "SMART health of the first disk",
+        platforms: "linux,windows",
+    },
+    ModuleInfo {
+        key: "disk:io",
+        description: "I/O counters of the first disk",
+        platforms: "linux,windows",
+    },
+    ModuleInfo {
+        key: "disk:inodes",
+        description: "Inode usage of the first disk",
+        platforms: "linux",
     },
     ModuleInfo {
         key: "battery",
@@ -119,6 +144,16 @@ pub const MODULES: &[ModuleInfo] = &[
         key: "interfaces",
         description: "Network interface summary",
         platforms: "all",
+    },
+    ModuleInfo {
+        key: "dns",
+        description: "Configured DNS servers",
+        platforms: "linux,windows",
+    },
+    ModuleInfo {
+        key: "wifi",
+        description: "Wireless SSID, signal and frequency",
+        platforms: "linux,windows",
     },
     ModuleInfo {
         key: "palette",

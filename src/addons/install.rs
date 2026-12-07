@@ -31,7 +31,8 @@ pub fn infer_name(
 
     let path = Path::new(source);
     if path.is_dir() {
-        let name = path
+        let canonical = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let name = canonical
             .file_name()
             .and_then(|name| name.to_str())
             .ok_or_else(|| format!("Cannot derive a name from '{}'", source))?;

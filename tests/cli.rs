@@ -898,6 +898,7 @@ fn help_is_available_for_command_groups() {
     let dir = temp_dir("help-groups");
     for args in [
         vec!["help", "plugin", "install"],
+        vec!["help", "layer", "install"],
         vec!["help", "theme", "install"],
         vec!["help", "config", "backup"],
         vec!["doctor", "--help"],
@@ -991,4 +992,354 @@ fn run_does_not_touch_or_require_the_loaded_config() {
         sentinel,
         "config must stay untouched"
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn layer_list_run_and_remove() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = temp_dir("layer-addon");
+    let layers = dir.join("config").join("xfetch").join("layers");
+    fs::create_dir_all(&layers).unwrap();
+    let script = layers.join("xfetch-layer-echo");
+    fs::write(
+        &script,
+        "#!/bin/sh\n\
+         if [ \"$XFETCH_LAYER_OPERATION\" = \"describe\" ]; then\n\
+           printf '%s' '{\"name\":\"echo\",\"version\":\"0.1.0\",\"kind\":\"layer\",\"description\":\"Echo\",\"usage\":\"xfetch echo\",\"commands\":[{\"name\":\"echo\"}],\"hooks\":[\"pre_fetch\"],\"options\":[]}'\n\
+         else\n\
+           printf '{\"stdout\":\"repo: %s\",\"exit_code\":0}' \"$1\"\n\
+         fi\n",
+    )
+    .unwrap();
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let list = command(&dir, &["--json", "layer", "list"]);
+    assert!(list.status.success());
+    let value = stdout_json(&list);
+    assert_eq!(value["kind"], "layer");
+    assert!(
+        value["addons"]
+            .as_array()
+            .is_some_and(|entries| entries.iter().any(|entry| entry["name"] == "echo"))
+    );
+
+    let info = command(&dir, &["--json", "layer", "info", "echo"]);
+    assert!(info.status.success());
+    let value = stdout_json(&info);
+    assert_eq!(value["describe"]["hooks"][0], "pre_fetch");
+
+    let run = command(&dir, &["echo", "owner/repo"]);
+    assert!(run.status.success());
+    assert!(String::from_utf8_lossy(&run.stdout).contains("repo: owner/repo"));
+
+    let json = command(&dir, &["--json", "echo", "owner/repo"]);
+    assert!(json.status.success());
+    let value = stdout_json(&json);
+    assert_eq!(value["layer"], "echo");
+    assert_eq!(value["exit_code"], 0);
+    assert_eq!(value["stdout"], "repo: owner/repo");
+
+    let remove = command(&dir, &["layer", "remove", "echo"]);
+    assert!(remove.status.success());
+    assert!(!script.exists());
+}
+
+#[test]
+fn unknown_layer_exits_not_found() {
+    let dir = temp_dir("layer-missing");
+    let output = command(&dir, &["definitely-not-a-layer"]);
+    assert_eq!(output.status.code(), Some(7));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unknown command or layer"));
+}
+
+#[cfg(unix)]
+#[test]
+fn layer_hooks_change_config_and_rendered_lines() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = temp_dir("layer-hooks");
+    let layers = dir.join("config").join("xfetch").join("layers");
+    fs::create_dir_all(&layers).unwrap();
+    let script = layers.join("xfetch-layer-demo");
+    fs::write(
+        &script,
+        "#!/bin/sh\n\
+         case \"$XFETCH_LAYER_OPERATION\" in\n\
+           pre_fetch) printf '%s' '{\"config\":{\"layout\":\"minimal\",\"modules\":[\"os\"],\"formats\":{\"os\":\"layer:{value}\"}}}' ;;\n\
+           post_render) printf '%s' '{\"lines\":[\"LAYER-POST\"]}' ;;\n\
+           *) printf '%s' '{\"stdout\":\"ok\",\"exit_code\":0}' ;;\n\
+         esac\n",
+    )
+    .unwrap();
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let config = dir.join("config.jsonc");
+    fs::write(
+        &config,
+        "{\n  \"layout\": \"section\",\n  \"modules\": [\"os\"],\n  \"layers\": [\n    { \"layer\": \"demo\", \"hooks\": [\"pre_fetch\"] }\n  ]\n}\n",
+    )
+    .unwrap();
+    let config_arg = format!("--config={}", config.display());
+    let pre = command(&dir, &[&config_arg, "--color", "never"]);
+    assert!(pre.status.success());
+    let text = String::from_utf8_lossy(&pre.stdout);
+    assert!(text.contains("layer:"), "pre_fetch output: {text}");
+    assert!(!text.contains("LAYER-POST"));
+
+    fs::write(
+        &config,
+        "{\n  \"layout\": \"section\",\n  \"modules\": [\"os\"],\n  \"layers\": [\n    { \"layer\": \"demo\", \"hooks\": [\"pre_fetch\", \"post_render\"] }\n  ]\n}\n",
+    )
+    .unwrap();
+    let post = command(&dir, &[&config_arg, "--color", "never"]);
+    assert!(post.status.success());
+    let text = String::from_utf8_lossy(&post.stdout);
+    assert!(text.contains("LAYER-POST"), "post_render output: {text}");
+}
+
+#[cfg(unix)]
+#[test]
+fn layer_install_from_a_native_file() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = temp_dir("layer-install-native");
+    let source = dir.join("xfetch-layer-local");
+    fs::write(
+        &source,
+        "#!/bin/sh\nprintf '{\"stdout\":\"installed\",\"exit_code\":0}'\n",
+    )
+    .unwrap();
+    fs::set_permissions(&source, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let install = command(&dir, &["layer", "install", source.to_str().unwrap()]);
+    assert!(
+        install.status.success(),
+        "install failed: {}",
+        String::from_utf8_lossy(&install.stderr)
+    );
+
+    let run = command(&dir, &["local"]);
+    assert!(run.status.success());
+    assert!(String::from_utf8_lossy(&run.stdout).contains("installed"));
+}
+
+#[cfg(unix)]
+#[test]
+fn layer_hook_failures_are_non_fatal() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = temp_dir("layer-hook-failure");
+    let layers = dir.join("config").join("xfetch").join("layers");
+    fs::create_dir_all(&layers).unwrap();
+    let script = layers.join("xfetch-layer-broken");
+    fs::write(&script, "#!/bin/sh\nprintf 'not json'\n").unwrap();
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let config = dir.join("config.jsonc");
+    fs::write(
+        &config,
+        "{\n  \"layout\": \"minimal\",\n  \"modules\": [\"os\"],\n  \"layers\": [\n    { \"layer\": \"broken\", \"hooks\": [\"pre_fetch\"] }\n  ]\n}\n",
+    )
+    .unwrap();
+    let config_arg = format!("--config={}", config.display());
+    let output = command(&dir, &[&config_arg, "--color", "never"]);
+    assert!(output.status.success());
+    assert!(!String::from_utf8_lossy(&output.stdout).trim().is_empty());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("pre_fetch skipped"));
+    assert!(stderr.contains("invalid JSON"));
+}
+
+#[cfg(unix)]
+#[test]
+fn bare_cwd_file_does_not_shadow_an_installed_layer() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = temp_dir("layer-shadow");
+    let layers = dir.join("config").join("xfetch").join("layers");
+    fs::create_dir_all(&layers).unwrap();
+    let installed = layers.join("xfetch-layer-demo");
+    fs::write(
+        &installed,
+        "#!/bin/sh\nprintf '{\"stdout\":\"installed\",\"exit_code\":0}'\n",
+    )
+    .unwrap();
+    fs::set_permissions(&installed, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let cwd_file = dir.join("demo");
+    fs::write(
+        &cwd_file,
+        "#!/bin/sh\nprintf '{\"stdout\":\"cwd\",\"exit_code\":0}'\n",
+    )
+    .unwrap();
+    fs::set_permissions(&cwd_file, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_xfetch"))
+        .args(["demo"])
+        .current_dir(&dir)
+        .env("XDG_CONFIG_HOME", dir.join("config"))
+        .env("XDG_CACHE_HOME", dir.join("cache"))
+        .env("HOME", dir.join("home"))
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stdout).contains("installed"));
+}
+
+#[cfg(unix)]
+#[test]
+fn malformed_layer_command_json_is_an_addon_error() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = temp_dir("layer-bad-json");
+    let layers = dir.join("config").join("xfetch").join("layers");
+    fs::create_dir_all(&layers).unwrap();
+    let script = layers.join("xfetch-layer-bad");
+    fs::write(&script, "#!/bin/sh\nprintf 'not json'\n").unwrap();
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let output = command(&dir, &["bad"]);
+    assert_eq!(output.status.code(), Some(5));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("invalid JSON"));
+}
+
+#[cfg(unix)]
+#[test]
+fn non_utf8_environment_does_not_break_native_layers() {
+    use std::ffi::OsString;
+    use std::os::unix::ffi::OsStringExt;
+    use std::os::unix::fs::PermissionsExt;
+    let dir = temp_dir("layer-non-utf8-env");
+    let layers = dir.join("config").join("xfetch").join("layers");
+    fs::create_dir_all(&layers).unwrap();
+    let script = layers.join("xfetch-layer-demo");
+    fs::write(
+        &script,
+        "#!/bin/sh\nprintf '{\"stdout\":\"ok\",\"exit_code\":0}'\n",
+    )
+    .unwrap();
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_xfetch"))
+        .args(["demo"])
+        .env("XFETCH_TEST_INVALID", OsString::from_vec(vec![0xff]))
+        .env("XDG_CONFIG_HOME", dir.join("config"))
+        .env("XDG_CACHE_HOME", dir.join("cache"))
+        .env("HOME", dir.join("home"))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "layer failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).contains("ok"));
+}
+
+#[cfg(unix)]
+#[test]
+fn layer_exit_code_is_propagated_in_json_mode() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = temp_dir("layer-exit-code");
+    let layers = dir.join("config").join("xfetch").join("layers");
+    fs::create_dir_all(&layers).unwrap();
+    let script = layers.join("xfetch-layer-fail");
+    fs::write(
+        &script,
+        "#!/bin/sh\nprintf '{\"stdout\":\"bad\",\"stderr\":\"oops\",\"exit_code\":3}'\n",
+    )
+    .unwrap();
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let output = command(&dir, &["--json", "fail"]);
+    assert_eq!(output.status.code(), Some(3));
+    let value = stdout_json(&output);
+    assert_eq!(value["exit_code"], 3);
+    assert_eq!(value["stdout"], "bad");
+    assert_eq!(value["stderr"], "oops");
+}
+
+#[test]
+fn routed_layer_catalog_search_reads_category_indexes() {
+    let dir = temp_dir("layer-routed-search");
+    let route_index = dir.join("dev-index.json");
+    fs::write(
+        &route_index,
+        serde_json::to_vec(&serde_json::json!({
+            "schema_version": 1,
+            "catalog_version": "0.1.0",
+            "entries": [
+                {
+                    "name": "git-context",
+                    "description": "Git context",
+                    "version": "0.1.0",
+                    "kind": "layer",
+                    "runtime": "native",
+                    "path": "layers/git-context",
+                    "install": "git-context"
+                }
+            ]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let central = dir.join("index.json");
+    fs::write(
+        &central,
+        serde_json::to_vec(&serde_json::json!({
+            "schema_version": 1,
+            "catalog_version": "0.1.0",
+            "default_category": "dev",
+            "routes": [
+                {
+                    "category": "dev",
+                    "priority": 0,
+                    "repo": "https://github.com/xfetch-layers/dev.git",
+                    "index": route_index.display().to_string()
+                }
+            ],
+            "entries": []
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_xfetch"))
+        .args(["--json", "layer", "search", "git"])
+        .env("XFETCH_LAYER_INDEX", &central)
+        .env("XDG_CONFIG_HOME", dir.join("config"))
+        .env("XDG_CACHE_HOME", dir.join("cache"))
+        .env("HOME", dir.join("home"))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "search failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let entries: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(entries[0]["name"], "git-context");
+    assert_eq!(entries[0]["category"], "dev");
+    assert_eq!(
+        entries[0]["repo"],
+        "https://github.com/xfetch-layers/dev.git"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn layer_owns_its_help_flag() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = temp_dir("layer-help-owned");
+    let layers = dir.join("config").join("xfetch").join("layers");
+    fs::create_dir_all(&layers).unwrap();
+    let script = layers.join("xfetch-layer-demo");
+    fs::write(
+        &script,
+        "#!/bin/sh\nprintf '{\"stdout\":\"layer-help:%s\",\"exit_code\":0}' \"$*\"\n",
+    )
+    .unwrap();
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let output = command(&dir, &["demo", "--help"]);
+    assert!(output.status.success());
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(text.contains("layer-help:--help"), "output: {text}");
+    assert!(!text.contains("Manage layers"));
 }

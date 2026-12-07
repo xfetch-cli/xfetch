@@ -1,0 +1,65 @@
+name: Auto Release
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: auto-release-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  tag-and-dispatch:
+    name: Tag version and dispatch release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read package version
+        id: version
+        run: |
+          set -euo pipefail
+          version="$(awk '
+            /^\[package\]$/ { in_package = 1; next }
+            /^\[/          { in_package = 0 }
+            in_package && /^version[[:space:]]*=/ {
+              gsub(/[",]/, "", $3); print $3; exit
+            }
+          ' Cargo.toml)"
+          if [ -z "${version}" ]; then
+            echo "::error::Could not read version from Cargo.toml."
+            exit 1
+          fi
+          if ! printf '%s\n' "${version}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$'; then
+            echo "::error::Cargo.toml version '${version}' is not a valid release version."
+            exit 1
+          fi
+          echo "tag=v${version}" >> "${GITHUB_OUTPUT}"
+          echo "Package version: ${version}"
+
+      - name: Create tag and dispatch release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" >/dev/null 2>&1; then
+            echo "Tag ${TAG} already exists; nothing to release."
+            exit 0
+          fi
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+            -f ref="refs/tags/${TAG}" \
+            -f sha="${GITHUB_SHA}" >/dev/null
+          echo "Created ${TAG} at ${GITHUB_SHA}."
+          gh workflow run release.yml \
+            --repo "${GITHUB_REPOSITORY}" \
+            --ref main \
+            -f "tag=${TAG}"
+          echo "Dispatched release workflow for ${TAG}."

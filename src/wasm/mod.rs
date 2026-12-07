@@ -1,4 +1,4 @@
-//! WebAssembly support for plugins, effects and extensions.
+//! WebAssembly support for plugins, effects, extensions, commands and layers.
 //!
 //! This module is the single place where xfetch understands WebAssembly. It
 //! is split into three layers:
@@ -41,6 +41,7 @@ pub enum GuestKind {
     Effect,
     Extension,
     Command,
+    Layer,
 }
 
 #[cfg_attr(not(feature = "wasm"), allow(dead_code))]
@@ -51,6 +52,7 @@ impl GuestKind {
             Self::Effect => "effect",
             Self::Extension => "extension",
             Self::Command => "command",
+            Self::Layer => "layer",
         }
     }
 }
@@ -63,8 +65,8 @@ impl GuestKind {
 pub const WIT: &str = include_str!("../../wit/xfetch-runtime.wit");
 
 /// Runs a wasm artifact with the JSON request and returns its raw response.
-/// Plugin, effect and extension responses are JSON; command responses are
-/// plain text lines.
+/// Plugin, effect, extension and layer responses are JSON; command responses
+/// are plain text lines.
 ///
 /// `timeout` is the user-configured safety cap (`timeout_secs`); when absent,
 /// the manifest limit applies, falling back to the runtime default.

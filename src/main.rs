@@ -1,3 +1,5 @@
+#![recursion_limit = "256"]
+
 mod addons;
 mod atomic_fs;
 mod cache;
@@ -10,6 +12,7 @@ mod extensions;
 mod hash;
 mod info;
 mod install_support;
+mod layers;
 mod logos;
 mod net;
 mod plugins;

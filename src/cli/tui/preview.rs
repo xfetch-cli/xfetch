@@ -161,6 +161,7 @@ pub(crate) fn apply_execution_policy(config: &mut Config, run_addons: bool) {
     config.daemon = false;
     config.daemon_live = false;
     config.config_providers.clear();
+    config.layers.clear();
     if !run_addons {
         config.info_plugins.clear();
     }

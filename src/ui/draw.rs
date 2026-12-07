@@ -72,6 +72,14 @@ pub fn draw(info: &Info, config: &Config) {
             .collect();
     }
 
+    content_lines = crate::layers::run_post_render_hooks(config, content_lines);
+    if config.no_color {
+        content_lines = content_lines
+            .iter()
+            .map(|line| strip_ansi_codes(line).to_string())
+            .collect();
+    }
+
     // Intro effects over the content lines (opt-in; skipped when an effect
     // binary is missing or fails, so the plain fetch is unaffected). Multiple
     // effects play in sequence.

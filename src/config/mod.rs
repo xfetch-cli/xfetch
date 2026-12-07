@@ -10,8 +10,11 @@ pub use load::{
 };
 pub use model::{
     Config, ConfigOverrides, ConfigProviderConfig, EffectConfig, EffectConfigList, FramePaths,
-    InfoPluginConfig, LogoAnimationConfig, ModuleConfig,
+    InfoPluginConfig, LayerHook, LogoAnimationConfig, ModuleConfig,
 };
+
+#[allow(unused_imports)]
+pub use model::LayerConfig;
 
 #[cfg(test)]
 pub(crate) use generate::GEN_CONFIG_TEMPLATE;

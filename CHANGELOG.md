@@ -1,5 +1,92 @@
 # Changelog
 
+## v1.0.6
+
+### Added
+
+- Extended core modules backed by sinf 0.1.1: `cpu:temp` and `cpu:power`
+  (CPU details), `disk:health`, `disk:io` and `disk:inodes` (SMART, I/O and
+  inode data for the first disk), plus `dns` and `wifi` (DNS servers and
+  wireless SSID/signal/frequency). The extra probes only run when their module
+  is present in `modules`; values are available to normal rendering, `--get`,
+  templates and as optional `--json` keys.
+- `wifi` strips control and bidirectional-override characters from
+  attacker-controlled SSIDs/interface names before rendering.
+- `--share` hides `dns` and `wifi` by default.
+- New **layers**: complete installable features invoked directly as
+  `xfetch <name> [args...]`. Layers are managed with `xfetch layer ...`
+  (`addon layer ...` works too), install as native or wasm artifacts under
+  `~/.config/xfetch/layers`, and return a JSON response with stdout, stderr,
+  exit code and an optional layout `render` flag. Layer discovery now uses the
+  central `xfetch-layers/catalog` routing catalog: routes are searched in
+  order with `dev` first, and a single `xfetch layer install <name>` uses the
+  matching layer repository. `--repo` bypasses routing; the default fallback
+  repository is `xfetch-layers/dev`. A layer repository can keep its source
+  at the repository root when `xfetch-layer.json` declares the requested
+  name, so one repository can ship one installable bundle with several
+  features.
+- Layer fetch hooks: the `layers` config list enables `pre_fetch` (replace
+  the resolved config before probes/rendering) and `post_render` (replace the
+  rendered content lines before effects/printing). Hook failures are reported
+  and skipped.
+- The TUI lists installed layers and shows their hooks; `layer info` runs the
+  layer `describe` operation.
+- Added the `layer` world to the vendored WIT and wasm tooling
+  (`xfetch wasm run --kind layer`).
+- `xfetch layer install --help` documents the ordered source, repository,
+  SHA-256, name, manifest, all and force options, plus that each installed
+  layer owns its own `--help`.
+- Android support integrated into `install.sh`: detects Termux and
+  proot-distro, installs the matching packages (including cargo/rustc), and
+  builds with `--no-default-features --features update` by default because
+  wasmtime can be unstable on some arm64 devices. Set
+  `XFETCH_ANDROID_WASM=1` to opt into wasm.
+- Installer: X Linux (`ID=x`, `ID_LIKE=arch`) is detected as a separate
+  `xlinux` distribution and uses `xpm` (`sync`, `install --needed`) for build
+  dependencies and the Rust package. It is not merged into the `arch`/pacman
+  path; package names remain the Arch names.
+
+### Fixed
+
+- The installer now detects proot-distro before native Termux. proot-distro
+  binds Termux's `$PREFIX` (including `pkg`) into the guest, so the old check
+  could mistake a Debian/Ubuntu proot guest for Termux and install packages
+  with the wrong manager. proot guests now use their guest package manager and
+  keep the Android build flags.
+- `xfetch layer install .` derives the installed name from the canonical
+  repository directory instead of failing on `"."`.
+- Remote layer installs accept a repository root as the layer source when
+  `xfetch-layer.json` declares the requested layer name.
+- The installer now picks up an existing rustup cargo/rustc in
+  `~/.cargo/bin` before deciding that Rust is missing.
+- The installer verifies that `cargo --version` and `rustc --version` succeed
+  and that both are at least 1.97. Incomplete rustup installs without a default
+  toolchain are repaired instead of failing halfway through the build.
+- `--yes` now authorizes system dependency installation, so a virgin system
+  with only Rust/cargo can be provisioned non-interactively.
+- System dependencies are installed before Rust, and the distro commands now
+  include `pkg-config` and CA certificates.
+
+### Security
+
+- Updated `wasmtime` and `wasmtime-wasi` from 51.0.0 to 51.0.1 to address
+  RUSTSEC-2026-0633 through RUSTSEC-2026-0648. `cargo audit` is clean.
+- Updated `serde_json` from 1.0.154 to 1.0.157 to address RUSTSEC-2026-0649
+  (RawValue deserialization skips validation) and RUSTSEC-2026-0650 (stack
+  overflow when parsing untrusted `Value` input).
+
+### Maintenance
+
+- Bumped `sinf` from 0.1.0 to 0.1.1. No source changes were needed for the
+  existing probes; the new release is used for the extended detail APIs above.
+- Added `xfetch-layer-api` 0.3.3 as a path dependency; it carries the shared
+  layer request/response/description types. The plugin, effect and extension
+  API path dependencies are now 0.3.3 as well.
+- Locked the transitive `windows` crate to 0.101.0 for `sinf` 0.1.1. The
+  0.62.x API declares `TCP_ESTATS_DATA_RW_v0::EnableCollection` as `bool`,
+  which breaks `sinf`'s Windows backend; 0.101.0 keeps it as `u8` and
+  compiles on Windows.
+
 ## 2026-12-03 — v1.0.5
 
 ### Security
