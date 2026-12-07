@@ -1,6 +1,6 @@
 [package]
 name = "xfetch-cli"
-version = "1.0.5"
+version = "1.0.6"
 edition = "2024"
 rust-version = "1.97.0"
 authors = ["xscriptor <x@xscriptor.com>"]
