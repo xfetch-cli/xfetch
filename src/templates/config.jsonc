@@ -102,5 +102,10 @@
     // defaults. Keys come from `xfetch --list-modules`; `plugin` hides all
     // plugin output and `packages` hides every `packages:<manager>` key.
     "share_hide": [],
+    // Layers add top-level commands (`xfetch <name>`) and can opt into fetch
+    // hooks. Install one with `xfetch layer install <name>`.
+    // "layers": [
+    //     { "layer": "example", "hooks": ["pre_fetch", "post_render"] }
+    // ],
     "palette_style": "circles"
 }

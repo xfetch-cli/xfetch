@@ -73,6 +73,11 @@ fn preview_policy_never_allows_effects_or_animations() {
             extension: "roulette".to_string(),
             ..crate::config::ConfigProviderConfig::default()
         }],
+        layers: vec![crate::config::LayerConfig {
+            layer: "demo".to_string(),
+            hooks: vec![crate::config::LayerHook::PostRender],
+            ..crate::config::LayerConfig::default()
+        }],
         ..Config::default()
     };
     apply_execution_policy(&mut config, true);
@@ -81,6 +86,7 @@ fn preview_policy_never_allows_effects_or_animations() {
     assert!(!config.daemon);
     assert!(!config.daemon_live);
     assert!(config.config_providers.is_empty());
+    assert!(config.layers.is_empty());
     assert_eq!(config.info_plugins.len(), 1);
 }
 

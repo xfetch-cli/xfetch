@@ -172,7 +172,7 @@ fn addon_schema() -> Value {
         "type": "object",
         "properties": {
             "schema_version": { "type": "integer", "const": 1 },
-            "kind": { "type": "string", "enum": ["plugin", "effect", "extension"] },
+            "kind": { "type": "string", "enum": ["plugin", "effect", "extension", "command", "layer"] },
             "name": { "type": "string" },
             "path": { "type": "string" },
             "runtime": { "type": "string", "enum": ["native", "wasm"] },

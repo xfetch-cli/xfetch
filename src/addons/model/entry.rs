@@ -189,6 +189,7 @@ pub(crate) fn is_enabled(kind: AddonKind, name: &str, config: &Config) -> bool {
             .iter()
             .any(|provider| provider.extension == name),
         AddonKind::Command => true,
+        AddonKind::Layer => true,
     }
 }
 

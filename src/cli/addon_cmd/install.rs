@@ -26,7 +26,7 @@ pub(super) fn install_addon(
 ) -> Result<(), XFetchError> {
     let AddonInstallRequest {
         path,
-        repo,
+        mut repo,
         sha256,
         name,
         manifest,
@@ -81,6 +81,32 @@ pub(super) fn install_addon(
         ))
     })?;
     let direct = name.is_some() || manifest.is_some();
+
+    // Layer names are resolved through the ordered xfetch-layers routing
+    // catalog. The matching entry supplies the repository, so a single
+    // install works across category repositories. `--repo`, local paths,
+    // files and URLs bypass routing.
+    let mut resolved_catalog = None;
+    if kind == AddonKind::Layer
+        && repo.is_none()
+        && !direct
+        && !is_url(&path)
+        && !std::path::Path::new(&path).exists()
+    {
+        match addons::catalog::find(AddonKind::Layer, &path) {
+            Ok(Some(entry)) => {
+                if entry.repo.is_some() {
+                    repo = entry.repo.clone();
+                }
+                resolved_catalog = Some(entry);
+            }
+            Ok(None) => {}
+            Err(err) => runtime::warn(format!(
+                "Layer catalog unavailable; using the default layer repository: {err}"
+            )),
+        }
+    }
+
     let installed = if direct {
         if repo.is_some() {
             return Err(XFetchError::Usage(
@@ -103,13 +129,20 @@ pub(super) fn install_addon(
             AddonKind::Command => {
                 crate::commands::install_command(&path, repo.as_deref(), sha256.as_deref())
             }
+            AddonKind::Layer => {
+                crate::layers::install_layer(&path, repo.as_deref(), sha256.as_deref())
+            }
         }
         .map_err(XFetchError::Addon)?;
         infer_name(kind, &path, None).map_err(XFetchError::Addon)?
     };
 
-    let source = detect_source(kind, &path, &installed, direct);
-    let catalog_entry = catalog_entry(kind, source, &installed);
+    let source = if resolved_catalog.is_some() {
+        "catalog"
+    } else {
+        detect_source(kind, &path, &installed, direct)
+    };
+    let catalog_entry = resolved_catalog.or_else(|| catalog_entry(kind, source, &installed));
     addons::receipt::record(
         kind,
         &installed,

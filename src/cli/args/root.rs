@@ -11,7 +11,7 @@ use super::misc::{LogoCommands, SchemaKind, ThemeCommands, WasmCommands};
     version,
     about,
     long_about = None,
-    after_help = "Examples:\n  xfetch\n  xfetch --json\n  xfetch --share\n  xfetch --share --json\n  xfetch --tui\n  xfetch --get os,cpu,memory\n  xfetch --modules os,kernel,cpu --layout compact\n  xfetch --config ~/.config/xfetch/config.jsonc\n  xfetch --gen-config\n  xfetch --gen-config --layout tree\n  xfetch --list-layouts\n  xfetch --list-modules\n  xfetch --clean-cache\n  xfetch --daemon\n  xfetch --daemon-stop\n  xfetch doctor\n  xfetch doctor --json --network\n  xfetch modules --json\n  xfetch config validate\n  xfetch config print\n  xfetch config get layout\n  xfetch config set layout right\n  xfetch completions zsh\n  xfetch man\n  xfetch addon plugin install animate-logo\n  xfetch plugin install animate-logo\n  xfetch plugin install --all\n  xfetch plugin update --all --check\n  xfetch plugin rollback animate-logo\n  xfetch plugin list --verbose\n  xfetch plugin info animate-logo\n  xfetch plugin search logo\n  xfetch plugin remove animate-logo\n  xfetch effects install decrypt\n  xfetch extension install config-roulette\n  xfetch wasm inspect ./plugin.wasm\n  xfetch wasm run ./plugin.wasm --request '{\"version\":1,\"kind\":\"info_provider\"}'\n  xfetch wasm wit\n  xfetch theme list\n  xfetch theme set dracula\n  xfetch theme remove dracula\n  xfetch theme export my-theme\n  xfetch update --check\n  xfetch update"
+    after_help = "Examples:\n  xfetch\n  xfetch --json\n  xfetch --share\n  xfetch --share --json\n  xfetch --tui\n  xfetch --get os,cpu,memory\n  xfetch --modules os,kernel,cpu --layout compact\n  xfetch --config ~/.config/xfetch/config.jsonc\n  xfetch --gen-config\n  xfetch --gen-config --layout tree\n  xfetch --list-layouts\n  xfetch --list-modules\n  xfetch --clean-cache\n  xfetch --daemon\n  xfetch --daemon-stop\n  xfetch doctor\n  xfetch doctor --json --network\n  xfetch modules --json\n  xfetch config validate\n  xfetch config print\n  xfetch config get layout\n  xfetch config set layout right\n  xfetch completions zsh\n  xfetch man\n  xfetch addon plugin install animate-logo\n  xfetch plugin install animate-logo\n  xfetch plugin install --all\n  xfetch plugin update --all --check\n  xfetch plugin rollback animate-logo\n  xfetch plugin list --verbose\n  xfetch plugin info animate-logo\n  xfetch plugin search logo\n  xfetch plugin remove animate-logo\n  xfetch effects install decrypt\n  xfetch extension install config-roulette\n  xfetch layer install demo\n  xfetch demo -- hello\n  xfetch wasm inspect ./plugin.wasm\n  xfetch wasm run ./plugin.wasm --request '{\"version\":1,\"kind\":\"info_provider\"}'\n  xfetch wasm wit\n  xfetch theme list\n  xfetch theme set dracula\n  xfetch theme remove dracula\n  xfetch theme export my-theme\n  xfetch update --check\n  xfetch update"
 )]
 pub struct Cli {
     /// Print a plain report for sharing, hiding sensitive modules.
@@ -183,6 +183,16 @@ pub enum Commands {
         #[command(subcommand)]
         action: AddonCommands,
     },
+    /// Manage layers: top-level commands and fetch hooks.
+    #[command(
+        alias = "layers",
+        alias = "capas",
+        after_help = "Layer install examples:\n  xfetch layer install git-context\n  xfetch layer install ./layers/git-context\n  xfetch layer install https://example.com/xfetch-layer-demo.wasm --sha256 <64-hex-digest>\n\nA bare layer name is resolved through the ordered xfetch-layers routing catalog (dev first). Use --repo to bypass routing.\n\nEach installed layer owns its own --help: xfetch <layer> --help."
+    )]
+    Layer {
+        #[command(subcommand)]
+        action: AddonCommands,
+    },
     /// Run an installed command addon.
     Run {
         /// Installed command name.
@@ -297,4 +307,8 @@ pub enum Commands {
         #[arg(long, short)]
         yes: bool,
     },
+    /// Invoke an installed layer. Unknown top-level commands are resolved as
+    /// layers, so this variant is normally filled automatically.
+    #[command(external_subcommand)]
+    External(Vec<String>),
 }

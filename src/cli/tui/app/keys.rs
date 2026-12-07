@@ -83,6 +83,7 @@ impl App {
                 | Menu::CustomX
                 | Menu::Advanced => self.activate_detail(),
                 Menu::Commands => self.describe_command(),
+                Menu::Layers => self.describe_layer(),
                 _ => self.toggle_active(),
             },
             KeyCode::Enter => match self.menu {
@@ -93,6 +94,7 @@ impl App {
                 Menu::Effects => self.open_addon_detail(AddonTarget::Effect),
                 Menu::Extensions => self.open_resources(),
                 Menu::Commands => self.describe_command(),
+                Menu::Layers => self.describe_layer(),
                 Menu::Resources => self.open_resource(),
                 Menu::PluginDetail
                 | Menu::EffectDetail
@@ -142,6 +144,8 @@ impl App {
             KeyCode::Char('d') => {
                 if self.menu == Menu::Commands {
                     self.describe_command();
+                } else if self.menu == Menu::Layers {
+                    self.describe_layer();
                 }
             }
             KeyCode::Char('s') => self.save(),
@@ -232,6 +236,11 @@ impl App {
                 self.command_cursor.selected = 0;
                 self.status = "commands: listing; enter/d runs the describe operation".to_string();
             }
+            Field::Layers => {
+                self.menu = Menu::Layers;
+                self.layer_cursor.selected = 0;
+                self.status = "layers: listing; enter/d runs the describe operation".to_string();
+            }
             Field::Logo => {
                 self.menu = Menu::Logo;
                 self.logo_cursor.selected = 0;
@@ -288,6 +297,7 @@ impl App {
             | Field::Effects
             | Field::Extensions
             | Field::Commands
+            | Field::Layers
             | Field::Logo
             | Field::CustomX
             | Field::Advanced => self.activate_main(),
@@ -414,6 +424,7 @@ impl App {
             | Menu::EffectDetail
             | Menu::ExtensionDetail
             | Menu::Commands
+            | Menu::Layers
             | Menu::Resources
             | Menu::Logo
             | Menu::CustomX
@@ -901,6 +912,36 @@ impl App {
         {
             self.module_cursor.selected = index;
         }
+    }
+
+    fn describe_layer(&mut self) {
+        let Some(item) = self.addons.layers.get(self.layer_cursor.selected).cloned() else {
+            return;
+        };
+        self.status = match crate::layers::describe_layer(&item.name) {
+            Ok(description) => {
+                let hooks = if description.hooks.is_empty() {
+                    "none".to_string()
+                } else {
+                    description.hooks.join(", ")
+                };
+                let commands = if description.commands.is_empty() {
+                    item.name.clone()
+                } else {
+                    description
+                        .commands
+                        .iter()
+                        .map(|command| command.name.clone())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                };
+                format!(
+                    "{} {}: {} (commands: {}; hooks: {})",
+                    description.name, description.version, description.description, commands, hooks
+                )
+            }
+            Err(err) => format!("{}: {}", item.name, err),
+        };
     }
 
     fn describe_command(&mut self) {

@@ -67,7 +67,20 @@ pub fn run_cmd_with_stdin_timeout(
     stdin_data: Option<&[u8]>,
     timeout: Option<Duration>,
 ) -> Option<Output> {
-    run_cmd_env_with_stdin_timeout(cmd, args, None, stdin_data, timeout)
+    run_cmd_env_inner(cmd, args, None, &[], stdin_data, timeout)
+}
+
+/// Same as [`run_cmd_with_stdin_timeout`] but inherits the parent environment
+/// and adds `env_extra` on top. Used by layers, which need `XFETCH_*` context
+/// without rebuilding (and possibly corrupting) the inherited environment.
+pub fn run_cmd_with_stdin_and_env(
+    cmd: &Path,
+    args: &[&str],
+    env_extra: &[(String, String)],
+    stdin_data: Option<&[u8]>,
+    timeout: Option<Duration>,
+) -> Option<Output> {
+    run_cmd_env_inner(cmd, args, None, env_extra, stdin_data, timeout)
 }
 
 /// Same as [`run_cmd_with_stdin_timeout`] with explicit environment control.
@@ -75,6 +88,7 @@ pub fn run_cmd_with_stdin_timeout(
 /// `env: None` inherits the parent environment (native plugin behavior).
 /// `env: Some(pairs)` clears the environment and sets exactly `pairs`, which
 /// is what the wasm `exec` host operation uses to enforce `exec.env`.
+#[cfg_attr(not(feature = "wasm"), allow(dead_code))]
 pub fn run_cmd_env_with_stdin_timeout(
     cmd: &Path,
     args: &[&str],
@@ -82,8 +96,20 @@ pub fn run_cmd_env_with_stdin_timeout(
     stdin_data: Option<&[u8]>,
     timeout: Option<Duration>,
 ) -> Option<Output> {
+    run_cmd_env_inner(cmd, args, env, &[], stdin_data, timeout)
+}
+
+fn run_cmd_env_inner(
+    cmd: &Path,
+    args: &[&str],
+    env: Option<&[(String, String)]>,
+    env_extra: &[(String, String)],
+    stdin_data: Option<&[u8]>,
+    timeout: Option<Duration>,
+) -> Option<Output> {
     #[cfg(unix)]
     if let Some(s) = cmd.to_str()
+        && !s.contains('/')
         && !binary_reachable(s)
     {
         return None;
@@ -101,6 +127,9 @@ pub fn run_cmd_env_with_stdin_timeout(
     if let Some(env) = env {
         command.env_clear();
         command.envs(env.iter().map(|(name, value)| (name, value)));
+    }
+    if !env_extra.is_empty() {
+        command.envs(env_extra.iter().map(|(name, value)| (name, value)));
     }
     let mut child = command.spawn().ok()?;
 

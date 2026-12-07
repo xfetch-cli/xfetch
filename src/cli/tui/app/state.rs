@@ -62,6 +62,7 @@ impl App {
             effect_cursor: Cursor::default(),
             extension_cursor: Cursor::default(),
             command_cursor: Cursor::default(),
+            layer_cursor: Cursor::default(),
             resource_cursor: Cursor::default(),
             detail_cursor: Cursor::default(),
             logo_cursor: Cursor::default(),
@@ -209,6 +210,7 @@ impl App {
         self.effect_cursor = Cursor::default();
         self.extension_cursor = Cursor::default();
         self.command_cursor = Cursor::default();
+        self.layer_cursor = Cursor::default();
         self.resource_cursor = Cursor::default();
         self.detail_cursor = Cursor::default();
         self.logo_cursor = Cursor::default();

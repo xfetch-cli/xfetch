@@ -67,7 +67,7 @@
     <tr><td><code>xfetch config validate|print|get|set|unset|reset|edit|backups|prune|backup|restore</code></td><td>Validate, print, read, edit, back up or restore the configuration. See <a href="CLI.md">CLI.md</a>.</td></tr>
     <tr><td><code>xfetch completions &lt;shell&gt;</code></td><td>Generate shell completions (bash, zsh, fish, elvish, powershell).</td></tr>
     <tr><td><code>xfetch man [--output &lt;path&gt;]</code></td><td>Render the man page.</td></tr>
-    <tr><td><code>xfetch addon &lt;kind&gt; &lt;action&gt;</code></td><td>Unified addon command for plugins, effects, extensions and commands.</td></tr>
+    <tr><td><code>xfetch addon &lt;kind&gt; &lt;action&gt;</code></td><td>Unified addon command for plugins, effects, extensions, commands and layers.</td></tr>
     <tr><td><code>xfetch command install|list|info|search|update|rollback|remove</code></td><td>Manage CLI command addons. See <a href="CLI.md">CLI.md</a>.</td></tr>
     <tr><td><code>xfetch run &lt;name&gt; [--] &lt;args&gt;</code></td><td>Run an installed command addon; <code>--render</code> uses the core layout.</td></tr>
     <tr><td><code>xfetch theme search|info|install|update|list|set|remove|export</code></td><td>Manage local and remote themes. See <a href="THEMES.md">THEMES.md</a> and <a href="CLI.md">CLI.md</a>.</td></tr>
@@ -583,6 +583,54 @@
         }
     ]
 }</code></pre>
+
+<h2>Layers</h2>
+
+<p>
+  <strong>Layers</strong> are complete features installed as
+  <code>xfetch-layer-&lt;name&gt;</code> and invoked directly as
+  <code>xfetch &lt;name&gt; [args...]</code>. The <code>layers</code> list
+  enables their fetch hooks; installing a layer is enough to use its commands.
+</p>
+
+<pre><code class="language-jsonc">{
+    "layers": [
+        {
+            "layer": "demo",
+            "hooks": ["pre_fetch", "post_render"],
+            "args": { "mode": "compact" },
+            "timeout_secs": 10
+        }
+    ]
+}</code></pre>
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>layer</code></td><td>string</td><td>—</td>
+      <td>Installed layer name (binary <code>xfetch-layer-&lt;name&gt;</code>).</td>
+    </tr>
+    <tr>
+      <td><code>hooks</code></td><td>array</td><td><code>[]</code></td>
+      <td>Enabled hooks: <code>pre_fetch</code> (replace the resolved config) and <code>post_render</code> (replace the content lines).</td>
+    </tr>
+    <tr>
+      <td><code>args</code></td><td>object</td><td>none</td>
+      <td>Free-form arguments passed to each hook.</td>
+    </tr>
+    <tr>
+      <td><code>timeout_secs</code></td><td>number</td><td>30</td>
+      <td>Native layer safety cap; <code>0</code> disables it. Wasm layers use the manifest limit.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>
+  Full reference: see <a href="LAYERS.md">LAYERS.md</a>.
+</p>
 
 <h2>Effects (Intro Animations)</h2>
 

@@ -122,7 +122,8 @@ impl LiveBlock {
             return false;
         }
 
-        let fresh = load_config(Some(cp.to_string()));
+        let mut fresh = load_config(Some(cp.to_string()));
+        crate::layers::run_pre_fetch_hooks(&mut fresh);
         self.watch.snapshot(&fresh, Some(cp));
         let policy = live_policy();
         let modules = live_modules(&fresh, &policy);

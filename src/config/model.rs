@@ -49,6 +49,9 @@ pub struct Config {
     pub effects: Option<EffectConfigList>,
     pub info_plugins: Vec<InfoPluginConfig>,
     pub config_providers: Vec<ConfigProviderConfig>,
+    /// Enabled layers and the fetch hooks they run. Installing a layer makes
+    /// its top-level commands available; hooks are opt-in here.
+    pub layers: Vec<LayerConfig>,
     pub disable_ip_fetching: Option<bool>,
     pub disable_cache: Option<bool>,
     /// Extra module keys hidden by `xfetch --share`. The default hidden
@@ -210,6 +213,34 @@ impl Config {
     }
 }
 
+/// One enabled layer and the fetch hooks it may run.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(default)]
+pub struct LayerConfig {
+    pub layer: String,
+    pub hooks: Vec<LayerHook>,
+    pub args: Option<Value>,
+    /// Safety net in seconds for native layers. Unset uses the core default;
+    /// `0` disables the cap. Wasm layers keep their manifest limit.
+    pub timeout_secs: Option<u64>,
+}
+
+/// Fetch-pipeline hook stages a layer can opt into.
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum LayerHook {
+    /// Transform the resolved config before probes and rendering.
+    PreFetch,
+    /// Transform the rendered content lines before effects and printing.
+    PostRender,
+}
+
+impl LayerConfig {
+    pub fn has_hook(&self, hook: LayerHook) -> bool {
+        self.hooks.contains(&hook)
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(default)]
 pub struct ConfigProviderConfig {
@@ -276,6 +307,7 @@ impl Default for Config {
             effects: None,
             info_plugins: Vec::new(),
             config_providers: Vec::new(),
+            layers: Vec::new(),
             disable_ip_fetching: None,
             disable_cache: None,
             share_hide: Vec::new(),

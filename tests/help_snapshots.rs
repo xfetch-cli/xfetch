@@ -42,8 +42,10 @@ fn snapshot(name: &str, actual: &str) {
         "help_plugin_install" => include_str!("snapshots/help_plugin_install.txt"),
         "help_theme_install" => include_str!("snapshots/help_theme_install.txt"),
         "help_command" => include_str!("snapshots/help_command.txt"),
+        "help_layer" => include_str!("snapshots/help_layer.txt"),
         "help_run" => include_str!("snapshots/help_run.txt"),
         "help_command_install" => include_str!("snapshots/help_command_install.txt"),
+        "help_layer_install" => include_str!("snapshots/help_layer_install.txt"),
         "list_layouts" => include_str!("snapshots/list_layouts.txt"),
         "modules_json" => include_str!("snapshots/modules_json.txt"),
         "schema_fetch" => include_str!("snapshots/schema_fetch.txt"),
@@ -82,11 +84,13 @@ fn help_outputs_match_snapshots() {
     );
     snapshot("help_theme_install", &run(&["theme", "install", "--help"]));
     snapshot("help_command", &run(&["command", "--help"]));
+    snapshot("help_layer", &run(&["layer", "--help"]));
     snapshot("help_run", &run(&["run", "--help"]));
     snapshot(
         "help_command_install",
         &run(&["command", "install", "--help"]),
     );
+    snapshot("help_layer_install", &run(&["layer", "install", "--help"]));
 }
 
 #[test]
@@ -121,7 +125,9 @@ fn help_output_is_ascii_and_has_no_emojis() {
         &["build-info", "--help"],
         &["self-uninstall", "--help"],
         &["command", "--help"],
+        &["layer", "--help"],
         &["command", "install", "--help"],
+        &["layer", "install", "--help"],
         &["run", "--help"],
     ];
     for args in commands {

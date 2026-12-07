@@ -28,7 +28,8 @@ pub struct InstallPlan {
 
 /// Inspects a source directory and decides how to install it.
 ///
-/// `label` is `plugin`, `effect` or `extension`; `name` is the guest name.
+/// `label` is `plugin`, `effect`, `extension`, `command` or `layer`; `name`
+/// is the guest name.
 pub fn plan(dir: &Path, label: &str, name: &str) -> Result<SourceAction, String> {
     let manifest_path = find_source_manifest(dir, label);
     let manifest = match &manifest_path {
@@ -126,6 +127,8 @@ fn find_artifact(
         dir.join(format!("xfetch-plugin-{}.wasm", name)),
         dir.join(format!("xfetch-effect-{}.wasm", name)),
         dir.join(format!("xfetch-extension-{}.wasm", name)),
+        dir.join(format!("xfetch-layer-{}.wasm", name)),
+        dir.join(format!("xfetch-command-{}.wasm", name)),
         dir.join(format!("target/wasm32-wasip1/release/{}.wasm", name)),
         dir.join(format!(
             "target/wasm32-wasip1/release/xfetch-{}-{}.wasm",

@@ -35,6 +35,16 @@ fn effect_and_extension_snippets_use_their_keys() {
     assert!(extension.contains("\"config_providers\""));
 }
 
+// Layer snippets show the direct command and hook config.
+#[test]
+fn layer_snippet_shows_command_and_hooks() {
+    let layer = config_snippet(AddonKind::Layer, "demo", None).join("\n");
+    assert!(layer.contains("xfetch demo"));
+    assert!(layer.contains("\"layers\""));
+    assert!(layer.contains("\"pre_fetch\""));
+    assert!(layer.contains("\"post_render\""));
+}
+
 // Info plugin enabled only when module is present.
 #[test]
 fn info_plugin_enabled_only_when_module_is_present() {

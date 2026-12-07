@@ -1,7 +1,8 @@
 <h1>WebAssembly Guests</h1>
 
 <p>
-  Plugins, effects, extensions and command addons can be WebAssembly artifacts
+  Plugins, effects, extensions, command addons and layers can be WebAssembly
+  artifacts
   instead of native executables. The core detects them by their binary header, runs them inside a
   sandboxed wasmtime runtime and keeps the same JSON protocol version 1, so the
   rest of the system (config, timeouts, list/remove commands) is unchanged.
@@ -29,7 +30,7 @@
     <tr>
       <td>Component</td>
       <td>Component model (<code>wasm32</code>)</td>
-      <td>Export <code>run</code> from the plugin/effect/extension/command WIT world, typed host imports</td>
+      <td>Export <code>run</code> from the plugin/effect/extension/command/layer WIT world, typed host imports</td>
       <td>Python (<code>componentize-py</code>), JavaScript (<code>componentize-js</code>), Rust (<code>wit-bindgen</code>), ...</td>
     </tr>
   </tbody>
@@ -72,9 +73,9 @@ xfetch extension install ./extensions/wasm-night-mode</code></pre>
   JSON with <code>--json</code>. <code>wasm run</code> accepts the request
   inline (<code>--request</code>) or from a file
   (<code>--request-file</code>), an optional <code>--kind</code>
-  (<code>plugin</code>, <code>effect</code> or <code>extension</code>; default
-  <code>plugin</code>) and a <code>--timeout</code> in seconds that overrides
-  the manifest limit.
+  (<code>plugin</code>, <code>effect</code>, <code>extension</code>,
+  <code>command</code> or <code>layer</code>; default <code>plugin</code>) and
+  a <code>--timeout</code> in seconds that overrides the manifest limit.
 </p>
 
 <h2>Manifest</h2>
@@ -90,8 +91,9 @@ xfetch extension install ./extensions/wasm-night-mode</code></pre>
 
 <p>
   Source repositories use the same schema in a file named
-  <code>xfetch-plugin.json</code>, <code>xfetch-effect.json</code> or
-  <code>xfetch-extension.json</code>; the installer copies it next to the
+  <code>xfetch-plugin.json</code>, <code>xfetch-effect.json</code>,
+  <code>xfetch-extension.json</code>, <code>xfetch-command.json</code> or
+  <code>xfetch-layer.json</code>; the installer copies it next to the
   artifact.
 </p>
 
@@ -135,7 +137,7 @@ xfetch extension install ./extensions/wasm-night-mode</code></pre>
     <tr><td><code>name</code></td><td>string</td><td>Guest name used in diagnostics and logs.</td></tr>
     <tr><td><code>version</code></td><td>string</td><td>Informational version string.</td></tr>
     <tr><td><code>description</code></td><td>string</td><td>Informational description.</td></tr>
-    <tr><td><code>kind</code></td><td>string</td><td><code>info_provider</code>, <code>logo_animation</code>, <code>effect</code> or <code>config_provider</code>.</td></tr>
+    <tr><td><code>kind</code></td><td>string</td><td><code>info_provider</code>, <code>logo_animation</code>, <code>effect</code>, <code>config_provider</code>, <code>command</code> or <code>layer</code>.</td></tr>
     <tr><td><code>runtime</code></td><td>string</td><td><code>core</code> or <code>component</code>; informational (detection reads the header).</td></tr>
     <tr><td><code>entry</code></td><td>string</td><td>Component export name; defaults to <code>run</code>.</td></tr>
     <tr><td><code>artifact</code></td><td>string</td><td>Relative path to a prebuilt artifact in the source directory.</td></tr>
@@ -306,9 +308,9 @@ xfetch extension install ./extensions/wasm-night-mode</code></pre>
 <p>
   Components use typed imports instead of the JSON bridge. The contract lives
   in <code>wit/xfetch-runtime.wit</code> (also printable with
-  <code>xfetch wasm wit</code>) and defines three worlds &mdash;
-  <code>plugin</code>, <code>effect</code> and <code>extension</code> &mdash;
-  that all export:
+  <code>xfetch wasm wit</code>) and defines the <code>plugin</code>,
+  <code>effect</code>, <code>extension</code>, <code>command</code> and
+  <code>layer</code> worlds, which all export:
 </p>
 
 <pre><code class="language-wit">run: func(request: string) -> result&lt;string, string&gt;</code></pre>

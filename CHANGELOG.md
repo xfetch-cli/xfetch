@@ -13,16 +13,38 @@
 - `wifi` strips control and bidirectional-override characters from
   attacker-controlled SSIDs/interface names before rendering.
 - `--share` hides `dns` and `wifi` by default.
+- New **layers**: complete installable features invoked directly as
+  `xfetch <name> [args...]`. Layers are managed with `xfetch layer ...`
+  (`addon layer ...` works too), install as native or wasm artifacts under
+  `~/.config/xfetch/layers`, and return a JSON response with stdout, stderr,
+  exit code and an optional layout `render` flag. Layer discovery now uses the
+  central `xfetch-layers/catalog` routing catalog: routes are searched in
+  order with `dev` first, and a single `xfetch layer install <name>` uses the
+  matching category repository. `--repo` bypasses routing; the default
+  fallback repository is `xfetch-layers/dev`.
+- Layer fetch hooks: the `layers` config list enables `pre_fetch` (replace
+  the resolved config before probes/rendering) and `post_render` (replace the
+  rendered content lines before effects/printing). Hook failures are reported
+  and skipped.
+- The TUI lists installed layers and shows their hooks; `layer info` runs the
+  layer `describe` operation.
+- Added the `layer` world to the vendored WIT and wasm tooling
+  (`xfetch wasm run --kind layer`).
 
 ### Security
 
 - Updated `wasmtime` and `wasmtime-wasi` from 51.0.0 to 51.0.1 to address
   RUSTSEC-2026-0633 through RUSTSEC-2026-0648. `cargo audit` is clean.
+- Updated `serde_json` from 1.0.154 to 1.0.157 to address RUSTSEC-2026-0649
+  (RawValue deserialization skips validation) and RUSTSEC-2026-0650 (stack
+  overflow when parsing untrusted `Value` input).
 
 ### Maintenance
 
 - Bumped `sinf` from 0.1.0 to 0.1.1. No source changes were needed for the
   existing probes; the new release is used for the extended detail APIs above.
+- Added `xfetch-layer-api` 0.3.3 as a path dependency; it carries the shared
+  layer request/response/description types.
 - Locked the transitive `windows` crate to 0.101.0 for `sinf` 0.1.1. The
   0.62.x API declares `TCP_ESTATS_DATA_RW_v0::EnableCollection` as `bool`,
   which breaks `sinf`'s Windows backend; 0.101.0 keeps it as `u8` and

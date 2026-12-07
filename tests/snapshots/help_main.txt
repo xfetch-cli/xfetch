@@ -6,6 +6,7 @@ Commands:
   plugin          Manage plugins
   extension       Manage config-provider extensions
   command         Manage CLI command addons
+  layer           Manage layers: top-level commands and fetch hooks
   run             Run an installed command addon
   theme           Manage local and remote themes
   logo            Browse and preview the ASCII logo catalog
@@ -96,6 +97,8 @@ Examples:
   xfetch plugin remove animate-logo
   xfetch effects install decrypt
   xfetch extension install config-roulette
+  xfetch layer install demo
+  xfetch demo -- hello
   xfetch wasm inspect ./plugin.wasm
   xfetch wasm run ./plugin.wasm --request '{"version":1,"kind":"info_provider"}'
   xfetch wasm wit

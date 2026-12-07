@@ -137,6 +137,26 @@ pub(crate) fn run(
                 guest.call_run(&mut store, request_json(request)),
             )
         }
+        GuestKind::Layer => {
+            bindings::layer::xfetch::runtime::host::add_to_linker::<
+                ComponentState,
+                HasSelf<ComponentState>,
+            >(&mut linker, |state| state)
+            .map_err(|err| format!("Failed to configure host for '{}': {}", name, err))?;
+            let pre = linker
+                .instantiate_pre(&component)
+                .map_err(|err| format!("Failed to prepare '{}': {}", name, err))?;
+            let guest = bindings::layer::LayerPre::new(pre)
+                .map_err(|err| format!("Invalid layer world for '{}': {}", name, err))?
+                .instantiate(&mut store)
+                .map_err(|err| format!("Failed to instantiate '{}': {}", name, err))?;
+            call_guest(
+                &name,
+                deadline,
+                timeout,
+                guest.call_run(&mut store, request_json(request)),
+            )
+        }
     };
 
     forward_stderr(&stderr);
