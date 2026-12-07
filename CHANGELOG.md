@@ -20,8 +20,11 @@
   exit code and an optional layout `render` flag. Layer discovery now uses the
   central `xfetch-layers/catalog` routing catalog: routes are searched in
   order with `dev` first, and a single `xfetch layer install <name>` uses the
-  matching category repository. `--repo` bypasses routing; the default
-  fallback repository is `xfetch-layers/dev`.
+  matching layer repository. `--repo` bypasses routing; the default fallback
+  repository is `xfetch-layers/dev`. A layer repository can keep its source
+  at the repository root when `xfetch-layer.json` declares the requested
+  name, so one repository can ship one installable bundle with several
+  features.
 - Layer fetch hooks: the `layers` config list enables `pre_fetch` (replace
   the resolved config before probes/rendering) and `post_render` (replace the
   rendered content lines before effects/printing). Hook failures are reported
@@ -30,6 +33,16 @@
   layer `describe` operation.
 - Added the `layer` world to the vendored WIT and wasm tooling
   (`xfetch wasm run --kind layer`).
+- `xfetch layer install --help` documents the ordered source, repository,
+  SHA-256, name, manifest, all and force options, plus that each installed
+  layer owns its own `--help`.
+
+### Fixed
+
+- `xfetch layer install .` derives the installed name from the canonical
+  repository directory instead of failing on `"."`.
+- Remote layer installs accept a repository root as the layer source when
+  `xfetch-layer.json` declares the requested layer name.
 
 ### Security
 
@@ -44,7 +57,8 @@
 - Bumped `sinf` from 0.1.0 to 0.1.1. No source changes were needed for the
   existing probes; the new release is used for the extended detail APIs above.
 - Added `xfetch-layer-api` 0.3.3 as a path dependency; it carries the shared
-  layer request/response/description types.
+  layer request/response/description types. The plugin, effect and extension
+  API path dependencies are now 0.3.3 as well.
 - Locked the transitive `windows` crate to 0.101.0 for `sinf` 0.1.1. The
   0.62.x API declares `TCP_ESTATS_DATA_RW_v0::EnableCollection` as `bool`,
   which breaks `sinf`'s Windows backend; 0.101.0 keeps it as `u8` and
