@@ -19,15 +19,16 @@
   <li><strong>bash</strong> — present on virtually every Linux/macOS system (required to run the script itself)</li>
   <li><strong>curl</strong> — used by the remote one-liner and by rustup</li>
   <li><strong>git</strong> — for cloning the repository (not needed for the remote one-liner)</li>
-  <li><strong>Rust/Cargo</strong> — the build toolchain. If not installed, the installer can set it up via <a href="https://rustup.rs/">rustup</a>, fully in user space (no sudo)</li>
-  <li><strong>C compiler</strong> — a C toolchain is required to link Rust binaries: <code>build-essential</code> (Debian/Ubuntu), <code>base-devel</code> (Arch), <code>devel_basis</code> pattern (openSUSE), Xcode Command Line Tools (macOS), etc.</li>
+  <li><strong>Rust/Cargo 1.97+</strong> — the build toolchain. If missing, incomplete or older than 1.97, the installer can set it up via <a href="https://rustup.rs/">rustup</a>, fully in user space (no sudo)</li>
+  <li><strong>C compiler</strong> — a C toolchain is required to link Rust binaries: <code>build-essential</code> (Debian/Ubuntu), <code>base-devel</code> (Arch/X Linux), <code>devel_basis</code> pattern (openSUSE), Xcode Command Line Tools (macOS), etc.</li>
 </ul>
 
 <p>
   If any of these are missing, the installer asks you in the terminal and installs them for you
   automatically (using your distro's package manager, with sudo only for that step). In
-  non-interactive environments (CI, containers) it never uses sudo without authorization: either
-  pass <code>--install-deps</code> or run the printed command yourself.
+  non-interactive environments (CI, containers) it never uses sudo without authorization:
+  pass <code>--install-deps</code>, pass <code>--yes</code> (which authorizes every prompt) or run
+  the printed command yourself.
 </p>
 
 <hr>
@@ -52,7 +53,7 @@
 <pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install-prebuilt.sh | bash</code></pre>
 
 <p>
-  If <code>cargo</code> is not installed, the script will offer to install Rust via rustup automatically.
+  If <code>cargo</code> is missing, incomplete or older than 1.97, the script will offer to install Rust via rustup automatically.
 </p>
 
 <p>
@@ -91,6 +92,60 @@
 
 <pre><code class="language-powershell">irm https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install.ps1 | iex</code></pre>
 
+<h3>Android (Termux / proot-distro)</h3>
+
+<p>
+  The standard installer detects Android automatically. On Termux it installs
+  <code>rust</code>, <code>git</code>, <code>curl</code>,
+  <code>build-essential</code> and <code>ca-certificates</code> with
+  <code>pkg</code>. Inside proot-distro it detects the guest distribution,
+  installs its build dependencies and <code>cargo</code>/<code>rustc</code>,
+  and falls back to rustup when the distribution package is older than Rust
+  1.97. proot-distro is detected before Termux because it exposes Termux's
+  <code>pkg</code>; the guest's package manager is used instead. Android builds
+  disable wasm by default because wasmtime can be unstable on some arm64
+  devices.
+</p>
+
+<p>
+  Inside proot-distro the guest's <code>/etc/os-release</code> selects the
+  package manager: <code>apt</code> (Debian/Ubuntu family),
+  <code>pacman</code> (Arch family), <code>dnf</code> (Fedora/RHEL family),
+  <code>zypper</code> (openSUSE/SLES), <code>apk</code> (Alpine),
+  <code>xbps-install</code> (Void), <code>emerge</code> (Gentoo),
+  <code>eopkg</code> (Solus), <code>urpmi</code> (Mageia),
+  <code>slapt-get</code> (Slackware), or <code>xpm</code> (X Linux). Termux's
+  <code>pkg</code> is only used outside proot-distro.
+</p>
+
+<pre><code class="language-bash"># Termux
+pkg install -y curl git
+curl -fsSL https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install.sh | bash -s -- --yes
+
+# proot-distro: run inside the guest with its own package manager
+# (Debian/Ubuntu example)
+apt-get update
+apt-get install -y curl git
+curl -fsSL https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install.sh | bash -s -- --yes</code></pre>
+
+<p>
+  On a non-Debian proot guest, install <code>curl</code> and <code>git</code>
+  with that guest's manager first: <code>pacman</code>, <code>dnf</code>,
+  <code>zypper</code>, <code>apk</code>, <code>xbps-install</code>,
+  <code>emerge</code>, <code>eopkg</code>, <code>urpmi</code> or
+  <code>xpm</code>. Do not use another distro's manager inside the guest.
+</p>
+
+<p>
+  The binary installs to <code>$PREFIX/bin</code> on Termux and to
+  <code>~/.local/bin</code> inside proot-distro. Pass
+  <code>--prefix /usr/local</code> for a system-wide proot-distro install.
+  To enable wasm support, set <code>XFETCH_ANDROID_WASM=1</code> before running
+  the installer. Uninstall with <code>rm -f "$PREFIX/bin/xfetch"</code> on
+  Termux, or remove the binary from your chosen prefix elsewhere, then remove
+  <code>~/.config/xfetch</code>.
+</p>
+
 <h3>Windows (winget)</h3>
 
 <p>
@@ -108,9 +163,9 @@
 
 <ol>
   <li>Preflight checks: writable home, disk space, network reachability</li>
-  <li>Checks for Rust (offers to install it if missing, via rustup, no sudo)</li>
+  <li>Checks for a usable Rust/Cargo 1.97+ (offers to install it via rustup, no sudo)</li>
   <li>Clones the repository</li>
-  <li>Builds the binary with <code>cargo build --release --locked</code></li>
+  <li>Builds the binary with <code>cargo build --release --locked</code> (Android builds disable wasm by default)</li>
   <li>Installs it to <code>~/.local/bin/</code></li>
   <li>Sets up default config files in <code>~/.config/xfetch/</code></li>
   <li>Adds <code>~/.local/bin</code> to your PATH (via <code>~/.bashrc</code>, <code>~/.zshrc</code>, <code>~/.zprofile</code>, or <code>config.fish</code>)</li>
@@ -237,6 +292,32 @@ brew install xfetch</code></pre>
 <p>
   <strong>Note:</strong> because Homebrew installs the binary directly (without
   macOS quarantine), no code signing or Gatekeeper bypass is required.
+</p>
+
+<hr>
+
+<h2>X Linux (xpm)</h2>
+
+<p>
+  X Linux (<code>ID=x</code>, <code>ID_LIKE=arch</code>) is detected as its own
+  distribution. The installer uses <code>xpm</code>, not pacman, to install
+  missing build dependencies and, when needed, the <code>rust</code> package.
+  Package names are the same as Arch because X consumes the Arch repositories.
+</p>
+
+<pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install.sh | bash -s -- --install-deps</code></pre>
+
+<p>
+  To install the dependencies manually:
+</p>
+
+<pre><code class="language-bash">sudo xpm sync
+sudo xpm install --no-confirm --needed base-devel pkgconf ca-certificates git curl</code></pre>
+
+<p>
+  If Rust/Cargo is missing, incomplete or older than 1.97, the installer tries
+  <code>sudo xpm install --no-confirm --needed rust</code> before falling back
+  to rustup. The installer never falls back to pacman.
 </p>
 
 <hr>
