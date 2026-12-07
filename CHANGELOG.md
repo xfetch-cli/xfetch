@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Extended core modules backed by sinf 0.1.1: `cpu:temp` and `cpu:power`
+  (CPU details), `disk:health`, `disk:io` and `disk:inodes` (SMART, I/O and
+  inode data for the first disk), plus `dns` and `wifi` (DNS servers and
+  wireless SSID/signal/frequency). The extra probes only run when their module
+  is present in `modules`; values are available to normal rendering, `--get`,
+  templates and as optional `--json` keys.
+- `wifi` strips control and bidirectional-override characters from
+  attacker-controlled SSIDs/interface names before rendering.
+- `--share` hides `dns` and `wifi` by default.
+
+### Security
+
+- Updated `wasmtime` and `wasmtime-wasi` from 51.0.0 to 51.0.1 to address
+  RUSTSEC-2026-0633 through RUSTSEC-2026-0648. `cargo audit` is clean.
+
+### Maintenance
+
+- Bumped `sinf` from 0.1.0 to 0.1.1. No source changes were needed for the
+  existing probes; the new release is used for the extended detail APIs above.
+
 ## 2026-12-03 — v1.0.5
 
 ### Security

@@ -21,6 +21,8 @@ const DEFAULT_HIDDEN: &[&str] = &[
     "local_ip:v6",
     "public_ip",
     "interfaces",
+    "dns",
+    "wifi",
     "palette",
     "plugin",
 ];

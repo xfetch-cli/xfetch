@@ -45,6 +45,16 @@
     "platforms": "all"
   },
   {
+    "key": "cpu:temp",
+    "description": "CPU temperature (hwmon/thermal)",
+    "platforms": "linux"
+  },
+  {
+    "key": "cpu:power",
+    "description": "CPU package power (RAPL/hwmon)",
+    "platforms": "linux"
+  },
+  {
     "key": "gpu",
     "description": "GPU model and vendor",
     "platforms": "all"
@@ -63,6 +73,21 @@
     "key": "disk",
     "description": "Disk usage",
     "platforms": "all"
+  },
+  {
+    "key": "disk:health",
+    "description": "SMART health of the first disk",
+    "platforms": "linux,windows"
+  },
+  {
+    "key": "disk:io",
+    "description": "I/O counters of the first disk",
+    "platforms": "linux,windows"
+  },
+  {
+    "key": "disk:inodes",
+    "description": "Inode usage of the first disk",
+    "platforms": "linux"
   },
   {
     "key": "battery",
@@ -108,6 +133,16 @@
     "key": "interfaces",
     "description": "Network interface summary",
     "platforms": "all"
+  },
+  {
+    "key": "dns",
+    "description": "Configured DNS servers",
+    "platforms": "linux,windows"
+  },
+  {
+    "key": "wifi",
+    "description": "Wireless SSID, signal and frequency",
+    "platforms": "linux,windows"
   },
   {
     "key": "palette",

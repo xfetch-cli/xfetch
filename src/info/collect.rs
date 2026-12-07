@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 #[cfg(target_os = "linux")]
 use super::platform;
 use super::types::{
-    Info, collect_module_keys, needs_any_packages, needs_cpu_mem, needs_network,
+    Info, collect_module_keys, needs_any_packages, needs_cpu_mem, needs_disks, needs_network,
     system_refresh_kind, unknown,
 };
 use super::{
@@ -31,9 +31,7 @@ impl Info {
         let (sys, disks, networks) = thread::scope(|s| {
             let sys_h = needs_cpu_mem(&needed)
                 .then(|| s.spawn(|| System::new_with_specifics(system_refresh_kind())));
-            let disks_h = needed
-                .contains("disk")
-                .then(|| s.spawn(Disks::new_with_refreshed_list));
+            let disks_h = needs_disks(&needed).then(|| s.spawn(Disks::new_with_refreshed_list));
             let networks_h =
                 needs_network(&needed).then(|| s.spawn(Networks::new_with_refreshed_list));
             (
@@ -124,6 +122,58 @@ impl Info {
 
         let plugin_info = plugin_info_opt;
 
+        // Extended probes are opt-in: only run the extra sinf calls when the
+        // corresponding module is present in the config.
+        let (cpu_temperature, cpu_power) =
+            if needed.contains("cpu:temp") || needed.contains("cpu:power") {
+                sys.as_ref()
+                    .map(hardware::get_cpu_details)
+                    .unwrap_or_else(|| ("N/A".to_string(), "N/A".to_string()))
+            } else {
+                (String::new(), String::new())
+            };
+
+        let disk_health = if needed.contains("disk:health") {
+            disks
+                .as_ref()
+                .map(hardware::get_disk_health)
+                .unwrap_or_else(|| "N/A".to_string())
+        } else {
+            String::new()
+        };
+        let disk_io = if needed.contains("disk:io") {
+            disks
+                .as_ref()
+                .map(hardware::get_disk_io)
+                .unwrap_or_else(|| "N/A".to_string())
+        } else {
+            String::new()
+        };
+        let disk_inodes = if needed.contains("disk:inodes") {
+            disks
+                .as_ref()
+                .map(hardware::get_disk_inodes)
+                .unwrap_or_else(|| "N/A".to_string())
+        } else {
+            String::new()
+        };
+        let dns_servers = if needed.contains("dns") {
+            networks
+                .as_ref()
+                .map(system::get_dns_info)
+                .unwrap_or_else(|| "N/A".to_string())
+        } else {
+            String::new()
+        };
+        let wifi = if needed.contains("wifi") {
+            networks
+                .as_ref()
+                .map(system::get_wifi_info)
+                .unwrap_or_else(|| "N/A".to_string())
+        } else {
+            String::new()
+        };
+
         let bench_lines = if benchmark {
             let total = _total_start.elapsed();
             vec![
@@ -153,6 +203,8 @@ impl Info {
                 shell: software::get_shell_info(),
                 terminal: software::get_terminal_info(),
                 cpu: sys.as_ref().map(hardware::get_cpu_info).unwrap_or_default(),
+                cpu_temperature,
+                cpu_power,
                 gpu,
                 memory: sys
                     .as_ref()
@@ -166,6 +218,9 @@ impl Info {
                     .as_ref()
                     .map(hardware::get_disk_info)
                     .unwrap_or_default(),
+                disk_health,
+                disk_io,
+                disk_inodes,
                 battery,
                 uptime: get_uptime_info(),
                 packages,
@@ -186,6 +241,8 @@ impl Info {
                     .as_ref()
                     .map(system::get_network_interfaces_info)
                     .unwrap_or_else(|| "N/A".to_string()),
+                dns_servers,
+                wifi,
                 plugin_info,
             },
             bench_lines,

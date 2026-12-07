@@ -29,10 +29,20 @@ pub struct FetchJson {
     pub terminal: String,
     pub desktop: String,
     pub cpu: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cpu_temperature: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cpu_power: Option<String>,
     pub gpu: Vec<String>,
     pub memory: String,
     pub swap: String,
     pub disks: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disk_health: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disk_io: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disk_inodes: Option<String>,
     pub battery: String,
     pub uptime: String,
     pub packages: String,
@@ -42,9 +52,17 @@ pub struct FetchJson {
     pub local_ip_v6: String,
     pub public_ip: String,
     pub network_interfaces: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dns_servers: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wifi: Option<String>,
     pub plugins: BTreeMap<String, Vec<String>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub benchmark: Vec<String>,
+}
+
+fn non_empty(value: &str) -> Option<String> {
+    (!value.is_empty()).then(|| value.to_string())
 }
 
 impl FetchJson {
@@ -83,10 +101,15 @@ impl FetchJson {
             terminal: info.terminal.clone(),
             desktop: info.desktop.clone(),
             cpu: info.cpu.clone(),
+            cpu_temperature: non_empty(&info.cpu_temperature),
+            cpu_power: non_empty(&info.cpu_power),
             gpu: info.gpu.clone(),
             memory: info.memory.clone(),
             swap: info.swap.clone(),
             disks: info.disks.clone(),
+            disk_health: non_empty(&info.disk_health),
+            disk_io: non_empty(&info.disk_io),
+            disk_inodes: non_empty(&info.disk_inodes),
             battery: info.battery.clone(),
             uptime: info.uptime.clone(),
             packages: info.packages.clone(),
@@ -96,6 +119,8 @@ impl FetchJson {
             local_ip_v6: info.local_ip_v6.clone(),
             public_ip: info.public_ip.clone(),
             network_interfaces: info.network_interfaces.clone(),
+            dns_servers: non_empty(&info.dns_servers),
+            wifi: non_empty(&info.wifi),
             plugins,
             benchmark,
         }
