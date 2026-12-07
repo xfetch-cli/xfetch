@@ -23,6 +23,10 @@
 
 - Bumped `sinf` from 0.1.0 to 0.1.1. No source changes were needed for the
   existing probes; the new release is used for the extended detail APIs above.
+- Locked the transitive `windows` crate to 0.101.0 for `sinf` 0.1.1. The
+  0.62.x API declares `TCP_ESTATS_DATA_RW_v0::EnableCollection` as `bool`,
+  which breaks `sinf`'s Windows backend; 0.101.0 keeps it as `u8` and
+  compiles on Windows.
 
 ## 2026-12-03 — v1.0.5
 
