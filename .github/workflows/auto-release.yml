@@ -3,6 +3,7 @@ name: Auto Release
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: auto-release-main
@@ -42,7 +43,29 @@ jobs:
             exit 1
           fi
           echo "tag=v${version}" >> "${GITHUB_OUTPUT}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
           echo "Package version: ${version}"
+
+      - name: Verify Cargo.lock version
+        env:
+          PKG_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          lock_version="$(awk '
+            /^name = "xfetch-cli"$/ { found = 1; next }
+            found && /^version[[:space:]]*=/ {
+              gsub(/[",]/, "", $3); print $3; exit
+            }
+          ' Cargo.lock)"
+          if [ -z "${lock_version}" ]; then
+            echo "::error::Could not read xfetch-cli version from Cargo.lock."
+            exit 1
+          fi
+          if [ "${lock_version}" != "${PKG_VERSION}" ]; then
+            echo "::error::Cargo.lock has xfetch-cli ${lock_version}, but Cargo.toml has ${PKG_VERSION}. Run 'cargo check' and commit Cargo.lock."
+            exit 1
+          fi
+          echo "Cargo.lock version: ${lock_version}"
 
       - name: Create tag and dispatch release
         env:
