@@ -73,13 +73,15 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
 }
 
 $RepoUrl = "https://github.com/xfetch-cli/xfetch.git"
-$TempDir = Join-Path $env:TEMP "xfetch_install"
+$ApiRepoUrl = "https://github.com/xfetch-cli/api.git"
+$TempRoot = Join-Path $env:TEMP "xfetch_install"
+$TempDir = Join-Path $TempRoot "xfetch"
 
 # Clean previous temp dir
-if (Test-Path $TempDir) {
-    Remove-Item -Path $TempDir -Recurse -Force -ErrorAction SilentlyContinue
+if (Test-Path $TempRoot) {
+    Remove-Item -Path $TempRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
-New-Item -Path $TempDir -ItemType Directory | Out-Null
+New-Item -Path $TempRoot -ItemType Directory | Out-Null
 
 # Clone
 Write-Host "Cloning repository..." -ForegroundColor Cyan
@@ -88,6 +90,17 @@ try {
 }
 catch {
     Write-Host "Failed to clone repository. Ensure git is installed." -ForegroundColor Red
+    exit 1
+}
+
+# The xfetch crate resolves its API dependencies through ../api, so the API
+# repository must be checked out next to it (the layout CI uses).
+Write-Host "Cloning API dependency..." -ForegroundColor Cyan
+try {
+    git clone --depth 1 $ApiRepoUrl (Join-Path $TempRoot "api")
+}
+catch {
+    Write-Host "Failed to clone the API dependency. Ensure git is installed." -ForegroundColor Red
     exit 1
 }
 
@@ -136,6 +149,6 @@ if (-not (Test-Path $ConfigFile)) {
 
 # Cleanup
 Set-Location $env:USERPROFILE
-Remove-Item -Path $TempDir -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -Path $TempRoot -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host "Installation complete! Run 'xfetch' to start." -ForegroundColor Green
