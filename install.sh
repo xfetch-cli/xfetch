@@ -12,6 +12,7 @@ IFS=$'\n\t'
 # Configuration
 # ──────────────────────────────────────────────
 REPO_URL="https://github.com/xfetch-cli/xfetch.git"
+API_REPO_URL="https://github.com/xfetch-cli/api.git"
 REPO_RAW="https://raw.githubusercontent.com/xfetch-cli/xfetch/main"
 
 PROJECT="xfetch"
@@ -677,8 +678,29 @@ modify_path() {
 # Build and install
 # ──────────────────────────────────────────────
 
+# The crate depends on the xfetch-cli/api workspace through relative paths
+# (../api), so a standalone checkout of this repository cannot build until the
+# API repository is cloned next to it (the layout CI uses).
+ensure_api_dependency() {
+    local src_dir="$1"
+    local api_dir
+    api_dir="$(dirname "${src_dir}")/api"
+
+    if [ -f "${api_dir}/crates/plugin-api/Cargo.toml" ]; then
+        [ "${FLAG_VERBOSE}" -eq 1 ] && log "Using API dependency: ${api_dir}"
+        return 0
+    fi
+
+    log "Cloning API dependency from ${API_REPO_URL}..."
+    git clone --depth 1 "${API_REPO_URL}" "${api_dir}" \
+        || die "Could not clone ${API_REPO_URL} into ${api_dir}. Clone it next to the xfetch checkout and retry."
+    ok "API dependency cloned."
+}
+
 build_project() {
     local src_dir="$1"
+
+    ensure_api_dependency "${src_dir}"
 
     log "Building ${PROJECT} (release mode)..."
     local -a cargo_args=(build --release --locked)
@@ -802,7 +824,7 @@ EOF
 
     if [ "${EXISTING_CONFIG}" -eq 1 ]; then
         cat <<EOF
-    Existing config preserved at ${CONFIG_DIR}/config.jsonc
+  Existing config preserved at ${CONFIG_DIR}/config.jsonc
 EOF
     fi
 
