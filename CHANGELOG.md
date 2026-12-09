@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Remote addon installs and updates now prefer published prebuilt artifacts.
+  Wasm addons use `artifact_url` + `sha256` from `xfetch-<kind>.json`; native
+  addons use per-target URLs and digests from `xfetch-artifacts.json`. Fresh
+  machines no longer need Git or a Rust toolchain for remote installs. Native
+  artifacts are published for Linux x86_64/aarch64, macOS x86_64/aarch64 and
+  Windows x86_64.
+- `install --all` downloads prebuilt artifacts by default; `--source` restores
+  the source build and `--prebuilt` requires a published artifact.
+- `install --all` keeps going after individual failures and prints a final
+  list of installed, already installed and not installed addons for both
+  prebuilt and source installs. JSON output adds `skipped` and `failed`.
+- Addon `update` prefers prebuilt artifacts and keeps the source fallback;
+  `update --source` rebuilds from the recorded source.
+
+### Fixed
+
+- Updated `serde` to 1.0.230 after the 1.0.229 release was yanked.
+
 ## v1.0.6
 
 ### Added
