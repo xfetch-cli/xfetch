@@ -14,6 +14,7 @@
 
 use crate::addons::catalog::{self, CatalogEntry};
 use crate::addons::model::AddonKind;
+use crate::addons::report::{InstallReport, SkippedAddon};
 use crate::hash::{normalize_sha256, verify_sha256};
 use crate::wasm::manifest::{MANIFEST_VERSION, Manifest};
 use serde::Deserialize;
@@ -70,20 +71,6 @@ struct NativeArtifacts {
 
 fn default_schema_version() -> u32 {
     1
-}
-
-/// One addon that could not be installed by the prebuilt path.
-#[derive(Debug, Clone)]
-pub struct SkippedAddon {
-    pub name: String,
-    pub reason: String,
-}
-
-/// Result of a prebuilt `install --all`.
-#[derive(Debug, Default)]
-pub struct InstallReport {
-    pub installed: Vec<String>,
-    pub skipped: Vec<SkippedAddon>,
 }
 
 /// Resolves the prebuilt artifact advertised for `entry`, if any.
@@ -221,23 +208,20 @@ pub fn install_all(kind: AddonKind, force: bool) -> Result<InstallReport, String
     for entry in entries {
         let name = entry.install_name().to_string();
         if !force && kind.installed_path(&name).is_some() {
-            report.skipped.push(SkippedAddon {
-                name,
-                reason: "already installed".to_string(),
-            });
+            report.skipped.push(SkippedAddon::already_installed(name));
             continue;
         }
 
         match resolve(kind, &entry) {
             Ok(Some(artifact)) => match install(kind, &name, &entry, &artifact, None) {
                 Ok(()) => report.installed.push(name),
-                Err(err) => report.skipped.push(SkippedAddon { name, reason: err }),
+                Err(err) => report.skipped.push(SkippedAddon::new(name, err)),
             },
-            Ok(None) => report.skipped.push(SkippedAddon {
+            Ok(None) => report.skipped.push(SkippedAddon::new(
                 name,
-                reason: "no prebuilt artifact is published for this platform".to_string(),
-            }),
-            Err(err) => report.skipped.push(SkippedAddon { name, reason: err }),
+                "no prebuilt artifact is published for this platform",
+            )),
+            Err(err) => report.skipped.push(SkippedAddon::new(name, err)),
         }
     }
 

@@ -9,6 +9,72 @@ use crate::runtime;
 
 use super::source::{catalog_entry, detect_source, is_url};
 
+/// Prints the final `install --all` report for prebuilt and source installs.
+///
+/// A single failing addon never stops the run: the report always lists what
+/// was installed, what was already present and what could not be installed.
+fn print_all_report(
+    kind: AddonKind,
+    report: &addons::report::InstallReport,
+    json: bool,
+    prebuilt: bool,
+) -> Result<(), XFetchError> {
+    if json {
+        let installed: Vec<serde_json::Value> = report
+            .installed
+            .iter()
+            .map(|name| {
+                serde_json::json!({
+                    "name": name,
+                    "path": kind
+                        .installed_path(name)
+                        .map(|path| path.display().to_string())
+                        .unwrap_or_default(),
+                })
+            })
+            .collect();
+        let skipped: Vec<serde_json::Value> = report
+            .skipped
+            .iter()
+            .map(|skipped| {
+                serde_json::json!({
+                    "name": skipped.name,
+                    "reason": skipped.reason,
+                })
+            })
+            .collect();
+        crate::cli::output::print_json(&serde_json::json!({
+            "schema_version": crate::cli::output::JSON_SCHEMA_VERSION,
+            "status": "installed",
+            "kind": kind.label(),
+            "installed": installed,
+            "skipped": skipped,
+            "failed": report.failure_count(),
+        }))?;
+    } else if report.installed.is_empty() && report.skipped.is_empty() {
+        runtime::info(format!(
+            "No {} available in the catalog.",
+            kind.plural_label()
+        ));
+    } else {
+        addons::report::print_install_summary(kind, report);
+    }
+
+    if report.installed.is_empty() && report.failure_count() > 0 {
+        let hint = if prebuilt {
+            "Publish the missing artifacts or run with --source to build from source."
+        } else {
+            "Check the errors above."
+        };
+        return Err(XFetchError::Addon(format!(
+            "No {} could be installed. {}",
+            kind.plural_label(),
+            hint
+        )));
+    }
+    Ok(())
+}
+
 pub(super) struct AddonInstallRequest {
     pub(super) path: Option<String>,
     pub(super) repo: Option<String>,
@@ -57,93 +123,13 @@ pub(super) fn install_addon(
         // Layers keep the source flow: routing catalogs are small and the
         // prebuilt artifact format is only defined for the other families.
         if source || kind == AddonKind::Layer {
-            let names =
+            let report =
                 addons::update::install_all(kind, force, json).map_err(XFetchError::Addon)?;
-            if json {
-                let installed: Vec<serde_json::Value> = names
-                    .iter()
-                    .map(|name| {
-                        serde_json::json!({
-                            "name": name,
-                            "path": kind
-                                .installed_path(name)
-                                .map(|path| path.display().to_string())
-                                .unwrap_or_default(),
-                        })
-                    })
-                    .collect();
-                return crate::cli::output::print_json(&serde_json::json!({
-                    "schema_version": crate::cli::output::JSON_SCHEMA_VERSION,
-                    "status": "installed",
-                    "kind": kind.label(),
-                    "installed": installed,
-                }));
-            }
-            return Ok(());
+            return print_all_report(kind, &report, json, false);
         }
 
         let report = addons::prebuilt::install_all(kind, force).map_err(XFetchError::Addon)?;
-        let missing = report
-            .skipped
-            .iter()
-            .filter(|skipped| skipped.reason != "already installed")
-            .count();
-        if json {
-            let skipped: Vec<serde_json::Value> = report
-                .skipped
-                .iter()
-                .map(|skipped| {
-                    serde_json::json!({
-                        "name": skipped.name,
-                        "reason": skipped.reason,
-                    })
-                })
-                .collect();
-            let installed: Vec<serde_json::Value> = report
-                .installed
-                .iter()
-                .map(|name| {
-                    serde_json::json!({
-                        "name": name,
-                        "path": kind
-                            .installed_path(name)
-                            .map(|path| path.display().to_string())
-                            .unwrap_or_default(),
-                    })
-                })
-                .collect();
-            return crate::cli::output::print_json(&serde_json::json!({
-                "schema_version": crate::cli::output::JSON_SCHEMA_VERSION,
-                "status": "installed",
-                "kind": kind.label(),
-                "installed": installed,
-                "skipped": skipped,
-            }));
-        }
-        for skipped in &report.skipped {
-            if skipped.reason != "already installed" {
-                runtime::warn(format!(
-                    "Skipped {} '{}': {}",
-                    kind.label(),
-                    skipped.name,
-                    skipped.reason
-                ));
-            }
-        }
-        runtime::info(format!(
-            "Installed {} {} prebuilt; skipped {}.",
-            report.installed.len(),
-            kind.plural_label(),
-            report.skipped.len()
-        ));
-        if report.installed.is_empty() && missing > 0 {
-            return Err(XFetchError::Addon(format!(
-                "No prebuilt {} could be installed. Publish the missing artifacts or run \
-                 with --source to build from source.",
-                kind.plural_label()
-            )));
-        }
-        return Ok(());
+        return print_all_report(kind, &report, json, true);
     }
 
     let path = path.ok_or_else(|| {

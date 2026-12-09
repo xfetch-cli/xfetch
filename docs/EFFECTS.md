@@ -30,6 +30,12 @@
 </p>
 
 <p>
+  <code>install --all</code> continues when one addon fails and prints a final
+  list of installed, already installed and not installed addons for both
+  prebuilt and <code>--source</code> installs.
+</p>
+
+<p>
   Installs and updates write an <code>.install.json</code> receipt next to the
   effect and keep the previous artifact as <code>.bak</code> for rollback.
   Updates prefer the prebuilt artifact; <code>update --source</code> rebuilds

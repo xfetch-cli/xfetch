@@ -41,6 +41,13 @@ xfetch plugin install --all</code></pre>
 </p>
 
 <p>
+  <code>install --all</code> never aborts on a single addon: it keeps going,
+  and prints a final list of installed, already installed and not installed
+  addons. The same summary is printed for prebuilt and <code>--source</code>
+  installs.
+</p>
+
+<p>
   Use <code>--prebuilt</code> to require a published artifact: the install
   fails instead of falling back to a build. Without either flag, a catalog
   name tries the prebuilt artifact first and only builds when no artifact is
