@@ -17,6 +17,8 @@ pub(super) struct AddonInstallRequest {
     pub(super) manifest: Option<String>,
     pub(super) all: bool,
     pub(super) force: bool,
+    pub(super) prebuilt: bool,
+    pub(super) source: bool,
 }
 
 pub(super) fn install_addon(
@@ -32,6 +34,8 @@ pub(super) fn install_addon(
         manifest,
         all,
         force,
+        prebuilt,
+        source,
     } = request;
     if runtime::offline()
         && (all
@@ -50,9 +54,53 @@ pub(super) fn install_addon(
                 "--all cannot be combined with a path, --name, --manifest or --sha256".to_string(),
             ));
         }
-        let names = addons::update::install_all(kind, force, json).map_err(XFetchError::Addon)?;
+        // Layers keep the source flow: routing catalogs are small and the
+        // prebuilt artifact format is only defined for the other families.
+        if source || kind == AddonKind::Layer {
+            let names =
+                addons::update::install_all(kind, force, json).map_err(XFetchError::Addon)?;
+            if json {
+                let installed: Vec<serde_json::Value> = names
+                    .iter()
+                    .map(|name| {
+                        serde_json::json!({
+                            "name": name,
+                            "path": kind
+                                .installed_path(name)
+                                .map(|path| path.display().to_string())
+                                .unwrap_or_default(),
+                        })
+                    })
+                    .collect();
+                return crate::cli::output::print_json(&serde_json::json!({
+                    "schema_version": crate::cli::output::JSON_SCHEMA_VERSION,
+                    "status": "installed",
+                    "kind": kind.label(),
+                    "installed": installed,
+                }));
+            }
+            return Ok(());
+        }
+
+        let report = addons::prebuilt::install_all(kind, force).map_err(XFetchError::Addon)?;
+        let missing = report
+            .skipped
+            .iter()
+            .filter(|skipped| skipped.reason != "already installed")
+            .count();
         if json {
-            let installed: Vec<serde_json::Value> = names
+            let skipped: Vec<serde_json::Value> = report
+                .skipped
+                .iter()
+                .map(|skipped| {
+                    serde_json::json!({
+                        "name": skipped.name,
+                        "reason": skipped.reason,
+                    })
+                })
+                .collect();
+            let installed: Vec<serde_json::Value> = report
+                .installed
                 .iter()
                 .map(|name| {
                     serde_json::json!({
@@ -69,7 +117,31 @@ pub(super) fn install_addon(
                 "status": "installed",
                 "kind": kind.label(),
                 "installed": installed,
+                "skipped": skipped,
             }));
+        }
+        for skipped in &report.skipped {
+            if skipped.reason != "already installed" {
+                runtime::warn(format!(
+                    "Skipped {} '{}': {}",
+                    kind.label(),
+                    skipped.name,
+                    skipped.reason
+                ));
+            }
+        }
+        runtime::info(format!(
+            "Installed {} {} prebuilt; skipped {}.",
+            report.installed.len(),
+            kind.plural_label(),
+            report.skipped.len()
+        ));
+        if report.installed.is_empty() && missing > 0 {
+            return Err(XFetchError::Addon(format!(
+                "No prebuilt {} could be installed. Publish the missing artifacts or run \
+                 with --source to build from source.",
+                kind.plural_label()
+            )));
         }
         return Ok(());
     }
@@ -81,6 +153,77 @@ pub(super) fn install_addon(
         ))
     })?;
     let direct = name.is_some() || manifest.is_some();
+
+    // A bare catalog name is resolved to a published artifact before falling
+    // back to the source build. Local paths, URLs and explicit repositories
+    // keep their existing behavior.
+    let catalog_name =
+        !direct && repo.is_none() && !is_url(&path) && !std::path::Path::new(&path).exists();
+    if prebuilt && (!catalog_name || kind == AddonKind::Layer) {
+        return Err(XFetchError::Usage(
+            "--prebuilt requires a catalog name and cannot be used with a local path, URL, \
+             --repo or layers"
+                .to_string(),
+        ));
+    }
+    if !source && catalog_name && kind != AddonKind::Layer {
+        match addons::catalog::find(kind, &path) {
+            Ok(Some(entry)) => match addons::prebuilt::resolve(kind, &entry) {
+                Ok(Some(artifact)) => {
+                    addons::prebuilt::install(kind, &path, &entry, &artifact, sha256.as_deref())
+                        .map_err(XFetchError::Addon)?;
+                    if json {
+                        return crate::cli::output::print_json(&serde_json::json!({
+                            "schema_version": crate::cli::output::JSON_SCHEMA_VERSION,
+                            "status": "installed",
+                            "kind": kind.label(),
+                            "name": path,
+                            "path": kind
+                                .installed_path(&path)
+                                .map(|path| path.display().to_string())
+                                .unwrap_or_default(),
+                            "source": "catalog",
+                            "runtime": artifact.runtime(),
+                        }));
+                    }
+                    addons::report::print_install_guidance(kind, &path);
+                    return Ok(());
+                }
+                Ok(None) if prebuilt => {
+                    return Err(XFetchError::Addon(format!(
+                        "No prebuilt {} artifact is published for '{}' on this platform. \
+                         Run without --prebuilt to build from source.",
+                        kind.label(),
+                        path
+                    )));
+                }
+                Ok(None) => {}
+                Err(err) if prebuilt => return Err(XFetchError::Addon(err)),
+                Err(err) => {
+                    runtime::warn(format!(
+                        "Prebuilt {} lookup failed: {}. Building from source.",
+                        kind.label(),
+                        err
+                    ));
+                }
+            },
+            Ok(None) if prebuilt => {
+                return Err(XFetchError::Addon(format!(
+                    "{} '{}' is not in the catalog; --prebuilt needs a catalog name.",
+                    kind.label(),
+                    path
+                )));
+            }
+            Ok(None) => {}
+            Err(err) if prebuilt => return Err(XFetchError::Network(err)),
+            Err(err) => {
+                runtime::warn(format!(
+                    "Catalog lookup failed: {}. Building from source.",
+                    err
+                ));
+            }
+        }
+    }
 
     // Layer names are resolved through the ordered xfetch-layers routing
     // catalog. The matching entry supplies the repository, so a single

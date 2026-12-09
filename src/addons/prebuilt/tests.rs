@@ -1,0 +1,155 @@
+use super::*;
+
+// Derives raw URLs for canonical GitHub repositories.
+#[test]
+fn raw_base_handles_github_remotes() {
+    assert_eq!(
+        raw_base("https://github.com/xfetch-cli/plugins.git", "main").as_deref(),
+        Some("https://raw.githubusercontent.com/xfetch-cli/plugins/main")
+    );
+    assert_eq!(
+        raw_base("https://github.com/xfetch-cli/effects/", "dev").as_deref(),
+        Some("https://raw.githubusercontent.com/xfetch-cli/effects/dev")
+    );
+    assert!(raw_base("https://gitlab.com/xfetch-cli/plugins.git", "main").is_none());
+    assert!(raw_base("https://github.com/xfetch-cli/plugins.git", "..").is_none());
+}
+
+// Rejects catalog paths that could escape the repository.
+#[test]
+fn safe_paths_reject_traversal() {
+    assert_eq!(
+        safe_repo_path("/plugins/gauges/").unwrap(),
+        "plugins/gauges".to_string()
+    );
+    assert!(safe_repo_path("../plugins/gauges").is_err());
+    assert!(safe_repo_path("plugins/../../etc").is_err());
+    assert!(safe_repo_path("").is_err());
+}
+
+// Host target keys always start with the current target triple.
+#[test]
+fn host_target_keys_include_the_host_triple() {
+    let keys = host_target_keys();
+    let host = host_triple(std::env::consts::ARCH, std::env::consts::OS);
+    assert_eq!(keys.first().map(String::as_str), Some(host.as_str()));
+    assert!(!keys.is_empty());
+}
+
+// Recognizes the executable formats accepted by the native installer.
+#[test]
+fn detects_native_executables() {
+    assert!(looks_like_executable(b"\x7fELF\x02\x01\x01"));
+    assert!(looks_like_executable(b"MZ\x90\x00"));
+    assert!(looks_like_executable(&[0xcf, 0xfa, 0xed, 0xfe, 0, 0, 0, 0]));
+    assert!(looks_like_executable(&[0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 0]));
+    assert!(!looks_like_executable(b"<!DOCTYPE html>"));
+    assert!(!looks_like_executable(b""));
+}
+
+// Manifest kinds are checked against the command family.
+#[test]
+fn manifest_kinds_match_the_family() {
+    let plugin = Manifest {
+        kind: Some("info_provider".to_string()),
+        ..Manifest::default()
+    };
+    assert!(manifest_matches(AddonKind::Plugin, &plugin));
+    assert!(!manifest_matches(AddonKind::Effect, &plugin));
+
+    let extension = Manifest {
+        kind: Some("config_provider".to_string()),
+        ..Manifest::default()
+    };
+    assert!(manifest_matches(AddonKind::Extension, &extension));
+
+    let no_kind = Manifest::default();
+    assert!(manifest_matches(AddonKind::Command, &no_kind));
+}
+
+// Parses the native artifact sidecar.
+#[test]
+fn parses_native_artifact_index() {
+    let artifacts: NativeArtifacts = serde_json::from_str(
+        r#"{
+            "schema_version": 1,
+            "artifacts": {
+                "x86_64-unknown-linux-gnu": {
+                    "url": "https://example.com/gauges",
+                    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+            }
+        }"#,
+    )
+    .unwrap();
+    assert_eq!(artifacts.schema_version, 1);
+    assert!(artifacts.artifacts.contains_key("x86_64-unknown-linux-gnu"));
+}
+
+// The explicit --sha256 value wins over the published digest.
+#[test]
+fn sha_override_takes_precedence() {
+    let published = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let override_value = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    assert_eq!(
+        expected_sha(Some(override_value), published).unwrap(),
+        override_value
+    );
+    assert_eq!(expected_sha(None, published).unwrap(), published);
+    assert!(expected_sha(Some("not-hex"), published).is_err());
+}
+
+// Downloads, verifies and installs a native executable, including the
+// executable permission bit on Unix.
+#[test]
+fn installs_a_verified_native_artifact() {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let bytes = b"\x7fELF\x02\x01\x01\x00".to_vec();
+    let expected = bytes.clone();
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut request = [0u8; 1024];
+        let _ = stream.read(&mut request);
+        let header = format!(
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            expected.len()
+        );
+        stream.write_all(header.as_bytes()).unwrap();
+        stream.write_all(&expected).unwrap();
+    });
+
+    let directory = std::env::temp_dir().join(format!(
+        "xfetch-prebuilt-test-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let url = format!("http://{}/gauges", address);
+    let sha = crate::hash::sha256_hex(&bytes);
+    install_native(
+        AddonKind::Plugin,
+        "gauges",
+        &url,
+        &sha,
+        "x86_64-test",
+        &directory,
+    )
+    .unwrap();
+    server.join().unwrap();
+
+    let installed = directory.join("xfetch-plugin-gauges");
+    assert_eq!(std::fs::read(&installed).unwrap(), bytes);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(&installed).unwrap().permissions().mode();
+        assert_ne!(mode & 0o111, 0);
+    }
+    let _ = std::fs::remove_dir_all(&directory);
+}

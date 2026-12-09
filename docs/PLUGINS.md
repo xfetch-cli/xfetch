@@ -30,16 +30,28 @@
 xfetch plugin install --all</code></pre>
 
 <p>
-  The core downloads the plugin source from the official remote, builds it, and installs
-  the resulting binary into the xfetch plugin directory. <code>install --all</code>
-  installs every plugin advertised by the catalog and skips plugins that are already
-  installed; add <code>--force</code> to reinstall them.
+  Remote installs use published prebuilt artifacts by default, so a fresh
+  machine does not need Git or a Rust toolchain. Wasm plugins advertise
+  <code>artifact_url</code> and <code>sha256</code> in their manifest; native
+  plugins publish one URL and digest per target in
+  <code>xfetch-artifacts.json</code>. <code>install --all</code> downloads
+  every prebuilt plugin advertised by the catalog and skips plugins that are
+  already installed; add <code>--force</code> to reinstall them and
+  <code>--source</code> to clone and build from source instead.
+</p>
+
+<p>
+  Use <code>--prebuilt</code> to require a published artifact: the install
+  fails instead of falling back to a build. Without either flag, a catalog
+  name tries the prebuilt artifact first and only builds when no artifact is
+  published for this platform.
 </p>
 
 <p>
   Install from a custom repository with <code>--repo</code> (or <code>-r</code>),
   or point the default remote somewhere else with the
-  <code>XFETCH_PLUGIN_REPO</code> environment variable:
+  <code>XFETCH_PLUGIN_REPO</code> environment variable. Custom repositories
+  without published artifacts keep the source-build flow:
 </p>
 
 <pre><code class="language-bash">xfetch plugin install my-plugin --repo https://github.com/user/plugins.git
@@ -54,9 +66,9 @@ XFETCH_PLUGIN_REPO=https://github.com/user/plugins.git xfetch plugin install my-
 <p>
   Every successful install writes an <code>.install.json</code> receipt next to
   the plugin. It records the version, source, repository and artifact hash used
-  by <code>update</code>. Updates rebuild native plugins from the recorded
-  source and keep the previous binary as <code>.bak</code> for
-  <code>rollback</code>.
+  by <code>update</code>. Updates prefer the published prebuilt artifact and
+  keep the previous binary as <code>.bak</code> for <code>rollback</code>;
+  <code>update --source</code> rebuilds from the recorded source instead.
 </p>
 
 <p>

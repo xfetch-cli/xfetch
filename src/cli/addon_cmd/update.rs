@@ -24,6 +24,7 @@ pub(super) fn update_addon(
     all: bool,
     check: bool,
     force: bool,
+    source: bool,
     json: bool,
 ) -> Result<(), XFetchError> {
     if json && !check {
@@ -47,7 +48,12 @@ pub(super) fn update_addon(
         }));
     }
 
-    let options = addons::update::UpdateOptions { all, check, force };
+    let options = addons::update::UpdateOptions {
+        all,
+        check,
+        force,
+        source,
+    };
     let available =
         addons::update::run(kind, name.as_deref(), &options).map_err(XFetchError::Addon)?;
     if check && available {
