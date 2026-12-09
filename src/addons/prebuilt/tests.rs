@@ -143,7 +143,7 @@ fn installs_a_verified_native_artifact() {
     .unwrap();
     server.join().unwrap();
 
-    let installed = directory.join("xfetch-plugin-gauges");
+    let installed = directory.join(AddonKind::Plugin.binary_name("gauges"));
     assert_eq!(std::fs::read(&installed).unwrap(), bytes);
     #[cfg(unix)]
     {
