@@ -18,6 +18,8 @@ pub struct UpdateOptions {
     pub check: bool,
     /// Reinstall even when the catalog version is not newer.
     pub force: bool,
+    /// Rebuild from source instead of downloading a prebuilt artifact.
+    pub source: bool,
 }
 
 /// Updates one addon, or every installed addon when `--all` is set.
@@ -93,6 +95,52 @@ pub fn run(kind: AddonKind, name: Option<&str>, options: &UpdateOptions) -> Resu
                 target
             );
             continue;
+        }
+
+        // Prefer the published artifact so updating does not need a toolchain.
+        // Local and URL installs keep tracking their original source.
+        let keep_source = matches!(
+            receipt.as_ref().map(|receipt| receipt.source.as_str()),
+            Some("local" | "url")
+        );
+        if !options.source
+            && !keep_source
+            && let Some(entry) = &entry
+        {
+            match crate::addons::prebuilt::resolve(kind, entry) {
+                Ok(Some(artifact)) => {
+                    backup_installed(kind, &target)?;
+                    match crate::addons::prebuilt::install(kind, &target, entry, &artifact, None) {
+                        Ok(()) => {
+                            runtime::info(format!(
+                                "Updated {} '{}' from prebuilt artifact ({} -> {}).",
+                                kind.label(),
+                                target,
+                                from,
+                                to
+                            ));
+                            continue;
+                        }
+                        Err(err) => {
+                            eprintln!(
+                                "{} '{}' prebuilt update failed: {}. Rebuilding from source.",
+                                title(kind),
+                                target,
+                                err
+                            );
+                        }
+                    }
+                }
+                Ok(None) => {}
+                Err(err) => {
+                    eprintln!(
+                        "{} '{}' prebuilt lookup failed: {}. Rebuilding from source.",
+                        title(kind),
+                        target,
+                        err
+                    );
+                }
+            }
         }
 
         let source = match resolve_source(kind, &target, receipt.as_ref(), entry.as_ref()) {

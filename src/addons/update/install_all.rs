@@ -1,25 +1,19 @@
 use crate::addons::catalog;
 use crate::addons::model::AddonKind;
 use crate::addons::receipt;
+use crate::addons::report::{InstallReport, SkippedAddon};
 use crate::runtime;
 
 /// Installs every addon advertised by the catalog, skipping installed ones
-/// unless `force` is set. Returns the names that were installed.
-pub fn install_all(kind: AddonKind, force: bool, json: bool) -> Result<Vec<String>, String> {
+/// unless `force` is set.
+///
+/// A failure installing one addon never aborts the rest of the run: the error
+/// is recorded in the report and the loop continues with the next addon. The
+/// caller prints the final installed/not-installed summary.
+pub fn install_all(kind: AddonKind, force: bool, json: bool) -> Result<InstallReport, String> {
     let entries = catalog::all(kind)?;
-    if entries.is_empty() {
-        if !json {
-            runtime::info(format!(
-                "No {} available in the catalog.",
-                kind.plural_label()
-            ));
-        }
-        return Ok(Vec::new());
-    }
+    let mut report = InstallReport::default();
 
-    let mut installed = 0usize;
-    let mut skipped = 0usize;
-    let mut installed_names = Vec::new();
     for entry in entries {
         let name = entry.install_name().to_string();
         if !force && kind.installed_path(&name).is_some() {
@@ -30,35 +24,47 @@ pub fn install_all(kind: AddonKind, force: bool, json: bool) -> Result<Vec<Strin
                     name
                 ));
             }
-            skipped += 1;
+            report.skipped.push(SkippedAddon::already_installed(name));
             continue;
         }
 
-        install_one(kind, &name, entry.repo.as_deref(), None)?;
-        receipt::record(
-            kind,
-            &name,
-            "catalog",
-            entry.repo.as_deref(),
-            entry.path.as_deref(),
-            Some(&entry),
-        )?;
-        if !json {
-            runtime::info(format!("Installed {} '{}'.", kind.label(), name));
+        match install_one(kind, &name, entry.repo.as_deref(), None) {
+            Ok(()) => {
+                if let Err(err) = receipt::record(
+                    kind,
+                    &name,
+                    "catalog",
+                    entry.repo.as_deref(),
+                    entry.path.as_deref(),
+                    Some(&entry),
+                ) {
+                    runtime::warn(format!(
+                        "Installed {} '{}' but the install receipt could not be written: {}",
+                        kind.label(),
+                        name,
+                        err
+                    ));
+                }
+                if !json {
+                    runtime::info(format!("Installed {} '{}'.", kind.label(), name));
+                }
+                report.installed.push(name);
+            }
+            Err(err) => {
+                if !json {
+                    runtime::warn(format!(
+                        "Failed to install {} '{}': {}",
+                        kind.label(),
+                        name,
+                        err
+                    ));
+                }
+                report.skipped.push(SkippedAddon::new(name, err));
+            }
         }
-        installed += 1;
-        installed_names.push(name);
     }
 
-    if !json {
-        runtime::info(format!(
-            "Installed {} {}; skipped {} already installed.",
-            installed,
-            kind.plural_label(),
-            skipped
-        ));
-    }
-    Ok(installed_names)
+    Ok(report)
 }
 
 pub(super) fn install_one(

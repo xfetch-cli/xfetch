@@ -27,6 +27,12 @@ Options:
       --force
           Reinstall addons that are already installed (with --all)
 
+      --prebuilt
+          Download a published prebuilt artifact instead of building from source
+
+      --source
+          Build from source even when a prebuilt artifact is available
+
   -c, --config <CONFIG>
           
 
