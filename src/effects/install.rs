@@ -19,6 +19,7 @@ pub fn install_effect(
     name_or_path: &str,
     repo: Option<&str>,
     sha256: Option<&str>,
+    reference: Option<&str>,
 ) -> Result<(), String> {
     // Direct URL: download a prebuilt wasm artifact from a release.
     if crate::install_support::is_url(name_or_path) {
@@ -30,7 +31,7 @@ pub fn install_effect(
                 name, name_or_path, err
             )
         })?;
-        return crate::wasm::install::download_and_install(
+        crate::wasm::install::download_and_install(
             name_or_path,
             None,
             sha256,
@@ -38,7 +39,9 @@ pub fn install_effect(
             EFFECT_PREFIX,
             &name,
             "effect",
-        );
+        )?;
+        crate::addons::model::AddonKind::Effect.remove_native_artifact(&name);
+        return Ok(());
     }
 
     // Direct wasm file.
@@ -46,14 +49,16 @@ pub fn install_effect(
     if direct.is_file() && crate::wasm::is_wasm_file(&direct) {
         let name = crate::install_support::name_from_wasm_file(&direct, EFFECT_PREFIX)
             .ok_or_else(|| format!("Cannot derive an effect name from '{}'", name_or_path))?;
-        return crate::wasm::install::install_file(
+        crate::wasm::install::install_file(
             &direct,
             sha256,
             &default_effect_dir(),
             EFFECT_PREFIX,
             &name,
             "effect",
-        );
+        )?;
+        crate::addons::model::AddonKind::Effect.remove_native_artifact(&name);
+        return Ok(());
     }
 
     if direct.is_file() && sha256.is_some() {
@@ -71,11 +76,11 @@ pub fn install_effect(
         Err(_) if repo.is_some() || crate::install_support::has_path_separator(name_or_path) => {
             let default_repo = default_effect_repo();
             let repo_url = repo.unwrap_or(default_repo.as_str());
-            install_remote_effect(name_or_path, repo_url, sha256)
+            install_remote_effect(name_or_path, repo_url, sha256, reference)
         }
         Err(_) => {
             let default_repo = default_effect_repo();
-            install_remote_effect(name_or_path, default_repo.as_str(), sha256)
+            install_remote_effect(name_or_path, default_repo.as_str(), sha256, reference)
         }
     }
 }
@@ -98,6 +103,7 @@ fn build_and_install_effect(
         &default_effect_dir(),
         EFFECT_PREFIX,
     )? {
+        crate::addons::model::AddonKind::Effect.remove_native_artifact(effect_name);
         return Ok(());
     }
     if sha256.is_some() {
@@ -122,10 +128,10 @@ fn build_and_install_effect(
         ));
     }
 
-    println!(
+    crate::runtime::info(format!(
         "Building effect '{}' (native executable, unsandboxed)...",
         effect_name
-    );
+    ));
     let status = Command::new(CARGO_CMD)
         .args(["build", "--release"])
         .env(ENV_CARGO_NET_GIT_FETCH_WITH_CLI, "true")
@@ -165,24 +171,35 @@ fn build_and_install_effect(
     let dest_path = dest_dir.join(&binary_name);
     crate::atomic_fs::copy_atomic(&built_binary, &dest_path)
         .map_err(|err| format!("Failed to copy effect binary: {}", err))?;
+    crate::addons::model::AddonKind::Effect.remove_wasm_artifact(effect_name);
 
-    println!(
+    crate::runtime::info(format!(
         "Installed effect '{}' to {} (native executable, unsandboxed)",
         effect_name,
         dest_path.display()
-    );
+    ));
     Ok(())
 }
 
-fn install_remote_effect(name: &str, repo_url: &str, sha256: Option<&str>) -> Result<(), String> {
+fn install_remote_effect(
+    name: &str,
+    repo_url: &str,
+    sha256: Option<&str>,
+    reference: Option<&str>,
+) -> Result<(), String> {
     crate::install_support::validate_repo(repo_url)?;
     let work_dir = crate::install_support::temp_work_dir(EFFECT_PREFIX, name)?;
     let temp_dir = work_dir.join("repo");
 
     let repo_display = repo_url.trim_end_matches(".git");
-    println!("Fetching effect '{}' from {}...", name, repo_display);
+    crate::runtime::info(format!(
+        "Fetching effect '{}' from {}...",
+        name, repo_display
+    ));
 
-    if let Err(err) = crate::install_support::clone_repository(repo_url, &temp_dir, "effect") {
+    if let Err(err) =
+        crate::install_support::clone_repository(repo_url, &temp_dir, "effect", reference)
+    {
         let _ = fs::remove_dir_all(&work_dir);
         return Err(err);
     }

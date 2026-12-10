@@ -105,10 +105,48 @@ pub fn validate_repo(repo: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Validates a catalog reference before it is passed to `git fetch`.
+pub fn validate_reference(reference: &str) -> Result<(), String> {
+    if reference.is_empty() {
+        return Err("Reference must not be empty".to_string());
+    }
+    if reference.starts_with('-') {
+        return Err(format!(
+            "Invalid reference '{}': values starting with '-' are not allowed",
+            reference
+        ));
+    }
+    if reference.contains("..") {
+        return Err(format!(
+            "Invalid reference '{}': '..' is not allowed",
+            reference
+        ));
+    }
+    if reference
+        .chars()
+        .any(|ch| ch.is_control() || ch.is_whitespace() || ch == '\\')
+    {
+        return Err(format!(
+            "Invalid reference '{}': control characters, whitespace and backslashes are not allowed",
+            reference
+        ));
+    }
+    Ok(())
+}
+
 /// Runs `git clone --depth 1 -- <repo> <dest>` with the option terminator so a
-/// repository value can never be interpreted as a git flag.
-pub fn clone_repository(repo: &str, dest: &Path, label: &str) -> Result<(), String> {
+/// repository value can never be interpreted as a git flag, then checks out
+/// `reference` (branch, tag or commit) when one is supplied.
+pub fn clone_repository(
+    repo: &str,
+    dest: &Path,
+    label: &str,
+    reference: Option<&str>,
+) -> Result<(), String> {
     validate_repo(repo)?;
+    if let Some(reference) = reference {
+        validate_reference(reference)?;
+    }
 
     let status = Command::new(GIT_CMD)
         .args(["clone", "--depth", "1", "--"])
@@ -121,6 +159,36 @@ pub fn clone_repository(repo: &str, dest: &Path, label: &str) -> Result<(), Stri
 
     if !status.success() {
         return Err(format!("Failed to clone {} repository", label));
+    }
+
+    if let Some(reference) = reference {
+        run_git(
+            dest,
+            &["fetch", "--depth", "1", "--", "origin", reference],
+            label,
+        )?;
+        run_git(dest, &["checkout", "--detach", "FETCH_HEAD"], label)?;
+    }
+
+    Ok(())
+}
+
+fn run_git(dest: &Path, args: &[&str], label: &str) -> Result<(), String> {
+    let status = Command::new(GIT_CMD)
+        .args(["-c", "advice.detachedHead=false"])
+        .arg("-C")
+        .arg(dest)
+        .args(args)
+        .stdout(Stdio::inherit())
+        .stderr(Stdio::inherit())
+        .status()
+        .map_err(|err| format!("Failed to run git: {}. Is git installed?", err))?;
+
+    if !status.success() {
+        return Err(format!(
+            "Failed to check out the requested reference in the {} repository",
+            label
+        ));
     }
     Ok(())
 }

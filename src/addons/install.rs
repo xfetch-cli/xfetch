@@ -85,6 +85,7 @@ pub fn install_direct(
             &name,
             kind.label(),
         )?;
+        kind.remove_native_artifact(&name);
         return Ok(name);
     }
 
@@ -105,6 +106,7 @@ pub fn install_direct(
         &name,
         kind.label(),
     )?;
+    kind.remove_native_artifact(&name);
 
     if let Some(manifest) = manifest {
         write_sidecar(kind, &name, &manifest, manifest_path)?;
@@ -141,7 +143,7 @@ fn write_sidecar(
         )
     })?;
     if let Some(source) = source {
-        println!("Installed manifest '{}'", source);
+        crate::runtime::info(format!("Installed manifest '{}'", source));
     }
     Ok(())
 }

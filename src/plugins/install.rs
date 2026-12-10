@@ -15,6 +15,7 @@ pub fn install_plugin(
     name_or_path: &str,
     repo: Option<&str>,
     sha256: Option<&str>,
+    reference: Option<&str>,
 ) -> Result<(), String> {
     // Direct URL: download a prebuilt wasm artifact from a release.
     if crate::install_support::is_url(name_or_path) {
@@ -26,7 +27,7 @@ pub fn install_plugin(
                 name, name_or_path, err
             )
         })?;
-        return crate::wasm::install::download_and_install(
+        crate::wasm::install::download_and_install(
             name_or_path,
             None,
             sha256,
@@ -34,7 +35,9 @@ pub fn install_plugin(
             PLUGIN_PREFIX,
             &name,
             "plugin",
-        );
+        )?;
+        crate::addons::model::AddonKind::Plugin.remove_native_artifact(&name);
+        return Ok(());
     }
 
     // Direct wasm file.
@@ -42,14 +45,16 @@ pub fn install_plugin(
     if direct.is_file() && crate::wasm::is_wasm_file(&direct) {
         let name = crate::install_support::name_from_wasm_file(&direct, PLUGIN_PREFIX)
             .ok_or_else(|| format!("Cannot derive a plugin name from '{}'", name_or_path))?;
-        return crate::wasm::install::install_file(
+        crate::wasm::install::install_file(
             &direct,
             sha256,
             &default_plugin_dir(),
             PLUGIN_PREFIX,
             &name,
             "plugin",
-        );
+        )?;
+        crate::addons::model::AddonKind::Plugin.remove_native_artifact(&name);
+        return Ok(());
     }
 
     if direct.is_file() && sha256.is_some() {
@@ -67,11 +72,11 @@ pub fn install_plugin(
         Err(_) if repo.is_some() || crate::install_support::has_path_separator(name_or_path) => {
             let default_repo = default_plugin_repo();
             let repo_url = repo.unwrap_or(default_repo.as_str());
-            install_remote_plugin(name_or_path, repo_url, sha256)
+            install_remote_plugin(name_or_path, repo_url, sha256, reference)
         }
         Err(_) => {
             let default_repo = default_plugin_repo();
-            install_remote_plugin(name_or_path, default_repo.as_str(), sha256)
+            install_remote_plugin(name_or_path, default_repo.as_str(), sha256, reference)
         }
     }
 }
@@ -94,6 +99,7 @@ fn build_and_install_plugin(
         &default_plugin_dir(),
         PLUGIN_PREFIX,
     )? {
+        crate::addons::model::AddonKind::Plugin.remove_native_artifact(plugin_name);
         return Ok(());
     }
     if sha256.is_some() {
@@ -118,10 +124,10 @@ fn build_and_install_plugin(
         ));
     }
 
-    println!(
+    crate::runtime::info(format!(
         "Building plugin '{}' (native executable, unsandboxed)...",
         plugin_name
-    );
+    ));
     let status = Command::new(CARGO_CMD)
         .args(["build", "--release"])
         .env(ENV_CARGO_NET_GIT_FETCH_WITH_CLI, "true")
@@ -161,24 +167,35 @@ fn build_and_install_plugin(
     let dest_path = dest_dir.join(&binary_name);
     crate::atomic_fs::copy_atomic(&built_binary, &dest_path)
         .map_err(|err| format!("Failed to copy plugin binary: {}", err))?;
+    crate::addons::model::AddonKind::Plugin.remove_wasm_artifact(plugin_name);
 
-    println!(
+    crate::runtime::info(format!(
         "Installed plugin '{}' to {} (native executable, unsandboxed)",
         plugin_name,
         dest_path.display()
-    );
+    ));
     Ok(())
 }
 
-fn install_remote_plugin(name: &str, repo_url: &str, sha256: Option<&str>) -> Result<(), String> {
+fn install_remote_plugin(
+    name: &str,
+    repo_url: &str,
+    sha256: Option<&str>,
+    reference: Option<&str>,
+) -> Result<(), String> {
     crate::install_support::validate_repo(repo_url)?;
     let work_dir = crate::install_support::temp_work_dir(PLUGIN_PREFIX, name)?;
     let temp_dir = work_dir.join("repo");
 
     let repo_display = repo_url.trim_end_matches(".git");
-    println!("Fetching plugin '{}' from {}...", name, repo_display);
+    crate::runtime::info(format!(
+        "Fetching plugin '{}' from {}...",
+        name, repo_display
+    ));
 
-    if let Err(err) = crate::install_support::clone_repository(repo_url, &temp_dir, "plugin") {
+    if let Err(err) =
+        crate::install_support::clone_repository(repo_url, &temp_dir, "plugin", reference)
+    {
         let _ = fs::remove_dir_all(&work_dir);
         return Err(err);
     }

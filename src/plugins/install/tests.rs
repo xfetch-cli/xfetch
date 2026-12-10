@@ -24,7 +24,7 @@ fn native_install_with_sha256_is_rejected() {
 // Direct url with unsafe guest name is rejected.
 #[test]
 fn direct_url_with_unsafe_guest_name_is_rejected() {
-    let err = install_plugin("https://example.com/bad%2Fname.wasm", None, None)
+    let err = install_plugin("https://example.com/bad%2Fname.wasm", None, None, None)
         .expect_err("unsafe URL-derived name must be rejected");
     assert!(
         err.contains("Invalid plugin name") && err.contains("derived from URL"),
@@ -43,6 +43,7 @@ fn direct_url_with_normal_guest_name_reaches_the_installer() {
         "https://example.com/xfetch-plugin-weather.wasm",
         None,
         Some("abc"),
+        None,
     )
     .expect_err("invalid digest must be rejected");
     assert!(

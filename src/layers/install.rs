@@ -101,11 +101,11 @@ fn install_native_file(path: &Path, name: &str, sha256: Option<&str>) -> Result<
     crate::atomic_fs::copy_atomic(path, &dest)
         .map_err(|err| format!("Failed to copy layer binary: {err}"))?;
     remove_wasm_runtime(name);
-    println!(
+    crate::runtime::info(format!(
         "Installed layer '{}' to {} (native executable, unsandboxed)",
         name,
         dest.display()
-    );
+    ));
     Ok(())
 }
 
@@ -144,7 +144,9 @@ fn build_and_install_layer(
         ));
     }
 
-    println!("Building layer '{name}' (native executable, unsandboxed)...");
+    crate::runtime::info(format!(
+        "Building layer '{name}' (native executable, unsandboxed)..."
+    ));
     let status = Command::new(CARGO_CMD)
         .args(["build", "--release"])
         .env(ENV_CARGO_NET_GIT_FETCH_WITH_CLI, "true")
@@ -181,10 +183,10 @@ fn build_and_install_layer(
     crate::atomic_fs::copy_atomic(&built, &dest)
         .map_err(|err| format!("Failed to copy layer binary: {err}"))?;
     remove_wasm_runtime(name);
-    println!(
+    crate::runtime::info(format!(
         "Installed layer '{name}' to {} (native executable, unsandboxed)",
         dest.display()
-    );
+    ));
     Ok(())
 }
 
@@ -218,9 +220,9 @@ fn install_remote_layer(name: &str, repo_url: &str, sha256: Option<&str>) -> Res
     let temp_dir = work_dir.join("repo");
 
     let repo_display = repo_url.trim_end_matches(".git");
-    println!("Fetching layer '{name}' from {repo_display}...");
+    crate::runtime::info(format!("Fetching layer '{name}' from {repo_display}..."));
 
-    if let Err(err) = crate::install_support::clone_repository(repo_url, &temp_dir, "layer") {
+    if let Err(err) = crate::install_support::clone_repository(repo_url, &temp_dir, "layer", None) {
         let _ = fs::remove_dir_all(&work_dir);
         return Err(err);
     }

@@ -24,6 +24,7 @@ pub fn init(cli: &Cli) {
     runtime::init(RuntimeFlags {
         log_level,
         log_json: cli.log_json,
+        json_output: cli.json,
         offline: cli.offline,
         no_color,
     });

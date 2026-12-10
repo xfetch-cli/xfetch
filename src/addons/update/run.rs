@@ -45,6 +45,7 @@ pub fn run(kind: AddonKind, name: Option<&str>, options: &UpdateOptions) -> Resu
 
     let entries = catalog::all(kind)?;
     let mut any = false;
+    let mut failed = 0usize;
 
     for target in targets {
         let entry = entries
@@ -98,7 +99,9 @@ pub fn run(kind: AddonKind, name: Option<&str>, options: &UpdateOptions) -> Resu
         }
 
         // Prefer the published artifact so updating does not need a toolchain.
-        // Local and URL installs keep tracking their original source.
+        // Local and URL installs keep tracking their original source. Prebuilt
+        // failures are fail-closed: a digest or metadata error never converts
+        // into an unverified source build.
         let keep_source = matches!(
             receipt.as_ref().map(|receipt| receipt.source.as_str()),
             Some("local" | "url")
@@ -119,26 +122,31 @@ pub fn run(kind: AddonKind, name: Option<&str>, options: &UpdateOptions) -> Resu
                                 from,
                                 to
                             ));
-                            continue;
                         }
                         Err(err) => {
+                            failed += 1;
                             eprintln!(
-                                "{} '{}' prebuilt update failed: {}. Rebuilding from source.",
+                                "{} '{}' prebuilt update failed: {}. Keeping the previous \
+                                 installation; use --source to rebuild from source.",
                                 title(kind),
                                 target,
                                 err
                             );
                         }
                     }
+                    continue;
                 }
                 Ok(None) => {}
                 Err(err) => {
+                    failed += 1;
                     eprintln!(
-                        "{} '{}' prebuilt lookup failed: {}. Rebuilding from source.",
+                        "{} '{}' prebuilt lookup failed: {}. Keeping the previous installation; \
+                         use --source to rebuild from source.",
                         title(kind),
                         target,
                         err
                     );
+                    continue;
                 }
             }
         }
@@ -146,6 +154,7 @@ pub fn run(kind: AddonKind, name: Option<&str>, options: &UpdateOptions) -> Resu
         let source = match resolve_source(kind, &target, receipt.as_ref(), entry.as_ref()) {
             Ok(source) => source,
             Err(err) => {
+                failed += 1;
                 eprintln!("{} '{}' skipped: {}", title(kind), target, err);
                 continue;
             }
@@ -153,6 +162,7 @@ pub fn run(kind: AddonKind, name: Option<&str>, options: &UpdateOptions) -> Resu
 
         backup_installed(kind, &target)?;
         if let Err(err) = source.install(kind, &target) {
+            failed += 1;
             eprintln!(
                 "{} '{}' update failed: {}. Keeping the previous installation.",
                 title(kind),
@@ -162,20 +172,35 @@ pub fn run(kind: AddonKind, name: Option<&str>, options: &UpdateOptions) -> Resu
             continue;
         }
 
-        receipt::record(
+        if let Err(err) = receipt::record(
             kind,
             &target,
             source.label(),
             source.repo(),
             source.path(),
             entry.as_ref(),
-        )?;
+        ) {
+            runtime::warn(format!(
+                "Updated {} '{}' but the install receipt could not be written: {}",
+                kind.label(),
+                target,
+                err
+            ));
+        }
         runtime::info(format!(
             "Updated {} '{}' ({} -> {}).",
             kind.label(),
             target,
             from,
             to
+        ));
+    }
+
+    if failed > 0 {
+        return Err(format!(
+            "{} {} update(s) failed; see the errors above.",
+            failed,
+            kind.label()
         ));
     }
 
@@ -187,24 +212,40 @@ enum UpdateSource {
     Catalog(Box<CatalogEntry>),
     Local(String),
     Url(String),
-    Repo { name: String, repo: Option<String> },
+    Repo {
+        name: String,
+        repo: Option<String>,
+        reference: Option<String>,
+    },
 }
 
 impl UpdateSource {
     fn install(&self, kind: AddonKind, name: &str) -> Result<(), String> {
         match self {
-            Self::Catalog(entry) => {
-                install_one(kind, entry.install_name(), entry.repo.as_deref(), None)
-            }
-            Self::Local(path) => install_one(kind, path, None, None),
-            Self::Url(url) => install_one(kind, url, None, None),
+            Self::Catalog(entry) => install_one(
+                kind,
+                entry.install_name(),
+                entry.repo.as_deref(),
+                None,
+                entry.reference.as_deref(),
+            ),
+            Self::Local(path) => install_one(kind, path, None, None, None),
+            Self::Url(url) => install_one(kind, url, None, None, None),
             Self::Repo {
                 name: source_name,
                 repo,
-            } => install_one(kind, source_name, repo.as_deref(), None).or_else(|_| {
+                reference,
+            } => install_one(
+                kind,
+                source_name,
+                repo.as_deref(),
+                None,
+                reference.as_deref(),
+            )
+            .or_else(|_| {
                 // Some receipts store the installed name separately from the
                 // package name; retry with the requested name.
-                install_one(kind, name, repo.as_deref(), None)
+                install_one(kind, name, repo.as_deref(), None, reference.as_deref())
             }),
         }
     }
@@ -261,6 +302,7 @@ fn resolve_source(
                 return Ok(UpdateSource::Repo {
                     name: receipt.path.clone().unwrap_or_else(|| name.to_string()),
                     repo: receipt.repo.clone(),
+                    reference: receipt.reference.clone(),
                 });
             }
             _ => {}
@@ -274,5 +316,6 @@ fn resolve_source(
     Ok(UpdateSource::Repo {
         name: name.to_string(),
         repo: receipt.and_then(|receipt| receipt.repo.clone()),
+        reference: receipt.and_then(|receipt| receipt.reference.clone()),
     })
 }
