@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-10 — v1.0.6
+## 2026-12-10 v1.0.7
 
 ### Added
 
@@ -40,6 +40,8 @@
   backup.
 - Addon install/update progress and warnings go to stderr when `--json` is
   set, so stdout stays a single JSON document.
+
+## 2026-12-07 — v1.0.6
 
 ### Added
 
