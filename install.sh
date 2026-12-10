@@ -13,6 +13,9 @@ IFS=$'\n\t'
 # ──────────────────────────────────────────────
 REPO_URL="https://github.com/xfetch-cli/xfetch.git"
 API_REPO_URL="https://github.com/xfetch-cli/api.git"
+# xfetch-api 0.3.3 commit. Bump it together with the xfetch-*-api versions
+# in Cargo.toml. XFETCH_API_REF overrides it for local testing.
+API_REF="${XFETCH_API_REF:-83ed863cd3c8bce79c2a5a94022959be24bb6abb}"
 REPO_RAW="https://raw.githubusercontent.com/xfetch-cli/xfetch/main"
 
 PROJECT="xfetch"
@@ -164,6 +167,8 @@ Environment variables:
   CONFIG_DIR              Same as --config-dir
   DATA_DIR                Data files directory
   XFETCH_ANDROID_WASM=1   Build wasm support on Android (experimental)
+  XFETCH_API_REF          API git commit to check out (default: the pinned
+                          xfetch-api 0.3.3 commit). Override for local testing.
 
 Examples:
   # Quick install (remote, no sudo needed)
@@ -691,10 +696,14 @@ ensure_api_dependency() {
         return 0
     fi
 
-    log "Cloning API dependency from ${API_REPO_URL}..."
-    git clone --depth 1 "${API_REPO_URL}" "${api_dir}" \
-        || die "Could not clone ${API_REPO_URL} into ${api_dir}. Clone it next to the xfetch checkout and retry."
-    ok "API dependency cloned."
+    log "Fetching API dependency at ${API_REF:0:12} from ${API_REPO_URL}..."
+    if ! git init -q "${api_dir}" \
+        || ! git -C "${api_dir}" remote add origin "${API_REPO_URL}" \
+        || ! git -C "${api_dir}" fetch --depth 1 origin "${API_REF}" \
+        || ! git -C "${api_dir}" checkout -q --detach FETCH_HEAD; then
+        die "Could not fetch API commit ${API_REF} from ${API_REPO_URL} into ${api_dir}. Clone it next to the xfetch checkout, check out ${API_REF}, and retry."
+    fi
+    ok "API dependency ready at ${API_REF:0:12}."
 }
 
 build_project() {

@@ -437,7 +437,7 @@ makepkg -si</code></pre>
   and <code>gh</code>):
 </p>
 
-<pre><code class="language-bash">VERSION=1.0.5
+<pre><code class="language-bash">VERSION=1.0.6
 ASSET="xfetch-${VERSION}-x86_64-unknown-linux-gnu.tar.gz"
 BASE="https://github.com/xfetch-cli/xfetch/releases/download/v${VERSION}"
 
@@ -497,9 +497,22 @@ gh attestation verify "${ASSET}" --repo xfetch-cli/xfetch</code></pre>
   binaries, so the signature check does not apply to it; the same is true for
   <code>cargo install</code>, Homebrew and AUR installs, whose integrity is
   guaranteed by the registry or package manager you use. The Windows prebuilt
-  installer (<code>install-prebuilt.ps1</code>) verifies <code>SHA256SUMS</code>
-  but does not yet verify the cosign bundle.
+  installer (<code>install-prebuilt.ps1</code>) enforces the same SHA-256 and
+  cosign policy from v1.0.1 onward: it verifies <code>SHA256SUMS</code> and,
+  when the bundle is present and <code>cosign</code> is on <code>PATH</code>,
+  verifies <code>SHA256SUMS.bundle</code> with the keyless OIDC identity and
+  issuer shown above.
 </p>
+
+<p>
+  Windows installer options:
+</p>
+
+<ul>
+  <li><code>-RequireSignature</code> makes a missing <code>SHA256SUMS.bundle</code> or a missing <code>cosign</code> fatal. It cannot be combined with <code>-NoChecksum</code>.</li>
+  <li><code>-AllowUnsigned</code> accepts a v1.0.1+ release whose bundle is missing (SHA-256 only). It does <em>not</em> accept an invalid signature.</li>
+  <li><code>-NoChecksum</code> disables <strong>both</strong> the SHA-256 and signature checks and prints a loud warning.</li>
+</ul>
 
 <hr>
 

@@ -74,6 +74,9 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
 
 $RepoUrl = "https://github.com/xfetch-cli/xfetch.git"
 $ApiRepoUrl = "https://github.com/xfetch-cli/api.git"
+# Pinned xfetch-api commit (xfetch-api 0.3.3); override with $env:XFETCH_API_REF.
+# Bump this together with the xfetch-api dependency versions in Cargo.toml.
+$ApiRef = if ($env:XFETCH_API_REF) { $env:XFETCH_API_REF } else { "83ed863cd3c8bce79c2a5a94022959be24bb6abb" }
 $TempRoot = Join-Path $env:TEMP "xfetch_install"
 $TempDir = Join-Path $TempRoot "xfetch"
 
@@ -95,12 +98,26 @@ catch {
 
 # The xfetch crate resolves its API dependencies through ../api, so the API
 # repository must be checked out next to it (the layout CI uses).
-Write-Host "Cloning API dependency..." -ForegroundColor Cyan
-try {
-    git clone --depth 1 $ApiRepoUrl (Join-Path $TempRoot "api")
+Write-Host "Checking out API dependency..." -ForegroundColor Cyan
+$ApiDir = Join-Path $TempRoot "api"
+git init -q $ApiDir
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Failed to initialize the API dependency checkout. Ensure git is installed." -ForegroundColor Red
+    exit 1
 }
-catch {
-    Write-Host "Failed to clone the API dependency. Ensure git is installed." -ForegroundColor Red
+git -C $ApiDir remote add origin $ApiRepoUrl
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Failed to configure the API dependency checkout. Ensure git is installed." -ForegroundColor Red
+    exit 1
+}
+git -C $ApiDir fetch --depth 1 origin $ApiRef
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Failed to fetch API commit $ApiRef. Ensure git is installed and the commit exists." -ForegroundColor Red
+    exit 1
+}
+git -C $ApiDir checkout -q --detach FETCH_HEAD
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Failed to check out API commit $ApiRef." -ForegroundColor Red
     exit 1
 }
 

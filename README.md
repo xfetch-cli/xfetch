@@ -154,21 +154,20 @@ dependencies and the Rust package, without falling back to pacman.
 - **Share mode**: `xfetch --share` prints a plain report without logo, icons or colors and hides sensitive modules by default; add more with `share_hide` in the config.
 - **Interactive TUI**: `xfetch --tui` edits the config with a live preview, addon options, module groups and the JSONC file preserved on save.
 
-<h3>What's new in 1.0.5</h3>
+<h3>What's new in 1.0.6</h3>
 
-- **Interactive TUI**: `xfetch --tui` now edits the logo, `custom_x`, palette
-  and runtime fields, module groups/order, plugin/effect/extension options and
-  installed commands. It creates a missing JSONC config on save and preserves
-  comments and unknown fields.
-- **Addon admin API**: the plugin, effect, command and extension APIs gained
-  `describe`, so the TUI can show and edit addon options and extension
-  resources. All four API crates are published as `0.3.2`.
-- **Share mode**: `xfetch --share` prints a shareable, privacy-filtered report
-  with optional `share_hide` rules.
-- **Security hardening**: restore path confinement, validated theme keys,
-  SHA-256-required remote wasm downloads and cosign verification for updates.
-- **Reliability**: atomic cache writes with limits, validated daemon PID files,
-  structural JSONC edits and clearer invalid-config warnings.
+- **Layers**: Complete features installed as `xfetch <name>`, with `pre_fetch`
+  and `post_render` fetch hooks and the central `xfetch-layers` routing catalog.
+- **Extended modules**: `cpu:temp`, `cpu:power`, `disk:health`, `disk:io`,
+  `disk:inodes`, `dns` and `wifi`, backed by sinf 0.1.1.
+- **Android/Termux**: `install.sh` supports Termux and proot-distro, defaults to
+  a no-wasm build on Android and handles X Linux through `xpm`.
+- **Installer robustness**: Rust >= 1.97 detection and repair, system
+  dependencies installed before Rust, and non-interactive `--yes` provisioning.
+- **Addon APIs**: the plugin, effect, extension and layer API crates are
+  published as `0.3.3`; `xfetch-api-common` remains `0.3.2`.
+- **Security**: wasmtime/wasmtime-wasi and serde_json RUSTSEC fixes, plus Wi-Fi
+  SSID sanitization.
 
 <h2 id="configuration" align="center"> Configuration </h2>
 
