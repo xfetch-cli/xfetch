@@ -6,7 +6,7 @@
 #
 # Usage:
 #   irm https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install-prebuilt.ps1 | iex
-#   .\install-prebuilt.ps1 -Version 1.0.6 -BinDir C:\tools\bin
+#   .\install-prebuilt.ps1 -Version 1.0.7 -BinDir C:\tools\bin
 #   .\install-prebuilt.ps1 -RequireSignature
 #   .\install-prebuilt.ps1 -AllowUnsigned
 #   .\install-prebuilt.ps1 -NoChecksum -NoPath
@@ -119,7 +119,7 @@ if ($PSVersionTable.PSVersion.Major -lt 6) {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 }
 
-# Accept -Version v1.0.6 as well as 1.0.6.
+# Accept -Version v1.0.7 as well as 1.0.7.
 if ($Version) {
     $Version = $Version -replace '^v', ''
 }
