@@ -135,6 +135,12 @@ yay -S xfetch-core-bin   # precompiled binary
 yay -S xfetch-git        # build from source
 ```
 
+**X Linux (AUR, via xpm-aur):**
+```bash
+xpm-aur -S xfetch-core-bin   # precompiled binary
+xpm-aur -S xfetch-git        # build from source
+```
+
 **X Linux:** the installer detects `ID=x` and uses `xpm` for missing build
 dependencies and the Rust package, without falling back to pacman.
 
