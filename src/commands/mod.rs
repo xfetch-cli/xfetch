@@ -44,11 +44,13 @@ pub fn command_binary_name(name: &str) -> String {
 }
 
 /// Installed wasm artifact name: `xfetch-command-<name>.wasm`.
+///
+/// Wasm names never carry the native `.exe` suffix on Windows.
 pub fn command_wasm_name(name: &str) -> String {
-    format!("{}.wasm", command_binary_name(name))
+    format!("{}{}.wasm", COMMAND_PREFIX, name)
 }
 
 /// Sidecar manifest name next to the wasm artifact.
 pub fn command_manifest_name(name: &str) -> String {
-    format!("{}.json", command_binary_name(name))
+    format!("{}{}.json", COMMAND_PREFIX, name)
 }

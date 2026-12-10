@@ -45,13 +45,17 @@ pub fn plugin_binary_name(plugin_name: &str) -> String {
 }
 
 /// Installed wasm artifact name: `xfetch-plugin-<name>.wasm`.
+///
+/// Wasm names never carry the native `.exe` suffix on Windows: the installers
+/// write `<prefix><name>.wasm` on every platform, and the runtime resolves the
+/// same name.
 pub fn plugin_wasm_name(plugin_name: &str) -> String {
-    format!("{}.wasm", plugin_binary_name(plugin_name))
+    format!("{}{}.wasm", PLUGIN_PREFIX, plugin_name)
 }
 
 /// Sidecar manifest name next to the wasm artifact.
 pub fn plugin_manifest_name(plugin_name: &str) -> String {
-    format!("{}.json", plugin_binary_name(plugin_name))
+    format!("{}{}.json", PLUGIN_PREFIX, plugin_name)
 }
 
 fn extract_plugin_name(path: &Path) -> Option<String> {
@@ -61,7 +65,9 @@ fn extract_plugin_name(path: &Path) -> Option<String> {
     if name.ends_with(".json") || name.ends_with(".bak") {
         return None;
     }
-    let name = name.strip_suffix(".wasm").unwrap_or(name);
+    if let Some(name) = name.strip_suffix(".wasm") {
+        return Some(name.to_string());
+    }
     if cfg!(target_os = "windows") {
         name.strip_suffix(EXE_EXT).map(|n| n.to_string())
     } else {

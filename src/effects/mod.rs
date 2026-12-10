@@ -53,13 +53,15 @@ pub fn effect_binary_name(name: &str) -> String {
 }
 
 /// Installed wasm artifact name: `xfetch-effect-<name>.wasm`.
+///
+/// Wasm names never carry the native `.exe` suffix on Windows.
 pub fn effect_wasm_name(name: &str) -> String {
-    format!("{}.wasm", effect_binary_name(name))
+    format!("{}{}.wasm", EFFECT_PREFIX, name)
 }
 
 /// Sidecar manifest name next to the wasm artifact.
 pub fn effect_manifest_name(name: &str) -> String {
-    format!("{}.json", effect_binary_name(name))
+    format!("{}{}.json", EFFECT_PREFIX, name)
 }
 
 fn extract_effect_name(path: &Path) -> Option<String> {
@@ -69,7 +71,9 @@ fn extract_effect_name(path: &Path) -> Option<String> {
     if name.ends_with(".json") || name.ends_with(".bak") {
         return None;
     }
-    let name = name.strip_suffix(".wasm").unwrap_or(name);
+    if let Some(name) = name.strip_suffix(".wasm") {
+        return Some(name.to_string());
+    }
     if cfg!(target_os = "windows") {
         name.strip_suffix(EXE_EXT).map(|n| n.to_string())
     } else {
