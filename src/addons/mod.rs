@@ -8,6 +8,7 @@
 pub mod catalog;
 pub mod install;
 pub mod model;
+pub mod prebuilt;
 pub mod receipt;
 pub mod report;
 pub mod update;

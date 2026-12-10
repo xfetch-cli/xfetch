@@ -1,6 +1,47 @@
 # Changelog
 
-## v1.0.6
+## 2026-12-10 v1.0.7
+
+### Added
+
+- Remote addon installs and updates now prefer published prebuilt artifacts.
+  Wasm addons use `artifact_url` + `sha256` from `xfetch-<kind>.json`; native
+  addons use per-target URLs and digests from `xfetch-artifacts.json`. Fresh
+  machines no longer need Git or a Rust toolchain for remote installs. Native
+  artifacts are published for Linux x86_64/aarch64, macOS x86_64/aarch64 and
+  Windows x86_64.
+- `install --all` downloads prebuilt artifacts by default; `--source` restores
+  the source build and `--prebuilt` requires a published artifact.
+- `install --all` keeps going after individual failures and prints a final
+  list of installed, already installed and not installed addons for both
+  prebuilt and source installs. JSON output adds `skipped` and `failed`.
+- Addon `update` prefers prebuilt artifacts. It falls back to the recorded
+  source only when no artifact is published for the platform or when
+  `--source` is used, and source builds now pin the catalog `ref` (branch, tag
+  or commit) instead of cloning the default branch.
+
+### Fixed
+
+- Updated `serde` to 1.0.230 after the 1.0.229 release was yanked.
+- Addon `update` is fail-closed on prebuilt metadata or SHA-256 errors: it
+  keeps the installed version, reports the error and exits non-zero instead of
+  silently rebuilding from source with an unpinned revision.
+- Installing or updating an addon over the other runtime now removes the stale
+  artifact (native binary, or wasm plus sidecar) so the new runtime is the one
+  that runs. Update backups snapshot both runtimes and `rollback` restores the
+  previous one.
+- Catalog-supplied install names are validated before being used in file
+  paths, rejecting separators, `.`/`..` and other unsafe characters.
+- `install --all` rejects `--repo` instead of silently ignoring it and
+  installing from the official catalog.
+- `update` exits non-zero when any addon could not be updated.
+- A receipt write failure after a successful install or update is reported as
+  a warning instead of a failure, and each update attempt keeps a single
+  backup.
+- Addon install/update progress and warnings go to stderr when `--json` is
+  set, so stdout stays a single JSON document.
+
+## 2026-12-07 — v1.0.6
 
 ### Added
 

@@ -207,7 +207,7 @@ python3 scripts/generate_attributions.py
 | `serde` | 1.0.229 | MIT OR Apache-2.0 | yes | <https://github.com/serde-rs/serde> |
 | `serde_core` | 1.0.229 | MIT OR Apache-2.0 | no | <https://github.com/serde-rs/serde> |
 | `serde_derive` | 1.0.229 | MIT OR Apache-2.0 | no | <https://github.com/serde-rs/serde> |
-| `serde_json` | 1.0.154 | MIT OR Apache-2.0 | yes | <https://github.com/serde-rs/json> |
+| `serde_json` | 1.0.157 | MIT OR Apache-2.0 | yes | <https://github.com/serde-rs/json> |
 | `serde_spanned` | 1.1.3 | MIT OR Apache-2.0 | no | <https://github.com/toml-rs/toml> |
 | `sha2` | 0.10.9 | MIT OR Apache-2.0 | no | <https://github.com/RustCrypto/hashes> |
 | `sha2` | 0.11.1 | MIT OR Apache-2.0 | yes | <https://github.com/RustCrypto/hashes> |
@@ -326,10 +326,11 @@ python3 scripts/generate_attributions.py
 | `witx` | 0.9.1 | Apache-2.0 | no | <https://github.com/WebAssembly/WASI> |
 | `writeable` | 0.6.4 | Unicode-3.0 | no | <https://github.com/unicode-org/icu4x> |
 | `xattr` | 1.7.0 | MIT OR Apache-2.0 | no | <https://github.com/Stebalien/xattr> |
-| `xfetch-api-common` | 0.3.1 | GPL-3.0-only | no | <https://github.com/xfetch-cli/api> |
-| `xfetch-effect-api` | 0.3.2 | GPL-3.0-only | yes | <https://github.com/xfetch-cli/api> |
-| `xfetch-extension-api` | 0.3.2 | GPL-3.0-only | yes | <https://github.com/xfetch-cli/api> |
-| `xfetch-plugin-api` | 0.3.2 | GPL-3.0-only | yes | <https://github.com/xfetch-cli/api> |
+| `xfetch-api-common` | 0.3.2 | GPL-3.0-only | no | <https://github.com/xfetch-cli/api> |
+| `xfetch-effect-api` | 0.3.3 | GPL-3.0-only | yes | <https://github.com/xfetch-cli/api> |
+| `xfetch-extension-api` | 0.3.3 | GPL-3.0-only | yes | <https://github.com/xfetch-cli/api> |
+| `xfetch-layer-api` | 0.3.3 | GPL-3.0-only | yes | <https://github.com/xfetch-cli/api> |
+| `xfetch-plugin-api` | 0.3.3 | GPL-3.0-only | yes | <https://github.com/xfetch-cli/api> |
 | `yoke` | 0.8.4 | Unicode-3.0 | no | <https://github.com/unicode-org/icu4x> |
 | `yoke-derive` | 0.8.4 | Unicode-3.0 | no | <https://github.com/unicode-org/icu4x> |
 | `zerocopy` | 0.8.63 | BSD-2-Clause OR Apache-2.0 OR MIT | no | <https://github.com/google/zerocopy> |

@@ -37,10 +37,10 @@ fn confirm_build() -> Result<bool, String> {
 /// Build commands are not sandboxed: they run on the host with the invoking
 /// user's privileges, so the exact command is printed before execution.
 pub fn run_build(dir: &Path, command: &str) -> Result<(), String> {
-    println!("Wasm build command in '{}':", dir.display());
-    println!("  {}", command);
-    println!(
-        "WARNING: manifest build commands run on the host, unsandboxed, with your user privileges."
+    crate::runtime::warn(format!("Wasm build command in '{}':", dir.display()));
+    crate::runtime::warn(format!("  {}", command));
+    crate::runtime::warn(
+        "WARNING: manifest build commands run on the host, unsandboxed, with your user privileges.",
     );
     if !confirm_build()? {
         return Err(

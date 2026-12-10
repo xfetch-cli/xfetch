@@ -19,6 +19,7 @@ pub fn install_extension(
     name_or_path: &str,
     repo: Option<&str>,
     sha256: Option<&str>,
+    reference: Option<&str>,
 ) -> Result<(), String> {
     // Direct URL: download a prebuilt wasm artifact from a release.
     if crate::install_support::is_url(name_or_path) {
@@ -34,7 +35,7 @@ pub fn install_extension(
                 name, name_or_path, err
             )
         })?;
-        return crate::wasm::install::download_and_install(
+        crate::wasm::install::download_and_install(
             name_or_path,
             None,
             sha256,
@@ -42,7 +43,9 @@ pub fn install_extension(
             EXTENSION_PREFIX,
             &name,
             "extension",
-        );
+        )?;
+        crate::addons::model::AddonKind::Extension.remove_native_artifact(&name);
+        return Ok(());
     }
 
     // Direct wasm file.
@@ -50,14 +53,16 @@ pub fn install_extension(
     if direct.is_file() && crate::wasm::is_wasm_file(&direct) {
         let name = crate::install_support::name_from_wasm_file(&direct, EXTENSION_PREFIX)
             .ok_or_else(|| format!("Cannot derive an extension name from '{}'", name_or_path))?;
-        return crate::wasm::install::install_file(
+        crate::wasm::install::install_file(
             &direct,
             sha256,
             &default_extension_dir(),
             EXTENSION_PREFIX,
             &name,
             "extension",
-        );
+        )?;
+        crate::addons::model::AddonKind::Extension.remove_native_artifact(&name);
+        return Ok(());
     }
 
     if direct.is_file() && sha256.is_some() {
@@ -75,9 +80,9 @@ pub fn install_extension(
         Err(_) if repo.is_some() || crate::install_support::has_path_separator(name_or_path) => {
             let default_repo = DEFAULT_EXTENSION_REPO;
             let repo_url = repo.unwrap_or(default_repo);
-            install_remote_extension(name_or_path, repo_url, sha256)
+            install_remote_extension(name_or_path, repo_url, sha256, reference)
         }
-        Err(_) => install_remote_extension(name_or_path, DEFAULT_EXTENSION_REPO, sha256),
+        Err(_) => install_remote_extension(name_or_path, DEFAULT_EXTENSION_REPO, sha256, reference),
     }
 }
 
@@ -99,6 +104,7 @@ fn build_and_install_extension(
         &default_extension_dir(),
         EXTENSION_PREFIX,
     )? {
+        crate::addons::model::AddonKind::Extension.remove_native_artifact(ext_name);
         return Ok(());
     }
     if sha256.is_some() {
@@ -123,10 +129,10 @@ fn build_and_install_extension(
         ));
     }
 
-    println!(
+    crate::runtime::info(format!(
         "Building extension '{}' (native executable, unsandboxed)...",
         ext_name
-    );
+    ));
     let status = Command::new(CARGO_CMD)
         .args(["build", "--release"])
         .env(ENV_CARGO_NET_GIT_FETCH_WITH_CLI, "true")
@@ -166,12 +172,13 @@ fn build_and_install_extension(
     let dest_path = dest_dir.join(&binary_name);
     crate::atomic_fs::copy_atomic(&built_binary, &dest_path)
         .map_err(|err| format!("Failed to copy extension binary: {}", err))?;
+    crate::addons::model::AddonKind::Extension.remove_wasm_artifact(ext_name);
 
-    println!(
+    crate::runtime::info(format!(
         "Installed extension '{}' to {} (native executable, unsandboxed)",
         ext_name,
         dest_path.display()
-    );
+    ));
     Ok(())
 }
 
@@ -179,15 +186,21 @@ fn install_remote_extension(
     name: &str,
     repo_url: &str,
     sha256: Option<&str>,
+    reference: Option<&str>,
 ) -> Result<(), String> {
     crate::install_support::validate_repo(repo_url)?;
     let work_dir = crate::install_support::temp_work_dir(EXTENSION_PREFIX, name)?;
     let temp_dir = work_dir.join("repo");
 
     let repo_display = repo_url.trim_end_matches(".git");
-    println!("Fetching extension '{}' from {}...", name, repo_display);
+    crate::runtime::info(format!(
+        "Fetching extension '{}' from {}...",
+        name, repo_display
+    ));
 
-    if let Err(err) = crate::install_support::clone_repository(repo_url, &temp_dir, "extension") {
+    if let Err(err) =
+        crate::install_support::clone_repository(repo_url, &temp_dir, "extension", reference)
+    {
         let _ = fs::remove_dir_all(&work_dir);
         return Err(err);
     }

@@ -4,6 +4,104 @@ use crate::addons::model::{AddonEntry, AddonKind};
 use crate::config::Config;
 use crate::runtime;
 
+/// Reason used for addons that were already present before `install --all`.
+pub const ALREADY_INSTALLED: &str = "already installed";
+
+/// One addon that was not installed during an `install --all` run.
+#[derive(Debug, Clone)]
+pub struct SkippedAddon {
+    pub name: String,
+    pub reason: String,
+}
+
+impl SkippedAddon {
+    pub fn new(name: impl Into<String>, reason: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            reason: reason.into(),
+        }
+    }
+
+    pub fn already_installed(name: impl Into<String>) -> Self {
+        Self::new(name, ALREADY_INSTALLED)
+    }
+
+    pub fn is_already_installed(&self) -> bool {
+        self.reason == ALREADY_INSTALLED
+    }
+}
+
+/// Result of an `install --all` run, shared by prebuilt and source installs.
+#[derive(Debug, Default)]
+pub struct InstallReport {
+    pub installed: Vec<String>,
+    pub skipped: Vec<SkippedAddon>,
+}
+
+impl InstallReport {
+    pub fn failures(&self) -> impl Iterator<Item = &SkippedAddon> {
+        self.skipped
+            .iter()
+            .filter(|skipped| !skipped.is_already_installed())
+    }
+
+    pub fn already_installed(&self) -> impl Iterator<Item = &SkippedAddon> {
+        self.skipped
+            .iter()
+            .filter(|skipped| skipped.is_already_installed())
+    }
+
+    pub fn failure_count(&self) -> usize {
+        self.failures().count()
+    }
+}
+
+/// Prints the final installed/not-installed list for `install --all`.
+pub fn print_install_summary(kind: AddonKind, report: &InstallReport) {
+    if runtime::quiet() {
+        return;
+    }
+
+    println!();
+    println!(
+        "Installed {} ({}):",
+        kind.plural_label(),
+        report.installed.len()
+    );
+    if report.installed.is_empty() {
+        println!("  none");
+    } else {
+        for name in &report.installed {
+            println!("  {}", name);
+        }
+    }
+
+    let already = report.already_installed().collect::<Vec<_>>();
+    if !already.is_empty() {
+        println!();
+        println!("Already installed ({}):", already.len());
+        for skipped in already {
+            println!("  {}", skipped.name);
+        }
+    }
+
+    let failures = report.failures().collect::<Vec<_>>();
+    println!();
+    println!("Not installed ({}):", failures.len());
+    if failures.is_empty() {
+        println!("  none");
+    } else {
+        for skipped in failures {
+            let reason = skipped
+                .reason
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            println!("  {}  ({})", skipped.name, reason);
+        }
+    }
+}
+
 /// Prints the installed addon list. The default layout is unchanged for
 /// scripts; `verbose` adds kind, runtime, version, capabilities and state.
 pub fn print_list(kind: AddonKind, entries: &[AddonEntry], verbose: bool) {
@@ -127,5 +225,31 @@ fn title(kind: AddonKind) -> &'static str {
         AddonKind::Extension => "Extension",
         AddonKind::Command => "Command",
         AddonKind::Layer => "Layer",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn separates_failures_from_already_installed() {
+        let mut report = InstallReport::default();
+        report.installed.push("fresh".to_string());
+        report
+            .skipped
+            .push(SkippedAddon::already_installed("present"));
+        report
+            .skipped
+            .push(SkippedAddon::new("broken", "download failed"));
+
+        assert_eq!(report.failure_count(), 1);
+        let failures = report.failures().collect::<Vec<_>>();
+        assert_eq!(failures.len(), 1);
+        assert_eq!(failures[0].name, "broken");
+        assert!(failures[0].reason.contains("download failed"));
+        let present = report.already_installed().collect::<Vec<_>>();
+        assert_eq!(present.len(), 1);
+        assert_eq!(present[0].name, "present");
     }
 }

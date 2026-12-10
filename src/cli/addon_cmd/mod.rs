@@ -26,6 +26,8 @@ pub fn run(
             manifest,
             all,
             force,
+            prebuilt,
+            source,
         } => install::install_addon(
             kind,
             install::AddonInstallRequest {
@@ -36,6 +38,8 @@ pub fn run(
                 manifest,
                 all,
                 force,
+                prebuilt,
+                source,
             },
             cli.json,
         ),
@@ -44,7 +48,8 @@ pub fn run(
             all,
             check,
             force,
-        } => update::update_addon(kind, name, all, check, force, cli.json),
+            source,
+        } => update::update_addon(kind, name, all, check, force, source, cli.json),
         AddonCommands::Rollback { name } => update::rollback(kind, &name, cli.json),
         AddonCommands::List { verbose } => manage::list(kind, verbose, cli.json, &config),
         AddonCommands::Info { name } => manage::info(kind, &name, cli.json, &config),

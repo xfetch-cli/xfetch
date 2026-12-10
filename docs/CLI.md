@@ -374,8 +374,8 @@ xfetch extension install config-roulette</code></pre>
     <tr><th>Action</th><th>Usage</th><th>Notes</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>install</code></td><td><code>install [PATH] [--repo &lt;URL&gt;] [--sha256 &lt;HEX&gt;] [--name &lt;NAME&gt;] [--manifest &lt;FILE&gt;] [--all] [--force]</code></td><td>Install from a catalog name, local directory, repository, direct wasm file or URL.</td></tr>
-    <tr><td><code>update</code></td><td><code>update [NAME] [--all] [--check] [--force]</code></td><td>Rebuild native addons from the recorded source; keep <code>.bak</code> for rollback.</td></tr>
+    <tr><td><code>install</code></td><td><code>install [PATH] [--repo &lt;URL&gt;] [--sha256 &lt;HEX&gt;] [--name &lt;NAME&gt;] [--manifest &lt;FILE&gt;] [--all] [--force] [--prebuilt] [--source]</code></td><td>Install from a catalog name, local directory, repository, direct wasm file or URL. Remote catalog names download the published prebuilt artifact; <code>--source</code> builds from source and <code>--prebuilt</code> refuses to fall back to a build. <code>--all</code> continues after individual failures and prints the installed/not-installed summary.</td></tr>
+    <tr><td><code>update</code></td><td><code>update [NAME] [--all] [--check] [--force] [--source]</code></td><td>Update from the published prebuilt artifact, or rebuild native addons from the recorded source with <code>--source</code>; keep <code>.bak</code> for rollback.</td></tr>
     <tr><td><code>rollback</code></td><td><code>rollback &lt;NAME&gt;</code></td><td>Restore the previous artifact and receipt.</td></tr>
     <tr><td><code>list</code></td><td><code>list [--verbose]</code></td><td>List installed addons. <code>--verbose</code> adds capabilities and limits.</td></tr>
     <tr><td><code>info</code></td><td><code>info &lt;NAME&gt;</code></td><td>Show metadata, capabilities, limits and the config snippet.</td></tr>
@@ -647,8 +647,8 @@ xfetch update --rollback --bin-dir ~/.local/bin</code></pre>
 <pre><code class="language-json">{
   "schema_version": 1,
   "status": "update-available",
-  "current": "1.0.4",
-  "latest": "1.0.5",
+  "current": "1.0.5",
+  "latest": "1.0.6",
   "method": "prebuilt",
   "command": "xfetch update --prebuilt",
   "update_available": true
@@ -681,7 +681,7 @@ xfetch doctor --image</code></pre>
 
 <pre><code class="language-json">{
   "schema_version": 1,
-  "version": "1.0.5",
+  "version": "1.0.6",
   "platform": {
     "os": "linux",
     "arch": "x86_64",
@@ -866,7 +866,7 @@ xfetch --json --restore</code></pre>
   "created_unix": 1793987313,
   "created_unix_ms": 1793987313123,
   "created_utc": "2026-11-06T18:48:33Z",
-  "xfetch_version": "1.0.5",
+  "xfetch_version": "1.0.6",
   "config_path": "/home/user/.config/xfetch/config.jsonc",
   "theme": "nord",
   "theme_path": "/home/user/.config/xfetch/themes/nord.jsonc",

@@ -41,7 +41,10 @@ pub fn download_and_install(
         ));
     };
 
-    println!("Downloading wasm {} '{}' from {}...", label, name, url);
+    crate::runtime::info(format!(
+        "Downloading wasm {} '{}' from {}...",
+        label, name, url
+    ));
 
     let mut response = ureq::get(url)
         .config()
@@ -73,7 +76,7 @@ pub fn download_and_install(
             label, name, url, err
         )
     })?;
-    println!("Verified SHA-256 {}", expected);
+    crate::runtime::info(format!("Verified SHA-256 {}", expected));
 
     fs::create_dir_all(dest_dir)
         .map_err(|err| format!("Failed to create {} directory: {}", label, err))?;
@@ -100,11 +103,11 @@ pub fn download_and_install(
         .map_err(|err| format!("Failed to write manifest '{}': {}", sidecar.display(), err))?;
     }
 
-    println!(
+    crate::runtime::info(format!(
         "Installed wasm {} '{}' to {}",
         label,
         name,
         wasm_dest.display()
-    );
+    ));
     Ok(())
 }

@@ -23,8 +23,23 @@
 <pre><code class="language-bash">xfetch effects install ./effects/decrypt</code></pre>
 
 <p>
+  Remote name installs download the published prebuilt artifact (wasm
+  <code>artifact_url</code> or the per-target <code>xfetch-artifacts.json</code>
+  entry) so no Rust toolchain is needed. Use <code>--prebuilt</code> to require
+  a published artifact, and <code>--source</code> to build from source instead.
+</p>
+
+<p>
+  <code>install --all</code> continues when one addon fails and prints a final
+  list of installed, already installed and not installed addons for both
+  prebuilt and <code>--source</code> installs.
+</p>
+
+<p>
   Installs and updates write an <code>.install.json</code> receipt next to the
   effect and keep the previous artifact as <code>.bak</code> for rollback.
+  Updates prefer the prebuilt artifact; <code>update --source</code> rebuilds
+  from the recorded source.
 </p>
 
 <p>
@@ -91,7 +106,7 @@ xfetch effects install ./effects/wasm-python-pulse</code></pre>
   checked-in, built and direct-file wasm installs. A manifest
   <code>sha256</code> field is checked too, but it is integrity-only because
   it shares the artifact's origin. A mismatch aborts the install; an unpinned
-  download prints an unverified integrity warning.
+  download is refused.
 </p>
 
 <p>
