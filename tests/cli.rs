@@ -180,6 +180,62 @@ fn addon_json_and_unified_command() {
 }
 
 #[test]
+fn wasm_addon_install_list_info_and_remove() {
+    let dir = temp_dir("wasm-addons");
+    let artifact = dir.join("demo.wasm");
+    fs::write(&artifact, b"\0asm\x01\0\0\0").unwrap();
+
+    for (kind, name) in [
+        ("plugin", "demo-wasm-plugin"),
+        ("effect", "demo-wasm-effect"),
+        ("extension", "demo-wasm-extension"),
+        ("command", "demo-wasm-command"),
+    ] {
+        let source = artifact.to_str().unwrap();
+        let install = command(
+            &dir,
+            &["addon", kind, "install", source, "--name", name, "--json"],
+        );
+        assert!(
+            install.status.success(),
+            "{} install failed: {}",
+            kind,
+            String::from_utf8_lossy(&install.stderr)
+        );
+        assert_eq!(stdout_json(&install)["name"], name);
+
+        let list = command(&dir, &["--json", "addon", kind, "list"]);
+        assert!(list.status.success(), "{} list failed", kind);
+        let value = stdout_json(&list);
+        assert!(
+            value["addons"]
+                .as_array()
+                .is_some_and(|entries| entries.iter().any(|entry| entry["name"] == name)),
+            "{} wasm artifact is not listed",
+            kind
+        );
+
+        let info = command(&dir, &["--json", "addon", kind, "info", name]);
+        assert!(
+            info.status.success(),
+            "{} info failed: {}",
+            kind,
+            String::from_utf8_lossy(&info.stderr)
+        );
+
+        let remove = command(&dir, &["addon", kind, "remove", name]);
+        assert!(
+            remove.status.success(),
+            "{} remove failed: {}",
+            kind,
+            String::from_utf8_lossy(&remove.stderr)
+        );
+    }
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn offline_blocks_network_and_exit_codes() {
     let dir = temp_dir("offline");
     let search = command(&dir, &["--offline", "plugin", "search", "logo"]);

@@ -110,7 +110,9 @@ fn extract_command_name(path: &Path) -> Option<String> {
     if name.ends_with(".json") || name.ends_with(".bak") {
         return None;
     }
-    let name = name.strip_suffix(".wasm").unwrap_or(name);
+    if let Some(name) = name.strip_suffix(".wasm") {
+        return Some(name.to_string());
+    }
     if cfg!(target_os = "windows") {
         name.strip_suffix(EXE_EXT).map(str::to_string)
     } else {

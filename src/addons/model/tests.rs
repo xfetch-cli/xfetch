@@ -61,3 +61,29 @@ fn info_plugin_enabled_only_when_module_is_present() {
         .push(ModuleConfig::Simple("plugin:weather".to_string()));
     assert!(is_enabled(AddonKind::Plugin, "weather", &config));
 }
+
+// Wasm artifacts use the same name on every platform. Appending the native
+// `.exe` suffix on Windows made installers, listers and runners disagree.
+#[test]
+fn wasm_names_do_not_include_the_windows_executable_suffix() {
+    for (kind, prefix) in [
+        (AddonKind::Plugin, "xfetch-plugin-"),
+        (AddonKind::Effect, "xfetch-effect-"),
+        (AddonKind::Extension, "xfetch-extension-"),
+        (AddonKind::Command, "xfetch-command-"),
+        (AddonKind::Layer, "xfetch-layer-"),
+    ] {
+        assert_eq!(
+            kind.wasm_name("demo"),
+            format!("{}demo.wasm", prefix),
+            "{} wasm name",
+            kind.label()
+        );
+        assert_eq!(
+            kind.manifest_name("demo"),
+            format!("{}demo.json", prefix),
+            "{} manifest name",
+            kind.label()
+        );
+    }
+}

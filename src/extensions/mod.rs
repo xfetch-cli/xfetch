@@ -30,13 +30,15 @@ pub fn extension_binary_name(name: &str) -> String {
 }
 
 /// Installed wasm artifact name: `xfetch-extension-<name>.wasm`.
+///
+/// Wasm names never carry the native `.exe` suffix on Windows.
 pub fn extension_wasm_name(name: &str) -> String {
-    format!("{}.wasm", extension_binary_name(name))
+    format!("{}{}.wasm", EXTENSION_PREFIX, name)
 }
 
 /// Sidecar manifest name next to the wasm artifact.
 pub fn extension_manifest_name(name: &str) -> String {
-    format!("{}.json", extension_binary_name(name))
+    format!("{}{}.json", EXTENSION_PREFIX, name)
 }
 
 fn extract_extension_name(path: &Path) -> Option<String> {
@@ -46,7 +48,9 @@ fn extract_extension_name(path: &Path) -> Option<String> {
     if name.ends_with(".json") || name.ends_with(".bak") {
         return None;
     }
-    let name = name.strip_suffix(".wasm").unwrap_or(name);
+    if let Some(name) = name.strip_suffix(".wasm") {
+        return Some(name.to_string());
+    }
     if cfg!(target_os = "windows") {
         name.strip_suffix(EXE_EXT).map(|n| n.to_string())
     } else {
