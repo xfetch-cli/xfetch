@@ -160,6 +160,7 @@ pub fn install(
     artifact: &PrebuiltArtifact,
     sha256_override: Option<&str>,
 ) -> Result<(), String> {
+    crate::install_support::validate_guest_name(name)?;
     match artifact {
         PrebuiltArtifact::Wasm {
             url,
@@ -176,6 +177,7 @@ pub fn install(
                 name,
                 kind.label(),
             )?;
+            kind.remove_native_artifact(name);
         }
         PrebuiltArtifact::Native {
             url,
@@ -184,16 +186,25 @@ pub fn install(
         } => {
             let expected = expected_sha(sha256_override, sha256)?;
             install_native(kind, name, url, &expected, target, &kind.directory())?;
+            kind.remove_wasm_artifact(name);
         }
     }
-    crate::addons::receipt::record(
+    if let Err(err) = crate::addons::receipt::record(
         kind,
         name,
         "catalog",
         entry.repo.as_deref(),
         entry.path.as_deref(),
         Some(entry),
-    )
+    ) {
+        crate::runtime::warn(format!(
+            "Installed {} '{}' but the install receipt could not be written: {}",
+            kind.label(),
+            name,
+            err
+        ));
+    }
+    Ok(())
 }
 
 /// Installs every catalog addon from its prebuilt artifact.
@@ -207,6 +218,13 @@ pub fn install_all(kind: AddonKind, force: bool) -> Result<InstallReport, String
 
     for entry in entries {
         let name = entry.install_name().to_string();
+        if let Err(err) = crate::install_support::validate_guest_name(&name) {
+            report.skipped.push(SkippedAddon::new(
+                name,
+                format!("invalid addon name: {}", err),
+            ));
+            continue;
+        }
         if !force && kind.installed_path(&name).is_some() {
             report.skipped.push(SkippedAddon::already_installed(name));
             continue;
@@ -243,12 +261,12 @@ fn install_native(
     target: &str,
     directory: &std::path::Path,
 ) -> Result<(), String> {
-    println!(
+    crate::runtime::info(format!(
         "Downloading native {} '{}' from {}...",
         kind.label(),
         name,
         url
-    );
+    ));
     let bytes = crate::net::fetch_bytes(
         url,
         ARTIFACT_LIMIT,
@@ -269,7 +287,7 @@ fn install_native(
             url
         ));
     }
-    println!("Verified SHA-256 {}", sha256);
+    crate::runtime::info(format!("Verified SHA-256 {}", sha256));
 
     fs::create_dir_all(directory).map_err(|err| {
         format!(
@@ -295,13 +313,13 @@ fn install_native(
         })?;
     }
 
-    println!(
+    crate::runtime::info(format!(
         "Installed native {} '{}' ({}) to {}",
         kind.label(),
         name,
         target,
         destination.display()
-    );
+    ));
     Ok(())
 }
 

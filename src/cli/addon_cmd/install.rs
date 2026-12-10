@@ -115,6 +115,13 @@ pub(super) fn install_addon(
         ));
     }
     if all {
+        if repo.is_some() {
+            return Err(XFetchError::Usage(
+                "--all cannot be combined with --repo; set the family catalog index or install \
+                 addons individually"
+                    .to_string(),
+            ));
+        }
         if path.is_some() || name.is_some() || manifest.is_some() || sha256.is_some() {
             return Err(XFetchError::Usage(
                 "--all cannot be combined with a path, --name, --manifest or --sha256".to_string(),
@@ -145,6 +152,7 @@ pub(super) fn install_addon(
     // keep their existing behavior.
     let catalog_name =
         !direct && repo.is_none() && !is_url(&path) && !std::path::Path::new(&path).exists();
+    let mut reference = None;
     if prebuilt && (!catalog_name || kind == AddonKind::Layer) {
         return Err(XFetchError::Usage(
             "--prebuilt requires a catalog name and cannot be used with a local path, URL, \
@@ -154,45 +162,54 @@ pub(super) fn install_addon(
     }
     if !source && catalog_name && kind != AddonKind::Layer {
         match addons::catalog::find(kind, &path) {
-            Ok(Some(entry)) => match addons::prebuilt::resolve(kind, &entry) {
-                Ok(Some(artifact)) => {
-                    addons::prebuilt::install(kind, &path, &entry, &artifact, sha256.as_deref())
+            Ok(Some(entry)) => {
+                reference = entry.reference.clone();
+                match addons::prebuilt::resolve(kind, &entry) {
+                    Ok(Some(artifact)) => {
+                        addons::prebuilt::install(
+                            kind,
+                            &path,
+                            &entry,
+                            &artifact,
+                            sha256.as_deref(),
+                        )
                         .map_err(XFetchError::Addon)?;
-                    if json {
-                        return crate::cli::output::print_json(&serde_json::json!({
-                            "schema_version": crate::cli::output::JSON_SCHEMA_VERSION,
-                            "status": "installed",
-                            "kind": kind.label(),
-                            "name": path,
-                            "path": kind
-                                .installed_path(&path)
-                                .map(|path| path.display().to_string())
-                                .unwrap_or_default(),
-                            "source": "catalog",
-                            "runtime": artifact.runtime(),
-                        }));
+                        if json {
+                            return crate::cli::output::print_json(&serde_json::json!({
+                                "schema_version": crate::cli::output::JSON_SCHEMA_VERSION,
+                                "status": "installed",
+                                "kind": kind.label(),
+                                "name": path,
+                                "path": kind
+                                    .installed_path(&path)
+                                    .map(|path| path.display().to_string())
+                                    .unwrap_or_default(),
+                                "source": "catalog",
+                                "runtime": artifact.runtime(),
+                            }));
+                        }
+                        addons::report::print_install_guidance(kind, &path);
+                        return Ok(());
                     }
-                    addons::report::print_install_guidance(kind, &path);
-                    return Ok(());
-                }
-                Ok(None) if prebuilt => {
-                    return Err(XFetchError::Addon(format!(
-                        "No prebuilt {} artifact is published for '{}' on this platform. \
+                    Ok(None) if prebuilt => {
+                        return Err(XFetchError::Addon(format!(
+                            "No prebuilt {} artifact is published for '{}' on this platform. \
                          Run without --prebuilt to build from source.",
-                        kind.label(),
-                        path
-                    )));
+                            kind.label(),
+                            path
+                        )));
+                    }
+                    Ok(None) => {}
+                    Err(err) if prebuilt => return Err(XFetchError::Addon(err)),
+                    Err(err) => {
+                        runtime::warn(format!(
+                            "Prebuilt {} lookup failed: {}. Building from source.",
+                            kind.label(),
+                            err
+                        ));
+                    }
                 }
-                Ok(None) => {}
-                Err(err) if prebuilt => return Err(XFetchError::Addon(err)),
-                Err(err) => {
-                    runtime::warn(format!(
-                        "Prebuilt {} lookup failed: {}. Building from source.",
-                        kind.label(),
-                        err
-                    ));
-                }
-            },
+            }
             Ok(None) if prebuilt => {
                 return Err(XFetchError::Addon(format!(
                     "{} '{}' is not in the catalog; --prebuilt needs a catalog name.",
@@ -252,12 +269,30 @@ pub(super) fn install_addon(
         .map_err(XFetchError::Addon)?
     } else {
         match kind {
-            AddonKind::Plugin => install_plugin(&path, repo.as_deref(), sha256.as_deref()),
-            AddonKind::Effect => install_effect(&path, repo.as_deref(), sha256.as_deref()),
-            AddonKind::Extension => install_extension(&path, repo.as_deref(), sha256.as_deref()),
-            AddonKind::Command => {
-                crate::commands::install_command(&path, repo.as_deref(), sha256.as_deref())
-            }
+            AddonKind::Plugin => install_plugin(
+                &path,
+                repo.as_deref(),
+                sha256.as_deref(),
+                reference.as_deref(),
+            ),
+            AddonKind::Effect => install_effect(
+                &path,
+                repo.as_deref(),
+                sha256.as_deref(),
+                reference.as_deref(),
+            ),
+            AddonKind::Extension => install_extension(
+                &path,
+                repo.as_deref(),
+                sha256.as_deref(),
+                reference.as_deref(),
+            ),
+            AddonKind::Command => crate::commands::install_command(
+                &path,
+                repo.as_deref(),
+                sha256.as_deref(),
+                reference.as_deref(),
+            ),
             AddonKind::Layer => {
                 crate::layers::install_layer(&path, repo.as_deref(), sha256.as_deref())
             }
@@ -272,15 +307,21 @@ pub(super) fn install_addon(
         detect_source(kind, &path, &installed, direct)
     };
     let catalog_entry = resolved_catalog.or_else(|| catalog_entry(kind, source, &installed));
-    addons::receipt::record(
+    if let Err(err) = addons::receipt::record(
         kind,
         &installed,
         source,
         repo.as_deref(),
         Some(&path),
         catalog_entry.as_ref(),
-    )
-    .map_err(XFetchError::Addon)?;
+    ) {
+        runtime::warn(format!(
+            "Installed {} '{}' but the install receipt could not be written: {}",
+            kind.label(),
+            installed,
+            err
+        ));
+    }
     if json {
         return crate::cli::output::print_json(&serde_json::json!({
             "schema_version": crate::cli::output::JSON_SCHEMA_VERSION,

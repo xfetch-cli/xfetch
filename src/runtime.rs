@@ -36,6 +36,7 @@ impl LogLevel {
 pub struct RuntimeFlags {
     pub log_level: LogLevel,
     pub log_json: bool,
+    pub json_output: bool,
     pub offline: bool,
     pub no_color: bool,
 }
@@ -96,7 +97,7 @@ pub fn log_at(level: LogLevel, message: impl AsRef<str>) {
         return;
     }
 
-    if level == LogLevel::Info {
+    if level == LogLevel::Info && !flags.json_output {
         println!("{message}");
     } else {
         eprintln!("{message}");

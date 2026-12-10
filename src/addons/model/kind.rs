@@ -7,6 +7,7 @@ use crate::extensions::{
 use crate::plugins::{
     default_plugin_dir, plugin_binary_name, plugin_manifest_name, plugin_wasm_name,
 };
+use std::fs;
 use std::path::{Path, PathBuf};
 
 /// The four installable addon families supported by the core.
@@ -125,6 +126,20 @@ impl AddonKind {
         }
         let wasm = directory.join(self.wasm_name(name));
         wasm.is_file().then_some(wasm)
+    }
+
+    /// Removes the native artifact, if present. Used after installing wasm so
+    /// the stale native binary cannot shadow the new runtime.
+    pub fn remove_native_artifact(self, name: &str) {
+        let _ = fs::remove_file(self.directory().join(self.binary_name(name)));
+    }
+
+    /// Removes the wasm artifact and its sidecar manifest, if present. Used
+    /// after installing a native artifact so the stale wasm cannot shadow it.
+    pub fn remove_wasm_artifact(self, name: &str) {
+        let directory = self.directory();
+        let _ = fs::remove_file(directory.join(self.wasm_name(name)));
+        let _ = fs::remove_file(directory.join(self.manifest_name(name)));
     }
 }
 

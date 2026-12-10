@@ -56,7 +56,7 @@ pub fn install(
                     plan.artifact.display()
                 ));
             }
-            println!("Verified SHA-256 {}", expected);
+            crate::runtime::info(format!("Verified SHA-256 {}", expected));
             Some(bytes)
         }
         None => {
@@ -100,15 +100,15 @@ pub fn install(
                 .map_err(|err| format!("Failed to serialize manifest: {}", err))?,
         )
         .map_err(|err| format!("Failed to write manifest '{}': {}", sidecar.display(), err))?;
-        println!("Installed manifest '{}'", manifest_path.display());
+        crate::runtime::info(format!("Installed manifest '{}'", manifest_path.display()));
     }
 
-    println!(
+    crate::runtime::info(format!(
         "Installed wasm {} '{}' to {}",
         label,
         name,
         wasm_dest.display()
-    );
+    ));
     Ok(())
 }
 

@@ -28,7 +28,13 @@ pub fn install_all(kind: AddonKind, force: bool, json: bool) -> Result<InstallRe
             continue;
         }
 
-        match install_one(kind, &name, entry.repo.as_deref(), None) {
+        match install_one(
+            kind,
+            &name,
+            entry.repo.as_deref(),
+            None,
+            entry.reference.as_deref(),
+        ) {
             Ok(()) => {
                 if let Err(err) = receipt::record(
                     kind,
@@ -72,12 +78,15 @@ pub(super) fn install_one(
     source: &str,
     repo: Option<&str>,
     sha256: Option<&str>,
+    reference: Option<&str>,
 ) -> Result<(), String> {
     match kind {
-        AddonKind::Plugin => crate::plugins::install_plugin(source, repo, sha256),
-        AddonKind::Effect => crate::effects::install_effect(source, repo, sha256),
-        AddonKind::Extension => crate::extensions::install_extension(source, repo, sha256),
-        AddonKind::Command => crate::commands::install_command(source, repo, sha256),
+        AddonKind::Plugin => crate::plugins::install_plugin(source, repo, sha256, reference),
+        AddonKind::Effect => crate::effects::install_effect(source, repo, sha256, reference),
+        AddonKind::Extension => {
+            crate::extensions::install_extension(source, repo, sha256, reference)
+        }
+        AddonKind::Command => crate::commands::install_command(source, repo, sha256, reference),
         AddonKind::Layer => crate::layers::install_layer(source, repo, sha256),
     }
 }

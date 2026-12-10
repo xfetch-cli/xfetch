@@ -89,3 +89,30 @@ fn repo_validation_rejects_options_and_empty_values() {
     assert!(validate_repo("-oProxyCommand=evil").is_err());
     assert!(validate_repo("https://example.com/a\0b").is_err());
 }
+
+// Reference validation rejects options, traversal and whitespace.
+#[test]
+fn reference_validation_rejects_options_and_whitespace() {
+    for reference in ["main", "v0.2.0", "feature/x"] {
+        assert!(
+            validate_reference(reference).is_ok(),
+            "rejected {:?}",
+            reference
+        );
+    }
+    for reference in [
+        "",
+        "--upload-pack=evil",
+        "-x",
+        "a..b",
+        "a b",
+        "a\\b",
+        "a\0b",
+    ] {
+        assert!(
+            validate_reference(reference).is_err(),
+            "accepted {:?}",
+            reference
+        );
+    }
+}

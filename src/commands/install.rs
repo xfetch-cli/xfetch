@@ -12,6 +12,7 @@ pub fn install_command(
     name_or_path: &str,
     repo: Option<&str>,
     sha256: Option<&str>,
+    reference: Option<&str>,
 ) -> Result<(), String> {
     if crate::install_support::is_url(name_or_path) {
         let name = crate::wasm::install::name_from_path(name_or_path)
@@ -19,7 +20,7 @@ pub fn install_command(
         crate::install_support::validate_guest_name(&name).map_err(|err| {
             format!("Invalid command name '{name}' derived from URL '{name_or_path}': {err}")
         })?;
-        return crate::wasm::install::download_and_install(
+        crate::wasm::install::download_and_install(
             name_or_path,
             None,
             sha256,
@@ -27,21 +28,25 @@ pub fn install_command(
             COMMAND_PREFIX,
             &name,
             "command",
-        );
+        )?;
+        crate::addons::model::AddonKind::Command.remove_native_artifact(&name);
+        return Ok(());
     }
 
     let direct = PathBuf::from(name_or_path);
     if direct.is_file() && crate::wasm::is_wasm_file(&direct) {
         let name = crate::install_support::name_from_wasm_file(&direct, COMMAND_PREFIX)
             .ok_or_else(|| format!("Cannot derive a command name from '{name_or_path}'"))?;
-        return crate::wasm::install::install_file(
+        crate::wasm::install::install_file(
             &direct,
             sha256,
             &default_command_dir(),
             COMMAND_PREFIX,
             &name,
             "command",
-        );
+        )?;
+        crate::addons::model::AddonKind::Command.remove_native_artifact(&name);
+        return Ok(());
     }
 
     if direct.is_file() && sha256.is_some() {
@@ -55,11 +60,16 @@ pub fn install_command(
         Ok(directory) => build_and_install_command(&directory, sha256),
         Err(_) if repo.is_some() || crate::install_support::has_path_separator(name_or_path) => {
             let default_repo = default_command_repo();
-            install_remote_command(name_or_path, repo.unwrap_or(&default_repo), sha256)
+            install_remote_command(
+                name_or_path,
+                repo.unwrap_or(&default_repo),
+                sha256,
+                reference,
+            )
         }
         Err(_) => {
             let default_repo = default_command_repo();
-            install_remote_command(name_or_path, &default_repo, sha256)
+            install_remote_command(name_or_path, &default_repo, sha256, reference)
         }
     }
 }
@@ -78,6 +88,7 @@ fn build_and_install_command(directory: &Path, sha256: Option<&str>) -> Result<(
         &default_command_dir(),
         COMMAND_PREFIX,
     )? {
+        crate::addons::model::AddonKind::Command.remove_native_artifact(name);
         return Ok(());
     }
     Err(format!(
@@ -86,15 +97,22 @@ fn build_and_install_command(directory: &Path, sha256: Option<&str>) -> Result<(
     ))
 }
 
-fn install_remote_command(name: &str, repo_url: &str, sha256: Option<&str>) -> Result<(), String> {
+fn install_remote_command(
+    name: &str,
+    repo_url: &str,
+    sha256: Option<&str>,
+    reference: Option<&str>,
+) -> Result<(), String> {
     crate::install_support::validate_repo(repo_url)?;
     let work_dir = crate::install_support::temp_work_dir(COMMAND_PREFIX, name)?;
     let temp_dir = work_dir.join("repo");
 
     let repo_display = repo_url.trim_end_matches(".git");
-    println!("Fetching command '{name}' from {repo_display}...");
+    crate::runtime::info(format!("Fetching command '{name}' from {repo_display}..."));
 
-    if let Err(err) = crate::install_support::clone_repository(repo_url, &temp_dir, "command") {
+    if let Err(err) =
+        crate::install_support::clone_repository(repo_url, &temp_dir, "command", reference)
+    {
         let _ = fs::remove_dir_all(&work_dir);
         return Err(err);
     }
