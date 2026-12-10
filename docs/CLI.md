@@ -647,8 +647,8 @@ xfetch update --rollback --bin-dir ~/.local/bin</code></pre>
 <pre><code class="language-json">{
   "schema_version": 1,
   "status": "update-available",
-  "current": "1.0.4",
-  "latest": "1.0.5",
+  "current": "1.0.5",
+  "latest": "1.0.6",
   "method": "prebuilt",
   "command": "xfetch update --prebuilt",
   "update_available": true
@@ -681,7 +681,7 @@ xfetch doctor --image</code></pre>
 
 <pre><code class="language-json">{
   "schema_version": 1,
-  "version": "1.0.5",
+  "version": "1.0.6",
   "platform": {
     "os": "linux",
     "arch": "x86_64",
@@ -866,7 +866,7 @@ xfetch --json --restore</code></pre>
   "created_unix": 1793987313,
   "created_unix_ms": 1793987313123,
   "created_utc": "2026-11-06T18:48:33Z",
-  "xfetch_version": "1.0.5",
+  "xfetch_version": "1.0.6",
   "config_path": "/home/user/.config/xfetch/config.jsonc",
   "theme": "nord",
   "theme_path": "/home/user/.config/xfetch/themes/nord.jsonc",

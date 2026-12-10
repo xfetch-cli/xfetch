@@ -11,6 +11,8 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # xfetch-api commit for 0.3.3; bump together with the Cargo.toml dependency versions.
+  API_REF: '83ed863cd3c8bce79c2a5a94022959be24bb6abb'
 
 jobs:
   test:
@@ -20,8 +22,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Checkout API dependency
-        run: git clone --depth 1 --branch main https://github.com/xfetch-cli/api.git ../api
+      - name: Checkout API dependency (${{ env.API_REF }})
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q ../api
+          git -C ../api remote add origin https://github.com/xfetch-cli/api.git
+          git -C ../api fetch --depth 1 origin "${API_REF}"
+          git -C ../api checkout -q --detach FETCH_HEAD
 
       - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # stable
@@ -44,8 +52,44 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Checkout API dependency
-        run: git clone --depth 1 --branch main https://github.com/xfetch-cli/api.git ../api
+      - name: Checkout API dependency (${{ env.API_REF }})
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q ../api
+          git -C ../api remote add origin https://github.com/xfetch-cli/api.git
+          git -C ../api fetch --depth 1 origin "${API_REF}"
+          git -C ../api checkout -q --detach FETCH_HEAD
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # stable
+        with:
+          components: clippy
+
+      - name: Run clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test --locked
+
+  macos-arm64-tests:
+    name: cargo test (macos arm64)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout API dependency (${{ env.API_REF }})
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q ../api
+          git -C ../api remote add origin https://github.com/xfetch-cli/api.git
+          git -C ../api fetch --depth 1 origin "${API_REF}"
+          git -C ../api checkout -q --detach FETCH_HEAD
 
       - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # stable
@@ -65,8 +109,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Checkout API dependency
-        run: git clone --depth 1 --branch main https://github.com/xfetch-cli/api.git ../api
+      - name: Checkout API dependency (${{ env.API_REF }})
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q ../api
+          git -C ../api remote add origin https://github.com/xfetch-cli/api.git
+          git -C ../api fetch --depth 1 origin "${API_REF}"
+          git -C ../api checkout -q --detach FETCH_HEAD
 
       - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # stable
@@ -89,8 +139,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Checkout API dependency
-        run: git clone --depth 1 --branch main https://github.com/xfetch-cli/api.git ../api
+      - name: Checkout API dependency (${{ env.API_REF }})
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q ../api
+          git -C ../api remote add origin https://github.com/xfetch-cli/api.git
+          git -C ../api fetch --depth 1 origin "${API_REF}"
+          git -C ../api checkout -q --detach FETCH_HEAD
 
       - name: Install MSRV toolchain
         run: rustup toolchain install 1.97.0 --profile minimal
@@ -105,8 +161,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Checkout API dependency
-        run: git clone --depth 1 --branch main https://github.com/xfetch-cli/api.git ../api
+      - name: Checkout API dependency (${{ env.API_REF }})
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q ../api
+          git -C ../api remote add origin https://github.com/xfetch-cli/api.git
+          git -C ../api fetch --depth 1 origin "${API_REF}"
+          git -C ../api checkout -q --detach FETCH_HEAD
 
       - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # stable

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to rebuild (for example v1.0.5)'
+        description: 'Release tag to rebuild (for example v1.0.6)'
         required: true
         type: string
 
@@ -16,6 +16,8 @@ permissions:
 
 env:
   RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  # xfetch-api commit for 0.3.3; bump together with the Cargo.toml dependency versions.
+  API_REF: '83ed863cd3c8bce79c2a5a94022959be24bb6abb'
 
 jobs:
   # Refuse to build a release unless the tag is a reviewed, tested commit on
@@ -31,8 +33,104 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Checkout API dependency
-        run: git clone --depth 1 --branch main https://github.com/xfetch-cli/api.git ../api
+      - name: Checkout API dependency (${{ env.API_REF }})
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q ../api
+          git -C ../api remote add origin https://github.com/xfetch-cli/api.git
+          git -C ../api fetch --depth 1 origin "${API_REF}"
+          git -C ../api checkout -q --detach FETCH_HEAD
+
+      - name: Verify API dependency versions
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import sys
+          import tomllib
+          import urllib.error
+          import urllib.request
+
+          repo = pathlib.Path.cwd()
+          api = repo.parent / "api"
+
+          core = {
+              "xfetch-plugin-api": "plugin-api",
+              "xfetch-effect-api": "effect-api",
+              "xfetch-extension-api": "extension-api",
+              "xfetch-layer-api": "layer-api",
+          }
+
+          with (repo / "Cargo.toml").open("rb") as fh:
+              manifest = tomllib.load(fh)
+          requirements = manifest.get("dependencies", {})
+
+          missing = sorted(name for name in core if name not in requirements)
+          if missing:
+              print(f"::error::Cargo.toml is missing core API dependencies: {', '.join(missing)}")
+              sys.exit(1)
+
+          failed = False
+          resolved = {}
+          for name, crate in core.items():
+              spec = requirements[name]
+              if isinstance(spec, str):
+                  spec = {"version": spec}
+              required = str(spec.get("version", "")).strip()
+              if not required:
+                  print(f"::error::{name} has no version requirement in Cargo.toml")
+                  failed = True
+                  continue
+
+              with (api / "crates" / crate / "Cargo.toml").open("rb") as fh:
+                  api_manifest = tomllib.load(fh)
+              available = api_manifest["package"]["version"]
+
+              if required != available:
+                  print(
+                      f"::error::{name} requires {required}, but "
+                      f"../api/crates/{crate}/Cargo.toml is {available}"
+                  )
+                  failed = True
+              else:
+                  print(f"{name}: {required} matches ../api/crates/{crate}")
+                  resolved[name] = required
+
+          if failed:
+              sys.exit(1)
+
+          # Fail closed: every core API crate version must already be published
+          # on crates.io, otherwise `cargo install xfetch-cli` cannot resolve it.
+          release_version = manifest["package"]["version"]
+          user_agent = f"xfetch-release-gate/{release_version}"
+          for name, version in resolved.items():
+              url = f"https://crates.io/api/v1/crates/{name}/{version}"
+              request = urllib.request.Request(url, headers={"User-Agent": user_agent})
+              try:
+                  with urllib.request.urlopen(request, timeout=15) as response:
+                      payload = json.load(response)
+                  published = payload["version"]["num"]
+              except urllib.error.HTTPError as exc:
+                  print(f"::error::{name} {version} is not published on crates.io (HTTP {exc.code}): {url}")
+                  failed = True
+                  continue
+              except (OSError, ValueError, KeyError, TypeError) as exc:
+                  print(f"::error::{name} {version} crates.io lookup failed: {exc}")
+                  failed = True
+                  continue
+
+              if published != version:
+                  print(f"::error::{name} {version} does not match crates.io version {published}")
+                  failed = True
+                  continue
+
+              print(f"{name} {version}: published")
+
+          if failed:
+              sys.exit(1)
+          PY
 
       - name: Verify tag commit is on main
         run: |
@@ -107,8 +205,14 @@ jobs:
           ref: ${{ github.event.inputs.tag || github.ref }}
           persist-credentials: false
 
-      - name: Checkout API dependency
-        run: git clone --depth 1 --branch main https://github.com/xfetch-cli/api.git ../api
+      - name: Checkout API dependency (${{ env.API_REF }})
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q ../api
+          git -C ../api remote add origin https://github.com/xfetch-cli/api.git
+          git -C ../api fetch --depth 1 origin "${API_REF}"
+          git -C ../api checkout -q --detach FETCH_HEAD
 
       - name: Install Rust 1.98.1
         uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # 1.98.1
