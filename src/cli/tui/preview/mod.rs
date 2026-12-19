@@ -1,6 +1,9 @@
 //! Sanitized config, Info cache and preview composition.
 
-use super::draw::fit_ansi;
+mod compose;
+mod policy;
+mod signature;
+
 use super::logo::{self, ConfiguredLogo};
 use super::modules;
 use super::platform;
@@ -10,6 +13,10 @@ use crate::ui::get_content_lines;
 use crate::ui::nodes::prepare_render_tree;
 use console::strip_ansi_codes;
 use std::collections::HashSet;
+
+use compose::{Arrangement, PreviewStyle, compose};
+pub(crate) use policy::apply_execution_policy;
+use signature::logo_signature;
 
 pub(crate) struct PreviewCache {
     info: Option<Info>,
@@ -180,187 +187,6 @@ impl PreviewCache {
             height,
         )
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Arrangement {
-    ContentOnly,
-    LogoLeft,
-    LogoRight,
-    StackedFirst,
-    StackedLast,
-}
-
-pub(crate) fn apply_execution_policy(config: &mut Config, run_addons: bool) {
-    config.effects = None;
-    if let Some(animation) = config.logo_animation.as_mut() {
-        animation.plugin = None;
-        if animation.frames_path.is_none() {
-            config.logo_animation = None;
-        }
-    }
-    config.daemon = false;
-    config.daemon_live = false;
-    config.config_providers.clear();
-    config.layers.clear();
-    if !run_addons {
-        config.info_plugins.clear();
-    }
-}
-
-struct PreviewStyle {
-    layout: String,
-    hide_logo: bool,
-}
-
-impl PreviewStyle {
-    fn from_config(config: &Config) -> Self {
-        let layout = config
-            .layout
-            .clone()
-            .unwrap_or_else(|| "default".to_string());
-        Self {
-            hide_logo: layout == "minimal",
-            layout,
-        }
-    }
-
-    fn arrangement(
-        &self,
-        logo_width: usize,
-        gap: usize,
-        width: usize,
-        has_logo: bool,
-    ) -> Arrangement {
-        if !has_logo {
-            return Arrangement::ContentOnly;
-        }
-        if self.hide_logo {
-            return Arrangement::ContentOnly;
-        }
-        if self.layout == "horizontal" {
-            return Arrangement::StackedFirst;
-        }
-        if self.layout == "bottom" {
-            return Arrangement::StackedLast;
-        }
-        let fits = logo_width + gap + 10 <= width;
-        if self.layout == "right" {
-            return if fits {
-                Arrangement::LogoRight
-            } else {
-                Arrangement::StackedFirst
-            };
-        }
-        if fits {
-            Arrangement::LogoLeft
-        } else {
-            Arrangement::StackedFirst
-        }
-    }
-}
-
-fn compose(
-    content: &[String],
-    logo_width: usize,
-    logo_lines: &[String],
-    gap: usize,
-    arrangement: Arrangement,
-    width: usize,
-    height: usize,
-) -> Vec<String> {
-    if logo_lines.is_empty() || arrangement == Arrangement::ContentOnly {
-        return content
-            .iter()
-            .take(height)
-            .map(|line| fit_ansi(line, width))
-            .collect();
-    }
-
-    let mut lines = Vec::new();
-    match arrangement {
-        Arrangement::LogoLeft | Arrangement::LogoRight => {
-            let content_width = width.saturating_sub(logo_width + gap);
-            let rows = logo_lines.len().max(content.len());
-            for row in 0..rows {
-                let logo = logo_lines
-                    .get(row)
-                    .map(|line| fit_ansi(line, logo_width))
-                    .unwrap_or_else(|| " ".repeat(logo_width));
-                let content = content
-                    .get(row)
-                    .map(|line| fit_ansi(line, content_width))
-                    .unwrap_or_else(|| " ".repeat(content_width));
-                let gap = " ".repeat(gap);
-                if arrangement == Arrangement::LogoLeft {
-                    lines.push(format!("{logo}{gap}{content}"));
-                } else {
-                    lines.push(format!("{content}{gap}{logo}"));
-                }
-            }
-        }
-        Arrangement::StackedFirst | Arrangement::StackedLast => {
-            let (first, second) = if arrangement == Arrangement::StackedFirst {
-                (logo_lines, content)
-            } else {
-                (content, logo_lines)
-            };
-            for line in first {
-                lines.push(fit_ansi(line, width));
-            }
-            if !second.is_empty() {
-                lines.push(String::new());
-                for line in second {
-                    lines.push(fit_ansi(line, width));
-                }
-            }
-        }
-        Arrangement::ContentOnly => unreachable!(),
-    }
-    lines.truncate(height);
-    lines
-}
-
-fn logo_signature(config: &Config) -> String {
-    let mtime = |path: &Option<String>| {
-        path.as_deref()
-            .and_then(|path| std::fs::metadata(crate::ui::expand_path(path)).ok())
-            .and_then(|meta| meta.modified().ok())
-            .map(|time| format!("{time:?}"))
-            .unwrap_or_default()
-    };
-    let frames_mtime = config
-        .logo_animation
-        .as_ref()
-        .and_then(|animation| animation.frames_path.as_ref())
-        .map(|paths| match paths {
-            crate::config::FramePaths::Single(path) => mtime(&Some(path.clone())),
-            crate::config::FramePaths::Multiple(paths) => paths
-                .iter()
-                .map(|path| mtime(&Some(path.clone())))
-                .collect::<Vec<_>>()
-                .join(","),
-        })
-        .unwrap_or_default();
-    format!(
-        "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{}|{}|{}",
-        config.logo_path,
-        config.ascii,
-        config.logo_type,
-        config.logo_width,
-        config.logo_height,
-        config.logo_padding,
-        config.logo_color,
-        config.logo_colors,
-        config.show_colors,
-        config
-            .logo_animation
-            .as_ref()
-            .and_then(|animation| animation.frames_path.as_ref()),
-        mtime(&config.logo_path),
-        mtime(&config.ascii),
-        frames_mtime,
-    )
 }
 
 #[cfg(test)]
