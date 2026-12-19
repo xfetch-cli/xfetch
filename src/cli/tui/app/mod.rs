@@ -18,13 +18,21 @@ use std::io;
 use std::path::PathBuf;
 use xfetch_extension_api::ProviderResource;
 
-const HELP_MAIN: &str =
-    " q quit   s save   ↑/↓ move   ←/→ change   enter open   space toggle   r refresh ";
-const HELP_MENU: &str = " q quit   s save   ↑/↓ move   space toggle   h share   esc/← back ";
+const HELP_MAIN: &str = " ↑/↓ move  ←/→ change  enter open  space toggle  / filter  : palette  ? help  s save  r refresh ";
+const HELP_MENU: &str =
+    " ↑/↓ move  space toggle  enter open  / filter  ? help  s save  esc/← back ";
 const HELP_MODULES: &str =
-    " space toggle   enter style   J/K reorder   g group   i in   o out   e rename/dissolve ";
-const HELP_DETAIL: &str = " q quit   s save   ↑/↓ field   enter edit   esc/← back ";
-const HELP_EDITOR: &str = " type value   enter save   esc cancel ";
+    " space toggle  enter style  J/K reorder  g group  i in  o out  e rename/dissolve  h share ";
+const HELP_DETAIL: &str =
+    " ↑/↓ field  ←/→ change  enter edit  space toggle  ? help  s save  esc back ";
+const HELP_EDITOR: &str =
+    " type  ←/→ home/end  ctrl-a/e/u/w  ctrl-z/y undo/redo  enter save  esc cancel ";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ConfirmAction {
+    Quit,
+    DiscardRoute,
+}
 
 struct ContextSnapshot {
     config_path: PathBuf,
@@ -78,6 +86,7 @@ pub(crate) struct App {
     logo_cursor: Cursor,
     custom_cursor: Cursor,
     advanced_cursor: Cursor,
+    palette_cursor: Cursor,
     resources: Vec<ProviderResource>,
     resource_extension: Option<String>,
     route_stack: Vec<ContextSnapshot>,
@@ -86,24 +95,39 @@ pub(crate) struct App {
     editor: Option<Editor>,
     cache: PreviewCache,
     status: String,
+    filter: String,
+    filter_edit: bool,
+    show_help: bool,
+    palette: bool,
+    palette_query: String,
+    pending_confirm: Option<ConfirmAction>,
 }
 
 impl App {
     pub(crate) fn run(&mut self) -> io::Result<()> {
+        let default_hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            crate::cli::tui::platform::restore_terminal();
+            default_hook(info);
+        }));
         let mut session = TerminalSession::enter()?;
         let result = self.event_loop();
         session.restore();
+        let _ = std::panic::take_hook();
         result
     }
 
     fn event_loop(&mut self) -> io::Result<()> {
         loop {
             self.draw()?;
-            if let Event::Key(key) = event::read()?
-                && key.kind == KeyEventKind::Press
-                && self.handle_key(key)?
-            {
-                break;
+            match event::read()? {
+                Event::Key(key) if key.kind == KeyEventKind::Press => {
+                    if self.handle_key(key)? {
+                        break;
+                    }
+                }
+                Event::Paste(text) => self.handle_paste(&text),
+                _ => {}
             }
         }
         Ok(())
@@ -116,27 +140,52 @@ impl App {
         let preview_height = draw::preview_height(height);
         let options_height = draw::options_height(height);
         let config = self.preview_config();
-        let preview = self.cache.render(
-            &config,
-            width.saturating_sub(4),
-            preview_height.saturating_sub(2),
-        );
+        let preview = if self.show_help {
+            self.help_lines(width.saturating_sub(4))
+        } else {
+            self.cache.render(
+                &config,
+                width.saturating_sub(4),
+                preview_height.saturating_sub(2),
+            )
+        };
         let options = if let Some(editor) = &self.editor {
             vec![(
                 true,
-                format!("{:<10} {}_", editor.target.label(), editor.buffer),
+                editor.display(editor.target.label(), width.saturating_sub(4)),
             )]
+        } else if self.palette {
+            self.visible_palette_options(options_height.saturating_sub(2))
         } else {
             self.visible_options(options_height.saturating_sub(2))
         };
-        let title = format!(
-            "preview  layout={}  theme={}  addons={}",
-            self.layout,
-            menu::theme_label(&self.theme),
-            menu::on_off(self.preview_addons)
-        );
-        let options_title = if let Some(editor) = &self.editor {
-            format!("editing {}", editor.target.label())
+        let mut title = if self.show_help {
+            "help  ?/esc close".to_string()
+        } else {
+            format!(
+                "preview  layout={}  theme={}  addons={}{}",
+                self.layout,
+                menu::theme_label(&self.theme),
+                menu::on_off(self.preview_addons),
+                if self.is_dirty() { "  [modified]" } else { "" }
+            )
+        };
+        if self.palette {
+            title.push_str("  palette");
+        }
+        let options_title = if self.show_help {
+            "help".to_string()
+        } else if self.palette {
+            if self.palette_query.is_empty() {
+                "command palette  (type to filter, enter run, esc cancel)".to_string()
+            } else {
+                format!("command palette  /{}", self.palette_query)
+            }
+        } else if self.editor.is_some() {
+            format!(
+                "editing {}",
+                self.editor.as_ref().map(|e| e.target.label()).unwrap_or("")
+            )
         } else if self.menu == Menu::ModuleDetail {
             format!(
                 "module style: {}",
@@ -147,17 +196,38 @@ impl App {
                 "resources: {}",
                 self.resource_extension.as_deref().unwrap_or("extension")
             )
+        } else if self.menu == Menu::LayerDetail {
+            format!(
+                "layer hooks: {}",
+                self.detail_layer_name().unwrap_or_default()
+            )
+        } else if !self.filter.is_empty() || self.filter_edit {
+            format!("{}  /{}", self.menu.title(), self.filter)
         } else {
             self.menu.title().to_string()
         };
-        let help = if self.editor.is_some() {
+        let help = if self.show_help {
+            " ? or esc closes help "
+        } else if self.palette {
+            " type to filter   ↑/↓ move   enter run   esc cancel "
+        } else if self.editor.is_some() {
             HELP_EDITOR
-        } else if self.menu == Menu::ModuleDetail {
+        } else if self.filter_edit {
+            " type to filter   enter apply   backspace delete   esc clear "
+        } else if self.menu == Menu::ModuleDetail || self.menu == Menu::LayerDetail {
             HELP_DETAIL
         } else if self.menu == Menu::Modules {
             HELP_MODULES
         } else if self.menu == Menu::Main {
             HELP_MAIN
+        } else if self.menu == Menu::PluginDetail
+            || self.menu == Menu::EffectDetail
+            || self.menu == Menu::ExtensionDetail
+            || self.menu == Menu::Logo
+            || self.menu == Menu::Advanced
+            || self.menu == Menu::CustomX
+        {
+            HELP_DETAIL
         } else {
             HELP_MENU
         };
@@ -170,5 +240,38 @@ impl App {
             status: &self.status,
         };
         draw::draw(&screen)
+    }
+
+    fn help_lines(&self, width: usize) -> Vec<String> {
+        let lines = [
+            "== Global ==",
+            "  q / Ctrl-C  quit (asks before discarding changes)   s save   r refresh",
+            "  / filter   : or Ctrl-P palette   ? help   esc back (← on lists) or clear filter",
+            "  ↑/↓ j/k move   PgUp/PgDn page   Home/End first/last",
+            "== Menus ==",
+            "  enter open/edit   space/→ toggle   ←/→ change   h share in Modules/Share",
+            "  J/K reorder   g/e/i/o group/rename/indent/outdent   d describe command/layer",
+            "== Text editor ==",
+            "  ←/→ Home/End move   Backspace/Del delete   Ctrl-A/E start/end",
+            "  Ctrl-U / Ctrl-W kill line / word   Ctrl-Z / Ctrl-Y undo/redo",
+            "  paste inserts text without submitting   enter apply   esc cancel",
+            "== Addons ==",
+            "  plugin:<name> modules show [plugin]; toggles stay synced with activation",
+            "  Layers: enter edits pre_fetch/post_render hooks, args and timeout",
+            "  preview_addons runs info plugins; effects, providers and animations stay off",
+        ];
+        lines
+            .iter()
+            .map(|line| draw::fit_plain(line, width))
+            .collect()
+    }
+
+    pub(super) fn detail_layer_name(&self) -> Option<String> {
+        match self.detail_addon {
+            Some((AddonTarget::Layer, index)) => {
+                self.addons.layers.get(index).map(|item| item.name.clone())
+            }
+            _ => None,
+        }
     }
 }

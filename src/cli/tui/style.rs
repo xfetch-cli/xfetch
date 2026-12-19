@@ -40,6 +40,10 @@ pub(crate) struct ModuleStyleState {
     icons: HashMap<String, String>,
     colors: HashMap<String, String>,
     formats: HashMap<String, String>,
+    base_labels: HashMap<String, String>,
+    base_icons: HashMap<String, String>,
+    base_colors: HashMap<String, String>,
+    base_formats: HashMap<String, String>,
 }
 
 impl ModuleStyleState {
@@ -49,6 +53,10 @@ impl ModuleStyleState {
             icons: config.icons.clone(),
             colors: config.colors.clone(),
             formats: config.formats.clone(),
+            base_labels: config.labels.clone(),
+            base_icons: config.icons.clone(),
+            base_colors: config.colors.clone(),
+            base_formats: config.formats.clone(),
         }
     }
 
@@ -66,10 +74,10 @@ impl ModuleStyleState {
     }
 
     pub(crate) fn apply(&self, config: &mut Config) {
-        config.labels = self.labels.clone();
-        config.icons = self.icons.clone();
-        config.colors = self.colors.clone();
-        config.formats = self.formats.clone();
+        merge_overrides(&mut config.labels, &self.base_labels, &self.labels);
+        merge_overrides(&mut config.icons, &self.base_icons, &self.icons);
+        merge_overrides(&mut config.colors, &self.base_colors, &self.colors);
+        merge_overrides(&mut config.formats, &self.base_formats, &self.formats);
     }
 
     pub(crate) fn extras(&self, base: &Config) -> Vec<(&'static str, Value)> {
@@ -113,3 +121,20 @@ impl ModuleStyleState {
 
 #[cfg(test)]
 mod tests;
+
+fn merge_overrides(
+    target: &mut HashMap<String, String>,
+    base: &HashMap<String, String>,
+    current: &HashMap<String, String>,
+) {
+    for key in base.keys() {
+        if !current.contains_key(key) {
+            target.remove(key);
+        }
+    }
+    for (key, value) in current {
+        if base.get(key) != Some(value) {
+            target.insert(key.clone(), value.clone());
+        }
+    }
+}

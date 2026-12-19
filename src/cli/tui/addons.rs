@@ -6,10 +6,10 @@
 //! place so unrelated JSONC stays untouched.
 
 use crate::addons::model::{AddonEntry, AddonKind};
-use crate::cli::tui::fields::AddonField;
+use crate::cli::tui::fields::{AddonField, LayerField};
 use crate::config::{
-    Config, ConfigProviderConfig, EffectConfig, EffectConfigList, InfoPluginConfig,
-    LogoAnimationConfig,
+    Config, ConfigProviderConfig, EffectConfig, EffectConfigList, FramePaths, InfoPluginConfig,
+    LayerConfig, LayerHook, LogoAnimationConfig,
 };
 use serde_json::Value;
 
@@ -31,6 +31,7 @@ pub(crate) struct AddonState {
     pub logo_animation: Option<LogoAnimationConfig>,
     pub effect_configs: Vec<EffectConfig>,
     pub providers: Vec<ConfigProviderConfig>,
+    pub layer_configs: Vec<LayerConfig>,
     effects_multiple: bool,
 }
 
@@ -81,6 +82,7 @@ impl AddonState {
             logo_animation: config.logo_animation.clone(),
             effect_configs: config.effects_list().into_iter().cloned().collect(),
             providers: config.config_providers.clone(),
+            layer_configs: config.layers.clone(),
             effects_multiple: matches!(config.effects, Some(EffectConfigList::Multiple(_))),
         }
     }
@@ -178,6 +180,10 @@ impl AddonState {
                 AddonField::TimeoutSecs => {
                     let parsed = parse_number_option(value)?;
                     self.ensure_logo_animation(&item.name).timeout_secs = parsed;
+                }
+                AddonField::FramesPath => {
+                    let parsed = parse_frame_path(value)?;
+                    self.ensure_logo_animation(&item.name).frames_path = parsed;
                 }
                 AddonField::Args => {
                     return Err("args is not a logo animation option".to_string());
@@ -282,6 +288,7 @@ impl AddonState {
                 self.ensure_effect(&item.name).timeout_secs = parsed;
             }
             AddonField::Loop => return Err("loop is not an effect option".to_string()),
+            AddonField::FramesPath => return Err("frames_path is not an effect option".to_string()),
         }
         Ok(())
     }
@@ -341,6 +348,150 @@ impl AddonState {
         Ok(())
     }
 
+    pub(crate) fn layer_config(&self, name: &str) -> Option<&LayerConfig> {
+        self.layer_configs.iter().find(|layer| layer.layer == name)
+    }
+
+    pub(crate) fn layer_hooks(&self, name: &str) -> Vec<LayerHook> {
+        self.layer_config(name)
+            .map(|layer| layer.hooks.clone())
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn toggle_layer_hook(&mut self, name: &str, hook: LayerHook) {
+        if let Some(index) = self
+            .layer_configs
+            .iter()
+            .position(|layer| layer.layer == name)
+        {
+            let hooks = &mut self.layer_configs[index].hooks;
+            if hooks.contains(&hook) {
+                hooks.retain(|item| *item != hook);
+            } else {
+                hooks.push(hook);
+            }
+            if self.layer_configs[index].hooks.is_empty()
+                && self.layer_configs[index].args.is_none()
+                && self.layer_configs[index].timeout_secs.is_none()
+            {
+                self.layer_configs.remove(index);
+            }
+        } else {
+            self.layer_configs.push(LayerConfig {
+                layer: name.to_string(),
+                hooks: vec![hook],
+                ..LayerConfig::default()
+            });
+        }
+    }
+
+    pub(crate) fn layer_option(&self, index: usize, field: LayerField) -> String {
+        let Some(item) = self.layers.get(index) else {
+            return String::new();
+        };
+        let Some(config) = self.layer_config(&item.name) else {
+            return match field {
+                LayerField::PreFetch | LayerField::PostRender => "off".to_string(),
+                _ => String::new(),
+            };
+        };
+        match field {
+            LayerField::PreFetch => {
+                if config.hooks.contains(&LayerHook::PreFetch) {
+                    "on".to_string()
+                } else {
+                    "off".to_string()
+                }
+            }
+            LayerField::PostRender => {
+                if config.hooks.contains(&LayerHook::PostRender) {
+                    "on".to_string()
+                } else {
+                    "off".to_string()
+                }
+            }
+            LayerField::Args => json_option(&config.args),
+            LayerField::TimeoutSecs => number_option(config.timeout_secs),
+        }
+    }
+
+    pub(crate) fn set_layer_option(
+        &mut self,
+        index: usize,
+        field: LayerField,
+        value: &str,
+    ) -> Result<(), String> {
+        let Some(item) = self.layers.get(index).cloned() else {
+            return Err("layer no longer exists".to_string());
+        };
+        match field {
+            LayerField::PreFetch | LayerField::PostRender => {
+                Err(format!("{} is a toggle", field.label()))
+            }
+            LayerField::Args => {
+                let parsed = parse_json_option(value)?;
+                self.ensure_layer(&item.name).args = parsed;
+                self.prune_layer(&item.name);
+                Ok(())
+            }
+            LayerField::TimeoutSecs => {
+                let parsed = parse_number_option(value)?;
+                self.ensure_layer(&item.name).timeout_secs = parsed;
+                self.prune_layer(&item.name);
+                Ok(())
+            }
+        }
+    }
+
+    pub(crate) fn toggle_layer_field(
+        &mut self,
+        index: usize,
+        field: LayerField,
+    ) -> Result<(), String> {
+        let Some(item) = self.layers.get(index).cloned() else {
+            return Err("layer no longer exists".to_string());
+        };
+        match field {
+            LayerField::PreFetch => {
+                self.toggle_layer_hook(&item.name, LayerHook::PreFetch);
+                Ok(())
+            }
+            LayerField::PostRender => {
+                self.toggle_layer_hook(&item.name, LayerHook::PostRender);
+                Ok(())
+            }
+            _ => Err(format!("{} is not a toggle", field.label())),
+        }
+    }
+
+    fn ensure_layer(&mut self, name: &str) -> &mut LayerConfig {
+        if let Some(index) = self
+            .layer_configs
+            .iter()
+            .position(|layer| layer.layer == name)
+        {
+            return &mut self.layer_configs[index];
+        }
+        self.layer_configs.push(LayerConfig {
+            layer: name.to_string(),
+            ..LayerConfig::default()
+        });
+        self.layer_configs.last_mut().expect("just pushed")
+    }
+
+    fn prune_layer(&mut self, name: &str) {
+        if let Some(index) = self
+            .layer_configs
+            .iter()
+            .position(|layer| layer.layer == name)
+        {
+            let layer = &self.layer_configs[index];
+            if layer.hooks.is_empty() && layer.args.is_none() && layer.timeout_secs.is_none() {
+                self.layer_configs.remove(index);
+            }
+        }
+    }
+
     pub(crate) fn effects_value(&self) -> Option<EffectConfigList> {
         if self.effect_configs.is_empty() {
             None
@@ -375,6 +526,12 @@ impl AddonState {
             out.push((
                 "config_providers",
                 serde_json::to_value(&self.providers).unwrap_or_default(),
+            ));
+        }
+        if self.layer_configs != base.layers {
+            out.push((
+                "layers",
+                serde_json::to_value(&self.layer_configs).unwrap_or_default(),
             ));
         }
         out
@@ -463,7 +620,33 @@ fn logo_option(config: Option<&LogoAnimationConfig>, field: AddonField) -> Strin
         AddonField::Fps => number_option(config.fps),
         AddonField::Loop => config.loop_enabled.unwrap_or(false).to_string(),
         AddonField::TimeoutSecs => number_option(config.timeout_secs),
+        AddonField::FramesPath => frame_path_option(config),
         AddonField::Args => String::new(),
+    }
+}
+
+fn frame_path_option(config: &LogoAnimationConfig) -> String {
+    match &config.frames_path {
+        Some(FramePaths::Single(path)) => path.clone(),
+        Some(FramePaths::Multiple(paths)) => serde_json::to_string(paths).unwrap_or_default(),
+        None => String::new(),
+    }
+}
+
+fn parse_frame_path(value: &str) -> Result<Option<FramePaths>, String> {
+    if value.trim().is_empty() {
+        return Ok(None);
+    }
+    if value.trim_start().starts_with('[') {
+        let paths: Vec<String> = serde_json::from_str(value)
+            .map_err(|_| "frames_path must be a path or a JSON string array".to_string())?;
+        if paths.is_empty() {
+            Ok(None)
+        } else {
+            Ok(Some(FramePaths::Multiple(paths)))
+        }
+    } else {
+        Ok(Some(FramePaths::Single(value.to_string())))
     }
 }
 

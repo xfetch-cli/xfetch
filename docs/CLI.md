@@ -266,6 +266,8 @@ plugins: {{#each plugin:banner}}{{this}}{{/each}}
   <code>xfetch --tui</code> opens a full-screen editor. The top pane previews the
   configured fetch; the bottom pane edits it. It accepts only an optional
   <code>--config &lt;PATH&gt;</code> and requires an interactive terminal.
+  Unsaved changes are tracked in the title (<code>[modified]</code>) and quitting
+  or returning from a dirty resource context asks for confirmation.
 </p>
 
 <table>
@@ -274,48 +276,76 @@ plugins: {{#each plugin:banner}}{{this}}{{/each}}
   </thead>
   <tbody>
     <tr><td><code>↑</code>/<code>↓</code>, <code>k</code>/<code>j</code></td><td>Move the selection.</td></tr>
-    <tr><td><code>←</code>/<code>→</code>, <code>space</code></td><td>Change a value, toggle a module/addon or move between choices.</td></tr>
-    <tr><td><code>enter</code></td><td>Open a submenu, edit the selected field, or run <code>describe</code> for a command.</td></tr>
+    <tr><td><code>PgUp</code>/<code>PgDn</code>, <code>Home</code>/<code>End</code></td><td>Move by page or jump to the first/last row.</td></tr>
+    <tr><td><code>←</code>/<code>→</code>, <code>space</code></td><td>Change a value, toggle a module/addon/hook or move between choices.</td></tr>
+    <tr><td><code>enter</code></td><td>Open a submenu, edit the selected field, open layer hooks, or run <code>describe</code> for a command.</td></tr>
+    <tr><td><code>/</code></td><td>Filter the current list; <code>enter</code> applies, <code>esc</code> clears, <code>backspace</code> edits.</td></tr>
+    <tr><td><code>:</code> or <code>Ctrl-P</code></td><td>Open the command palette (save, refresh, preview_addons, jump to any menu, help, quit).</td></tr>
+    <tr><td><code>?</code></td><td>Toggle the full key map overlay.</td></tr>
     <tr><td><code>J</code>/<code>K</code></td><td>Move the selected module down/up.</td></tr>
     <tr><td><code>g</code></td><td>Create a module group; <code>enter</code> renames and <code>e</code> edits it.</td></tr>
     <tr><td><code>i</code>/<code>o</code></td><td>Indent a module into a group or move it out/dissolve the group.</td></tr>
     <tr><td><code>h</code></td><td>Toggle the selected module in <code>share_hide</code>.</td></tr>
     <tr><td><code>e</code></td><td>Edit options for the selected extension.</td></tr>
-    <tr><td><code>d</code></td><td>Run <code>describe</code> for the selected command without executing it.</td></tr>
+    <tr><td><code>d</code></td><td>Run <code>describe</code> for the selected command or layer without executing it.</td></tr>
     <tr><td><code>s</code></td><td>Save the current config or route with the JSONC-preserving editor.</td></tr>
     <tr><td><code>r</code></td><td>Re-probe the system, bypassing the on-disk Info cache.</td></tr>
-    <tr><td><code>esc</code>/<code>←</code></td><td>Go back one level; from the main menu, return to the main config or quit.</td></tr>
-    <tr><td><code>q</code></td><td>Quit.</td></tr>
+    <tr><td><code>esc</code> (and <code>←</code> in lists)</td><td>Clear an active filter, go back one level, or return to the main config/quit. In detail rows <code>←</code>/<code>→</code> cycle values.</td></tr>
+    <tr><td><code>q</code> / <code>Ctrl-C</code></td><td>Quit; asks before discarding unsaved changes (<code>y</code>/<code>q</code>/<code>enter</code> discard, <code>s</code> saves, <code>n</code>/<code>esc</code> cancels).</td></tr>
   </tbody>
 </table>
 
 <p>
-  Editable options: <code>layout</code>, <code>theme</code>,
-  <code>show_keys</code>, <code>show_colors</code>, <code>preview_addons</code>,
-  module visibility and order, groups, <code>share_hide</code>, logos,
+  The editor supports cursor movement (<code>←/→</code>, <code>Home/End</code>,
+  <code>Ctrl-A/E</code>), <code>Backspace</code>/<code>Delete</code>,
+  <code>Ctrl-U</code>/<code>Ctrl-W</code>, undo/redo (<code>Ctrl-Z/Ctrl-Y</code>)
+  and bracketed paste. Pasted multiline text is flattened to spaces so JSON args
+  can be pasted without submitting the editor.
+</p>
+
+<p>
+  Editable options: <code>layout</code>, <code>theme</code> (including cycling
+  back to none), <code>show_keys</code>, <code>show_colors</code>,
+  <code>preview_addons</code>, module visibility and order (including
+  <code>plugin:&lt;name&gt;</code> rows marked <code>[plugin]</code>, synced with
+  plugin activation), groups, <code>share_hide</code>, logos
+  (<code>logo_path</code>, <code>ascii</code>, dimensions, gap, padding, type,
+  kitty transfer/flag, <code>logo_color</code>, <code>logo_colors</code>),
   <code>custom_x</code>, <code>palette_style</code>, <code>key_width</code>,
-  <code>footer_text</code>, <code>os_wsl_style</code>, daemon/cache/IP options,
-  plugin/effect/extension activation and options, and per-module
+  <code>footer_text</code>, <code>os_wsl_style</code>, <code>header_icons</code>,
+  daemon/live-daemon options (<code>daemon_min_rows</code>,
+  <code>daemon_live_refresh</code>, <code>daemon_live_modules</code>,
+  <code>daemon_live_reload</code>), cache/IP options, plugin/effect/extension
+  activation and options (including <code>logo_animation.frames_path</code>),
+  layer hooks/args/timeout, and per-module
   <code>labels</code>/<code>icons</code>/<code>colors</code>/<code>formats</code>.
   Invalid JSON or numeric values are rejected before the draft changes.
 </p>
 
 <p>
-  The preview renders the core fetch and any explicitly configured ASCII/image
-  logo. <code>preview_addons</code> optionally runs info plugins; config
-  providers, effects, logo animations and daemons stay disabled in the preview
-  and are never started implicitly. Extensions that implement the resource API
-  expose their sub-configs under <strong>Extensions</strong>; opening one edits
-  that JSONC in an isolated context and <code>esc</code> returns to the main
-  config. The <strong>Commands</strong> submenu lists installed command addons;
-  <code>enter</code>/<code>d</code> only runs their <code>describe</code>
-  operation.
+  The preview renders the core fetch using the real configured logo: ASCII
+  files, raster images (half-block preview, honoring logo dimensions), the
+  first animation frame from <code>logo_animation.frames_path</code>, or the
+  default ASCII art when no logo is configured. Missing logo files show a
+  clear placeholder. <code>preview_addons</code> optionally runs info plugins;
+  config providers, effects, logo animations and daemons stay disabled in the
+  preview and are never started implicitly. Extensions that implement the
+  resource API expose their sub-configs under <strong>Extensions</strong>;
+  opening one edits that JSONC in an isolated context and <code>esc</code>
+  returns to the main config. The <strong>Commands</strong> submenu lists
+  installed command addons; <code>enter</code>/<code>d</code> only runs their
+  <code>describe</code> operation. <strong>Layers</strong> opens a detail editor
+  for <code>pre_fetch</code>/<code>post_render</code> hooks, <code>args</code>
+  and <code>timeout_secs</code>; layer hooks are never run in the preview.
 </p>
 
 <p>
   The editor loads the JSONC file when it exists and creates it on save when it
   does not. Scalar edits preserve comments and unknown fields; array edits are
-  token-aware and keep comments outside a replaced array.
+  token-aware and keep comments outside a replaced array. A no-op save does not
+  rewrite the file. Preview caching keeps probed data when modules are
+  reordered or disabled, re-probes when a new module is enabled, and caches
+  decoded logo images.
 </p>
 
 <h2>Commands</h2>

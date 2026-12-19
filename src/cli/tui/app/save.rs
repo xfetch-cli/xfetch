@@ -5,12 +5,19 @@ use crate::cli::tui::save as tui_save;
 use serde_json::Value;
 
 impl App {
-    pub(super) fn save(&mut self) {
+    fn pending_updates(
+        &self,
+    ) -> (
+        Vec<(&'static str, Value)>,
+        Vec<crate::config::ModuleConfig>,
+        bool,
+        bool,
+    ) {
         let modules = self.modules.save_modules();
         let modules_changed =
             serde_json::to_value(&modules).ok() != serde_json::to_value(&self.base.modules).ok();
         let share_changed = self.share_hide != self.base.share_hide;
-        let mut updates: Vec<(&str, Value)> = Vec::new();
+        let mut updates: Vec<(&'static str, Value)> = Vec::new();
         if self.layout_touched {
             updates.push(("layout", Value::String(self.layout.clone())));
         }
@@ -20,14 +27,33 @@ impl App {
         if self.show_colors_touched {
             updates.push(("show_colors", Value::Bool(self.show_colors)));
         }
-        if self.theme_touched
-            && let Some(theme) = &self.theme
-        {
-            updates.push(("theme", Value::String(theme.clone())));
+        if self.theme_touched {
+            match &self.theme {
+                Some(theme) => updates.push(("theme", Value::String(theme.clone()))),
+                None => updates.push(("theme", Value::Null)),
+            }
         }
         updates.extend(self.draft.extras(&self.base));
         updates.extend(self.addons.extras(&self.base));
         updates.extend(self.style.extras(&self.base));
+        (updates, modules, modules_changed, share_changed)
+    }
+
+    pub(super) fn is_dirty(&self) -> bool {
+        let (updates, _, modules_changed, share_changed) = self.pending_updates();
+        !updates.is_empty() || modules_changed || share_changed
+    }
+
+    pub(super) fn save(&mut self) {
+        let (updates, modules, modules_changed, share_changed) = self.pending_updates();
+        if updates.is_empty() && !modules_changed && !share_changed && self.config_path.exists() {
+            self.layout_touched = false;
+            self.theme_touched = false;
+            self.show_keys_touched = false;
+            self.show_colors_touched = false;
+            self.status = "no changes to save".to_string();
+            return;
+        }
         match tui_save::save(
             &self.config_path,
             &updates,
@@ -35,14 +61,13 @@ impl App {
             share_changed.then_some(&self.share_hide),
         ) {
             Ok(()) => {
-                self.base.modules = modules;
-                if share_changed {
-                    self.base.share_hide = self.share_hide.clone();
-                }
+                self.base =
+                    crate::config::load_config_raw(Some(self.config_path.display().to_string()));
                 self.layout_touched = false;
                 self.theme_touched = false;
                 self.show_keys_touched = false;
                 self.show_colors_touched = false;
+                self.cache.invalidate_info(false);
                 self.status = if self.theme_overrides_visuals() {
                     "saved (active theme may override layout/show_colors)".to_string()
                 } else {

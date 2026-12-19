@@ -14,9 +14,10 @@ use std::collections::HashSet;
 pub(crate) struct PreviewCache {
     info: Option<Info>,
     probed_modules: HashSet<String>,
-    info_signature: String,
+    probe_signature: String,
     logo: Option<ConfiguredLogo>,
     logo_signature: String,
+    image_cache: Option<(String, Vec<String>)>,
     force_no_cache: bool,
 }
 
@@ -25,27 +26,31 @@ impl PreviewCache {
         Self {
             info: None,
             probed_modules: HashSet::new(),
-            info_signature: String::new(),
+            probe_signature: String::new(),
             logo: None,
             logo_signature: String::new(),
+            image_cache: None,
             force_no_cache: false,
         }
     }
 
-    pub(crate) fn reset(&mut self) {
+    pub(crate) fn refresh(&mut self) {
+        self.invalidate_info(true);
+    }
+
+    pub(crate) fn invalidate_info(&mut self, force_no_cache: bool) {
         self.info = None;
         self.probed_modules.clear();
-        self.info_signature.clear();
-        self.logo = None;
-        self.logo_signature.clear();
-        self.force_no_cache = true;
+        self.probe_signature.clear();
+        if force_no_cache {
+            self.force_no_cache = true;
+        }
     }
 
     fn ensure_info(&mut self, config: &Config) {
         let needed: HashSet<String> = modules::flatten(&config.modules).into_iter().collect();
         let signature = format!(
-            "{:?}|{:?}|{:?}|{:?}|{:?}",
-            config.modules,
+            "{:?}|{:?}|{:?}|{:?}",
             config.info_plugins,
             config.disable_cache,
             config.disable_ip_fetching,
@@ -53,7 +58,7 @@ impl PreviewCache {
         );
         if self.info.is_some()
             && needed.is_subset(&self.probed_modules)
-            && signature == self.info_signature
+            && signature == self.probe_signature
         {
             return;
         }
@@ -69,7 +74,7 @@ impl PreviewCache {
         let (info, _) = Info::with_config(config, false);
         self.info = Some(info);
         self.probed_modules = needed;
-        self.info_signature = signature;
+        self.probe_signature = signature;
     }
 
     fn logo(&mut self, config: &Config) -> Option<&ConfiguredLogo> {
@@ -90,15 +95,46 @@ impl PreviewCache {
 
         let mut logo_lines = Vec::new();
         let mut logo_width = 0;
-        match self.logo(config) {
-            Some(ConfiguredLogo::Ascii { lines, width }) => {
-                logo_width = *width;
-                logo_lines = lines.clone();
-            }
-            Some(ConfiguredLogo::Image(path)) => {
-                let max_cols = platform::logo_width_cells(width, width.saturating_sub(20));
-                if let Some(lines) = logo::image_lines(path, max_cols, height.max(1)) {
-                    if !lines.is_empty() {
+        if let Some(configured) = self.logo(config).cloned() {
+            match configured {
+                ConfiguredLogo::Ascii { lines, width } => {
+                    logo_width = width;
+                    logo_lines = lines;
+                }
+                ConfiguredLogo::Image(path) => {
+                    let max_cols = config
+                        .logo_width
+                        .map(|value| value as usize)
+                        .unwrap_or_else(|| {
+                            platform::logo_width_cells(width, width.saturating_sub(20))
+                        })
+                        .min(width.saturating_sub(2))
+                        .max(1);
+                    let max_rows = config
+                        .logo_height
+                        .map(|value| value as usize)
+                        .unwrap_or(height)
+                        .min(height)
+                        .max(1);
+                    let key = format!(
+                        "{:?}|{:?}|{max_cols}|{max_rows}",
+                        path,
+                        std::fs::metadata(&path)
+                            .and_then(|meta| meta.modified())
+                            .ok()
+                    );
+                    let lines = match &self.image_cache {
+                        Some((cached_key, lines)) if *cached_key == key => lines.clone(),
+                        _ => {
+                            let lines =
+                                logo::image_lines(&path, max_cols, max_rows).unwrap_or_default();
+                            self.image_cache = Some((key, lines.clone()));
+                            lines
+                        }
+                    };
+                    if lines.is_empty() {
+                        logo_lines = vec![format!("[image logo: {}]", path.display())];
+                    } else {
                         logo_width = lines
                             .iter()
                             .map(|line| console::measure_text_width(&strip_ansi_codes(line)))
@@ -106,14 +142,14 @@ impl PreviewCache {
                             .unwrap_or(0);
                         logo_lines = lines;
                     }
-                } else {
-                    logo_lines = vec![format!("[image logo: {}]", path.display())];
+                }
+                ConfiguredLogo::UnsupportedSvg(path) => {
+                    logo_lines = vec![format!("[SVG logo: {}]", path.display())];
+                }
+                ConfiguredLogo::Missing(path) => {
+                    logo_lines = vec![format!("[logo not found: {path}]")];
                 }
             }
-            Some(ConfiguredLogo::UnsupportedSvg(path)) => {
-                logo_lines = vec![format!("[SVG logo: {}]", path.display())];
-            }
-            None => {}
         }
 
         let style = PreviewStyle::from_config(config);
@@ -157,7 +193,12 @@ enum Arrangement {
 
 pub(crate) fn apply_execution_policy(config: &mut Config, run_addons: bool) {
     config.effects = None;
-    config.logo_animation = None;
+    if let Some(animation) = config.logo_animation.as_mut() {
+        animation.plugin = None;
+        if animation.frames_path.is_none() {
+            config.logo_animation = None;
+        }
+    }
     config.daemon = false;
     config.daemon_live = false;
     config.config_providers.clear();
@@ -288,8 +329,21 @@ fn logo_signature(config: &Config) -> String {
             .map(|time| format!("{time:?}"))
             .unwrap_or_default()
     };
+    let frames_mtime = config
+        .logo_animation
+        .as_ref()
+        .and_then(|animation| animation.frames_path.as_ref())
+        .map(|paths| match paths {
+            crate::config::FramePaths::Single(path) => mtime(&Some(path.clone())),
+            crate::config::FramePaths::Multiple(paths) => paths
+                .iter()
+                .map(|path| mtime(&Some(path.clone())))
+                .collect::<Vec<_>>()
+                .join(","),
+        })
+        .unwrap_or_default();
     format!(
-        "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{}|{}",
+        "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{}|{}|{}",
         config.logo_path,
         config.ascii,
         config.logo_type,
@@ -299,8 +353,13 @@ fn logo_signature(config: &Config) -> String {
         config.logo_color,
         config.logo_colors,
         config.show_colors,
+        config
+            .logo_animation
+            .as_ref()
+            .and_then(|animation| animation.frames_path.as_ref()),
         mtime(&config.logo_path),
         mtime(&config.ascii),
+        frames_mtime,
     )
 }
 

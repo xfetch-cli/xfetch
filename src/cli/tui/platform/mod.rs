@@ -5,6 +5,7 @@
 //! terminal quirks without spreading cfgs through the TUI.
 
 use crossterm::cursor::{Hide, Show};
+use crossterm::event::{DisableBracketedPaste, EnableBracketedPaste};
 use crossterm::execute;
 use crossterm::queue;
 use crossterm::style::{Attribute, ResetColor, SetAttribute};
@@ -35,7 +36,7 @@ pub(crate) struct TerminalSession {
 impl TerminalSession {
     pub(crate) fn enter() -> io::Result<Self> {
         enable_raw_mode()?;
-        if let Err(err) = execute!(stdout(), EnterAlternateScreen, Hide) {
+        if let Err(err) = execute!(stdout(), EnterAlternateScreen, Hide, EnableBracketedPaste) {
             let _ = disable_raw_mode();
             return Err(err);
         }
@@ -47,16 +48,7 @@ impl TerminalSession {
             return;
         }
         self.active = false;
-        let _ = disable_raw_mode();
-        let _ = queue!(
-            stdout(),
-            ResetColor,
-            SetAttribute(Attribute::Reset),
-            Show,
-            LeaveAlternateScreen
-        );
-        use std::io::Write;
-        let _ = stdout().flush();
+        restore_terminal();
     }
 }
 
@@ -64,4 +56,19 @@ impl Drop for TerminalSession {
     fn drop(&mut self) {
         self.restore();
     }
+}
+
+/// Restores the terminal state; safe to call from a panic hook or Drop.
+pub(crate) fn restore_terminal() {
+    let _ = disable_raw_mode();
+    let _ = queue!(
+        stdout(),
+        DisableBracketedPaste,
+        ResetColor,
+        SetAttribute(Attribute::Reset),
+        Show,
+        LeaveAlternateScreen
+    );
+    use std::io::Write;
+    let _ = stdout().flush();
 }

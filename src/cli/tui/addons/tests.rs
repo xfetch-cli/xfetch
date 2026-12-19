@@ -258,3 +258,84 @@ fn empty_options_clear_fields() {
     assert!(config.args.is_none());
     assert!(config.timeout_secs.is_none());
 }
+
+// Layer hooks, args and timeout are draft-editable and offered to save.
+#[test]
+fn layer_hooks_and_options_round_trip() {
+    let base = Config::default();
+    let mut state = AddonState::new(&base);
+    state.layers.push(item("dev", "layer"));
+    let index = 0;
+    assert_eq!(state.layer_option(index, LayerField::PreFetch), "off");
+    state
+        .toggle_layer_field(index, LayerField::PreFetch)
+        .unwrap();
+    assert_eq!(state.layer_option(index, LayerField::PreFetch), "on");
+    state
+        .set_layer_option(index, LayerField::Args, r#"{"mode":"x"}"#)
+        .unwrap();
+    state
+        .set_layer_option(index, LayerField::TimeoutSecs, "12")
+        .unwrap();
+    let extras = state.extras(&base);
+    let layers = extras
+        .iter()
+        .find(|(key, _)| *key == "layers")
+        .map(|(_, value)| value.clone())
+        .expect("layers extra");
+    assert_eq!(layers[0]["layer"], "dev");
+    assert_eq!(layers[0]["hooks"][0], "pre_fetch");
+    assert_eq!(layers[0]["timeout_secs"], 12);
+    state
+        .toggle_layer_field(index, LayerField::PreFetch)
+        .unwrap();
+    state.set_layer_option(index, LayerField::Args, "").unwrap();
+    state
+        .set_layer_option(index, LayerField::TimeoutSecs, "")
+        .unwrap();
+    assert!(state.layer_configs.is_empty());
+}
+
+// Logo animation frames_path round-trips as a single path or array.
+#[test]
+fn logo_animation_frames_path_round_trip() {
+    let mut state = AddonState::new(&Config::default());
+    let plugin = item("animate", "logo_animation");
+    state.plugins.push(plugin.clone());
+    state.toggle_plugin(&plugin);
+    let index = state
+        .plugins
+        .iter()
+        .position(|item| item.name == "animate")
+        .unwrap();
+    state
+        .set_plugin_option(index, AddonField::FramesPath, "/tmp/frames.txt")
+        .unwrap();
+    assert_eq!(
+        state.plugin_option(index, AddonField::FramesPath),
+        "/tmp/frames.txt"
+    );
+    state
+        .set_plugin_option(index, AddonField::FramesPath, r#"["/a","/b"]"#)
+        .unwrap();
+    assert_eq!(
+        state
+            .logo_animation
+            .as_ref()
+            .and_then(|a| a.frames_path.as_ref()),
+        Some(&FramePaths::Multiple(vec![
+            "/a".to_string(),
+            "/b".to_string()
+        ]))
+    );
+    state
+        .set_plugin_option(index, AddonField::FramesPath, "")
+        .unwrap();
+    assert!(
+        state
+            .logo_animation
+            .as_ref()
+            .and_then(|a| a.frames_path.as_ref())
+            .is_none()
+    );
+}

@@ -23,6 +23,7 @@ pub use daemon::{draw_daemon, stop_daemon};
 pub use draw::draw;
 #[cfg(not(any(unix, windows)))]
 pub use draw::{draw_daemon, draw_live_daemon, stop_daemon, stop_live_daemon};
+pub(crate) use frames::load_animation_frames;
 pub(crate) use layout::get_content_lines;
 pub use layout::{LAYOUT_NAMES, is_known_layout};
 #[cfg(unix)]
@@ -33,4 +34,4 @@ pub(crate) use public::{logo_diagnostics, preview_logo, print_custom_content, re
 pub(crate) use renders::color_sgr;
 #[cfg(windows)]
 pub use win_daemon::{draw_daemon, draw_live_daemon, stop_daemon, stop_live_daemon};
-pub(crate) use x::expand_path;
+pub(crate) use x::{expand_path, get_default_ascii};

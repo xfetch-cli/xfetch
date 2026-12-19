@@ -4,7 +4,7 @@
 //! never prints to stdout. Images are converted to ANSI truecolor half-blocks
 //! so they can be composed inside a TUI pane on Linux, macOS and Windows.
 
-use crate::config::Config;
+use crate::config::{Config, FramePaths};
 use crate::ui::{color_sgr, expand_path};
 use console::strip_ansi_codes;
 use image::{DynamicImage, GenericImageView, RgbaImage};
@@ -13,42 +13,69 @@ use std::path::{Path, PathBuf};
 
 const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg"];
 
+#[derive(Clone)]
 pub(crate) enum ConfiguredLogo {
     Ascii { lines: Vec<String>, width: usize },
     Image(PathBuf),
     UnsupportedSvg(PathBuf),
+    Missing(String),
 }
 
 pub(crate) fn load(config: &Config) -> Option<ConfiguredLogo> {
     if let Some(path) = &config.logo_path {
         let path_buf = expand_path(path);
         if is_image(config, path) {
+            if !path_buf.exists() {
+                return Some(ConfiguredLogo::Missing(path.clone()));
+            }
             if path.to_ascii_lowercase().ends_with(".svg") {
                 return Some(ConfiguredLogo::UnsupportedSvg(path_buf));
             }
             return Some(ConfiguredLogo::Image(path_buf));
         }
-        return read_ascii(&path_buf, config).map(|lines| {
-            let width = lines
-                .iter()
-                .map(|line| visible_width(line))
-                .max()
-                .unwrap_or(0);
-            ConfiguredLogo::Ascii { lines, width }
+        return Some(match read_ascii(&path_buf, config) {
+            Some(lines) => ascii_logo(lines),
+            None => ConfiguredLogo::Missing(path.clone()),
         });
     }
     if let Some(path) = &config.ascii {
         let path_buf = expand_path(path);
-        return read_ascii(&path_buf, config).map(|lines| {
-            let width = lines
-                .iter()
-                .map(|line| visible_width(line))
-                .max()
-                .unwrap_or(0);
-            ConfiguredLogo::Ascii { lines, width }
+        return Some(match read_ascii(&path_buf, config) {
+            Some(lines) => ascii_logo(lines),
+            None => ConfiguredLogo::Missing(path.clone()),
         });
     }
-    None
+    if let Some(animation) = &config.logo_animation
+        && let Some(frames_path) = &animation.frames_path
+    {
+        if let Some(mut frames) = crate::ui::load_animation_frames(animation)
+            && !frames.is_empty()
+        {
+            return Some(ascii_logo(frames.remove(0)));
+        }
+        let detail = match frames_path {
+            FramePaths::Single(path) => path.clone(),
+            FramePaths::Multiple(paths) => paths.join(", "),
+        };
+        return Some(ConfiguredLogo::Missing(format!(
+            "animation frames: {detail}"
+        )));
+    }
+    let mut lines: Vec<String> = crate::ui::get_default_ascii()
+        .lines()
+        .map(str::to_string)
+        .collect();
+    style_lines(&mut lines, config);
+    Some(ascii_logo(lines))
+}
+
+fn ascii_logo(lines: Vec<String>) -> ConfiguredLogo {
+    let width = lines
+        .iter()
+        .map(|line| visible_width(line))
+        .max()
+        .unwrap_or(0);
+    ConfiguredLogo::Ascii { lines, width }
 }
 
 fn is_image(config: &Config, path: &str) -> bool {
@@ -71,11 +98,16 @@ fn read_ascii(path: &Path, config: &Config) -> Option<Vec<String>> {
         .lines()
         .map(|line| line.trim_end().to_string())
         .collect();
+    style_lines(&mut lines, config);
+    Some(lines)
+}
+
+fn style_lines(lines: &mut [String], config: &Config) {
     if let Some(pad) = config.logo_padding
         && pad > 0
     {
         let padding = " ".repeat(pad);
-        for line in &mut lines {
+        for line in lines.iter_mut() {
             *line = format!("{padding}{line}");
         }
     }
@@ -91,12 +123,11 @@ fn read_ascii(path: &Path, config: &Config) -> Option<Vec<String>> {
             }
         } else if let Some(color) = &config.logo_color {
             let code = color_sgr(color);
-            for line in &mut lines {
+            for line in lines.iter_mut() {
                 *line = format!("\x1b[{code}m{line}\x1b[0m");
             }
         }
     }
-    Some(lines)
 }
 
 pub(crate) fn image_lines(path: &Path, max_cols: usize, max_rows: usize) -> Option<Vec<String>> {

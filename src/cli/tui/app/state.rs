@@ -68,6 +68,7 @@ impl App {
             logo_cursor: Cursor::default(),
             custom_cursor: Cursor::default(),
             advanced_cursor: Cursor::default(),
+            palette_cursor: Cursor::default(),
             resources: Vec::new(),
             resource_extension: None,
             route_stack: Vec::new(),
@@ -76,6 +77,12 @@ impl App {
             editor: None,
             cache: PreviewCache::new(),
             status: "ready".to_string(),
+            filter: String::new(),
+            filter_edit: false,
+            show_help: false,
+            palette: false,
+            palette_query: String::new(),
+            pending_confirm: None,
         }
     }
 
@@ -140,7 +147,13 @@ impl App {
         self.detail_module = None;
         self.detail_addon = None;
         self.editor = None;
-        self.cache.reset();
+        self.filter.clear();
+        self.filter_edit = false;
+        self.show_help = false;
+        self.palette = false;
+        self.palette_query.clear();
+        self.pending_confirm = None;
+        self.cache.invalidate_info(false);
         self.status = "returned to main config".to_string();
     }
 
@@ -185,7 +198,13 @@ impl App {
         self.detail_module = None;
         self.detail_addon = None;
         self.editor = None;
-        self.cache.reset();
+        self.filter.clear();
+        self.filter_edit = false;
+        self.show_help = false;
+        self.palette = false;
+        self.palette_query.clear();
+        self.pending_confirm = None;
+        self.cache.invalidate_info(false);
     }
 
     pub(super) fn theme_choices(&self) -> Vec<String> {
@@ -216,5 +235,6 @@ impl App {
         self.logo_cursor = Cursor::default();
         self.custom_cursor = Cursor::default();
         self.advanced_cursor = Cursor::default();
+        self.palette_cursor = Cursor::default();
     }
 }
