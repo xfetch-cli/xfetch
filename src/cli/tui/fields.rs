@@ -43,6 +43,7 @@ pub(crate) enum Menu {
     ExtensionDetail,
     Commands,
     Layers,
+    LayerDetail,
     Resources,
     ModuleDetail,
     Logo,
@@ -65,7 +66,8 @@ impl Menu {
             Self::Extensions => "extensions (space toggle, enter resources, e options, esc back)",
             Self::ExtensionDetail => "extension options (enter edit, esc back)",
             Self::Commands => "commands (listing; enter/d runs describe, esc back)",
-            Self::Layers => "layers (listing; enter/d runs describe, esc back)",
+            Self::Layers => "layers (space/enter hooks and options; d describe; esc back)",
+            Self::LayerDetail => "layer hooks and options (enter edit or toggle, esc back)",
             Self::Resources => "resources (enter edit, esc back)",
             Self::ModuleDetail => "module style",
             Self::Logo => "logo (enter edit, ←/→ cycle, esc back)",
@@ -119,20 +121,30 @@ pub(crate) enum AdvancedField {
     KeyWidth,
     FooterText,
     OsWslStyle,
+    HeaderIcons,
     Daemon,
+    DaemonMinRows,
     DaemonLive,
+    DaemonLiveRefresh,
+    DaemonLiveModules,
+    DaemonLiveReload,
     DisableIpFetching,
     DisableCache,
 }
 
 impl AdvancedField {
-    pub(crate) const ALL: [Self; 8] = [
+    pub(crate) const ALL: [Self; 13] = [
         Self::PaletteStyle,
         Self::KeyWidth,
         Self::FooterText,
         Self::OsWslStyle,
+        Self::HeaderIcons,
         Self::Daemon,
+        Self::DaemonMinRows,
         Self::DaemonLive,
+        Self::DaemonLiveRefresh,
+        Self::DaemonLiveModules,
+        Self::DaemonLiveReload,
         Self::DisableIpFetching,
         Self::DisableCache,
     ];
@@ -143,8 +155,13 @@ impl AdvancedField {
             Self::KeyWidth => "key_width",
             Self::FooterText => "footer_text",
             Self::OsWslStyle => "os_wsl_style",
+            Self::HeaderIcons => "header_icons",
             Self::Daemon => "daemon",
+            Self::DaemonMinRows => "daemon_min_rows",
             Self::DaemonLive => "daemon_live",
+            Self::DaemonLiveRefresh => "daemon_live_refresh",
+            Self::DaemonLiveModules => "daemon_live_modules",
+            Self::DaemonLiveReload => "daemon_live_reload",
             Self::DisableIpFetching => "disable_ip_fetching",
             Self::DisableCache => "disable_cache",
         }
@@ -165,10 +182,13 @@ pub(crate) enum LogoField {
     Padding,
     Type,
     KittyTransfer,
+    Kitty,
+    Color,
+    Colors,
 }
 
 impl LogoField {
-    pub(crate) const ALL: [Self; 8] = [
+    pub(crate) const ALL: [Self; 11] = [
         Self::Path,
         Self::Ascii,
         Self::Width,
@@ -177,6 +197,9 @@ impl LogoField {
         Self::Padding,
         Self::Type,
         Self::KittyTransfer,
+        Self::Kitty,
+        Self::Color,
+        Self::Colors,
     ];
 
     pub(crate) fn label(self) -> &'static str {
@@ -189,6 +212,9 @@ impl LogoField {
             Self::Padding => "logo_padding",
             Self::Type => "logo_type",
             Self::KittyTransfer => "logo_kitty_transfer",
+            Self::Kitty => "logo_kitty",
+            Self::Color => "logo_color",
+            Self::Colors => "logo_colors",
         }
     }
 
@@ -264,16 +290,18 @@ pub(crate) enum AddonField {
     DurationMs,
     Fps,
     Loop,
+    FramesPath,
 }
 
 impl AddonField {
     pub(crate) const INFO_PLUGIN: [Self; 2] = [Self::Args, Self::TimeoutSecs];
-    pub(crate) const LOGO_ANIMATION: [Self; 5] = [
+    pub(crate) const LOGO_ANIMATION: [Self; 6] = [
         Self::Style,
         Self::DurationMs,
         Self::Fps,
         Self::Loop,
         Self::TimeoutSecs,
+        Self::FramesPath,
     ];
     pub(crate) const EFFECT: [Self; 5] = [
         Self::Args,
@@ -292,6 +320,33 @@ impl AddonField {
             Self::DurationMs => "duration_ms",
             Self::Fps => "fps",
             Self::Loop => "loop",
+            Self::FramesPath => "frames_path",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum LayerField {
+    PreFetch,
+    PostRender,
+    Args,
+    TimeoutSecs,
+}
+
+impl LayerField {
+    pub(crate) const ALL: [Self; 4] = [
+        Self::PreFetch,
+        Self::PostRender,
+        Self::Args,
+        Self::TimeoutSecs,
+    ];
+
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::PreFetch => "hook pre_fetch",
+            Self::PostRender => "hook post_render",
+            Self::Args => "args",
+            Self::TimeoutSecs => "timeout_secs",
         }
     }
 }
@@ -301,6 +356,7 @@ pub(crate) enum AddonTarget {
     Plugin,
     Effect,
     Extension,
+    Layer,
 }
 
 #[derive(Debug, Clone)]
@@ -317,6 +373,10 @@ pub(crate) enum EditorTarget {
         index: usize,
         field: AddonField,
     },
+    Layer {
+        index: usize,
+        field: LayerField,
+    },
     GroupTitle {
         path: Vec<usize>,
         create: bool,
@@ -331,6 +391,7 @@ impl EditorTarget {
             Self::Logo(field) => field.label(),
             Self::CustomX(field) => field.label(),
             Self::Addon { field, .. } => field.label(),
+            Self::Layer { field, .. } => field.label(),
             Self::GroupTitle { .. } => "group title",
         }
     }
@@ -340,6 +401,189 @@ impl EditorTarget {
 pub(crate) struct Editor {
     pub target: EditorTarget,
     pub buffer: String,
+    pub cursor: usize,
+    undo: Vec<(String, usize)>,
+    redo: Vec<(String, usize)>,
+}
+
+impl Editor {
+    pub(crate) fn new(target: EditorTarget, buffer: String) -> Self {
+        let cursor = buffer.chars().count();
+        Self {
+            target,
+            buffer,
+            cursor,
+            undo: Vec::new(),
+            redo: Vec::new(),
+        }
+    }
+
+    fn byte_index(&self, char_index: usize) -> usize {
+        self.buffer
+            .char_indices()
+            .nth(char_index)
+            .map(|(byte, _)| byte)
+            .unwrap_or(self.buffer.len())
+    }
+
+    fn remember(&mut self) {
+        self.undo.push((self.buffer.clone(), self.cursor));
+        if self.undo.len() > 64 {
+            self.undo.remove(0);
+        }
+        self.redo.clear();
+    }
+
+    pub(crate) fn insert_str(&mut self, text: &str) {
+        if text.is_empty() {
+            return;
+        }
+        let normalized: String = text
+            .chars()
+            .filter_map(|ch| match ch {
+                '\n' | '\r' | '\t' => Some(' '),
+                other if other.is_control() => None,
+                other => Some(other),
+            })
+            .collect();
+        if normalized.is_empty() {
+            return;
+        }
+        self.remember();
+        let byte = self.byte_index(self.cursor);
+        self.buffer.insert_str(byte, &normalized);
+        self.cursor += normalized.chars().count();
+    }
+
+    pub(crate) fn insert_char(&mut self, ch: char) {
+        if ch.is_control() {
+            return;
+        }
+        self.remember();
+        let byte = self.byte_index(self.cursor);
+        self.buffer.insert(byte, ch);
+        self.cursor += 1;
+    }
+
+    pub(crate) fn backspace(&mut self) {
+        if self.cursor == 0 {
+            return;
+        }
+        self.remember();
+        let start = self.byte_index(self.cursor - 1);
+        let end = self.byte_index(self.cursor);
+        self.buffer.replace_range(start..end, "");
+        self.cursor -= 1;
+    }
+
+    pub(crate) fn delete(&mut self) {
+        if self.cursor >= self.buffer.chars().count() {
+            return;
+        }
+        self.remember();
+        let start = self.byte_index(self.cursor);
+        let end = self.byte_index(self.cursor + 1);
+        self.buffer.replace_range(start..end, "");
+    }
+
+    pub(crate) fn delete_word_back(&mut self) {
+        if self.cursor == 0 {
+            return;
+        }
+        let chars: Vec<char> = self.buffer.chars().collect();
+        let mut start = self.cursor;
+        while start > 0 && chars[start - 1].is_whitespace() {
+            start -= 1;
+        }
+        while start > 0 && !chars[start - 1].is_whitespace() {
+            start -= 1;
+        }
+        if start == self.cursor {
+            return;
+        }
+        self.remember();
+        let byte_start = self.byte_index(start);
+        let byte_end = self.byte_index(self.cursor);
+        self.buffer.replace_range(byte_start..byte_end, "");
+        self.cursor = start;
+    }
+
+    pub(crate) fn kill_to_start(&mut self) {
+        if self.cursor == 0 {
+            return;
+        }
+        self.remember();
+        let end = self.byte_index(self.cursor);
+        self.buffer.replace_range(0..end, "");
+        self.cursor = 0;
+    }
+
+    pub(crate) fn move_left(&mut self) {
+        self.cursor = self.cursor.saturating_sub(1);
+    }
+
+    pub(crate) fn move_right(&mut self) {
+        self.cursor = (self.cursor + 1).min(self.buffer.chars().count());
+    }
+
+    pub(crate) fn home(&mut self) {
+        self.cursor = 0;
+    }
+
+    pub(crate) fn end(&mut self) {
+        self.cursor = self.buffer.chars().count();
+    }
+
+    pub(crate) fn undo(&mut self) {
+        if let Some((buffer, cursor)) = self.undo.pop() {
+            self.redo
+                .push((std::mem::replace(&mut self.buffer, buffer), self.cursor));
+            self.cursor = cursor;
+        }
+    }
+
+    pub(crate) fn redo(&mut self) {
+        if let Some((buffer, cursor)) = self.redo.pop() {
+            self.undo
+                .push((std::mem::replace(&mut self.buffer, buffer), self.cursor));
+            self.cursor = cursor;
+        }
+    }
+
+    pub(crate) fn display(&self, label: &str, width: usize) -> String {
+        let prefix = format!("{:<10} ", label);
+        let prefix_len = prefix.chars().count();
+        let avail = width.saturating_sub(prefix_len + 1).max(8);
+        let chars: Vec<char> = self.buffer.chars().collect();
+        let mut start = 0usize;
+        if self.cursor >= avail {
+            start = self.cursor + 1 - avail;
+        }
+        let mut out = prefix;
+        let mut used = 0usize;
+        let show_cursor = self.cursor >= start;
+        for (index, ch) in chars.iter().enumerate().skip(start) {
+            if show_cursor && index == self.cursor {
+                out.push('▏');
+                used += 1;
+                if used >= avail {
+                    break;
+                }
+            }
+            if index < self.cursor && !show_cursor {
+                continue;
+            }
+            if used >= avail {
+                break;
+            }
+            out.push(*ch);
+            used += 1;
+        }
+        if show_cursor && self.cursor >= chars.len() && used < avail {
+            out.push('▏');
+        }
+        out
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -355,8 +599,13 @@ pub(crate) struct ConfigDraft {
     key_width: Option<usize>,
     footer_text: Option<String>,
     os_wsl_style: Option<String>,
+    header_icons: Option<Vec<String>>,
     daemon: bool,
+    daemon_min_rows: Option<u32>,
     daemon_live: bool,
+    daemon_live_refresh: Option<u64>,
+    daemon_live_modules: Option<Vec<String>>,
+    daemon_live_reload: bool,
     disable_ip_fetching: Option<bool>,
     disable_cache: Option<bool>,
     logo_path: Option<String>,
@@ -367,6 +616,9 @@ pub(crate) struct ConfigDraft {
     logo_padding: Option<usize>,
     logo_type: Option<String>,
     logo_kitty_transfer: Option<String>,
+    logo_kitty: Option<bool>,
+    logo_color: Option<String>,
+    logo_colors: Option<Vec<String>>,
     custom_x: CustomX,
     dirty: HashSet<Dirty>,
 }
@@ -378,8 +630,13 @@ impl ConfigDraft {
             key_width: config.key_width,
             footer_text: config.footer_text.clone(),
             os_wsl_style: config.os_wsl_style.clone(),
+            header_icons: config.header_icons.clone(),
             daemon: config.daemon,
+            daemon_min_rows: config.daemon_min_rows,
             daemon_live: config.daemon_live,
+            daemon_live_refresh: config.daemon_live_refresh,
+            daemon_live_modules: config.daemon_live_modules.clone(),
+            daemon_live_reload: config.daemon_live_reload,
             disable_ip_fetching: config.disable_ip_fetching,
             disable_cache: config.disable_cache,
             logo_path: config.logo_path.clone(),
@@ -390,6 +647,9 @@ impl ConfigDraft {
             logo_padding: config.logo_padding,
             logo_type: config.logo_type.clone(),
             logo_kitty_transfer: config.logo_kitty_transfer.clone(),
+            logo_kitty: config.logo_kitty,
+            logo_color: config.logo_color.clone(),
+            logo_colors: config.logo_colors.clone(),
             custom_x: config.custom_x.clone().unwrap_or_default(),
             dirty: HashSet::new(),
         }
@@ -445,8 +705,13 @@ impl ConfigDraft {
             AdvancedField::KeyWidth => self.key_width.map(|v| v.to_string()).unwrap_or_default(),
             AdvancedField::FooterText => self.footer_text.clone().unwrap_or_default(),
             AdvancedField::OsWslStyle => self.os_wsl_style.clone().unwrap_or_default(),
+            AdvancedField::HeaderIcons => list_text(&self.header_icons),
             AdvancedField::Daemon => on_off(self.daemon).to_string(),
+            AdvancedField::DaemonMinRows => number_option(self.daemon_min_rows),
             AdvancedField::DaemonLive => on_off(self.daemon_live).to_string(),
+            AdvancedField::DaemonLiveRefresh => number_option(self.daemon_live_refresh),
+            AdvancedField::DaemonLiveModules => list_text(&self.daemon_live_modules),
+            AdvancedField::DaemonLiveReload => on_off(self.daemon_live_reload).to_string(),
             AdvancedField::DisableIpFetching => tri_state(self.disable_ip_fetching).to_string(),
             AdvancedField::DisableCache => tri_state(self.disable_cache).to_string(),
         }
@@ -462,6 +727,9 @@ impl ConfigDraft {
             LogoField::Padding => self.logo_padding.map(|v| v.to_string()).unwrap_or_default(),
             LogoField::Type => self.logo_type.clone().unwrap_or_default(),
             LogoField::KittyTransfer => self.logo_kitty_transfer.clone().unwrap_or_default(),
+            LogoField::Kitty => tri_state(self.logo_kitty).to_string(),
+            LogoField::Color => self.logo_color.clone().unwrap_or_default(),
+            LogoField::Colors => list_text(&self.logo_colors),
         }
     }
 
@@ -513,8 +781,23 @@ impl ConfigDraft {
             AdvancedField::KeyWidth => self.key_width = parse_optional_number(value, "key_width")?,
             AdvancedField::FooterText => self.footer_text = optional_string(value),
             AdvancedField::OsWslStyle => self.os_wsl_style = optional_string(value),
+            AdvancedField::HeaderIcons => {
+                self.header_icons = parse_optional_list(value, "header_icons")?
+            }
             AdvancedField::Daemon => self.daemon = parse_bool(value, "daemon")?,
+            AdvancedField::DaemonMinRows => {
+                self.daemon_min_rows = parse_optional_number(value, "daemon_min_rows")?
+            }
             AdvancedField::DaemonLive => self.daemon_live = parse_bool(value, "daemon_live")?,
+            AdvancedField::DaemonLiveRefresh => {
+                self.daemon_live_refresh = parse_optional_number(value, "daemon_live_refresh")?
+            }
+            AdvancedField::DaemonLiveModules => {
+                self.daemon_live_modules = parse_optional_list(value, "daemon_live_modules")?
+            }
+            AdvancedField::DaemonLiveReload => {
+                self.daemon_live_reload = parse_bool(value, "daemon_live_reload")?
+            }
             AdvancedField::DisableIpFetching => {
                 self.disable_ip_fetching = parse_tri_state(value, "disable_ip_fetching")?
             }
@@ -536,6 +819,9 @@ impl ConfigDraft {
             LogoField::Padding => self.logo_padding = parse_optional_number(value, "logo_padding")?,
             LogoField::Type => self.logo_type = optional_string(value),
             LogoField::KittyTransfer => self.logo_kitty_transfer = optional_string(value),
+            LogoField::Kitty => self.logo_kitty = parse_tri_state(value, "logo_kitty")?,
+            LogoField::Color => self.logo_color = optional_string(value),
+            LogoField::Colors => self.logo_colors = parse_optional_list(value, "logo_colors")?,
         }
         self.dirty.insert(Dirty::Logo(field));
         Ok(())
@@ -587,6 +873,7 @@ impl ConfigDraft {
         match field {
             AdvancedField::Daemon => self.daemon = !self.daemon,
             AdvancedField::DaemonLive => self.daemon_live = !self.daemon_live,
+            AdvancedField::DaemonLiveReload => self.daemon_live_reload = !self.daemon_live_reload,
             AdvancedField::DisableIpFetching => {
                 self.disable_ip_fetching = cycle_tri_state(self.disable_ip_fetching, delta)
             }
@@ -607,7 +894,12 @@ impl ConfigDraft {
                     delta,
                 )
             }
-            AdvancedField::KeyWidth | AdvancedField::FooterText => return,
+            AdvancedField::KeyWidth
+            | AdvancedField::FooterText
+            | AdvancedField::HeaderIcons
+            | AdvancedField::DaemonMinRows
+            | AdvancedField::DaemonLiveRefresh
+            | AdvancedField::DaemonLiveModules => return,
         }
         self.dirty.insert(Dirty::Advanced(field));
     }
@@ -621,6 +913,9 @@ impl ConfigDraft {
                 self.logo_kitty_transfer =
                     cycle_choice(self.logo_kitty_transfer.clone(), &["inline", "file"], delta)
             }
+            LogoField::Kitty => {
+                self.logo_kitty = cycle_tri_state(self.logo_kitty, delta);
+            }
             _ => return,
         }
         self.dirty.insert(Dirty::Logo(field));
@@ -631,6 +926,7 @@ impl ConfigDraft {
             field,
             AdvancedField::Daemon
                 | AdvancedField::DaemonLive
+                | AdvancedField::DaemonLiveReload
                 | AdvancedField::DisableIpFetching
                 | AdvancedField::DisableCache
         )
@@ -642,8 +938,17 @@ impl ConfigDraft {
             AdvancedField::KeyWidth => config.key_width = self.key_width,
             AdvancedField::FooterText => config.footer_text = self.footer_text.clone(),
             AdvancedField::OsWslStyle => config.os_wsl_style = self.os_wsl_style.clone(),
+            AdvancedField::HeaderIcons => config.header_icons = self.header_icons.clone(),
             AdvancedField::Daemon => config.daemon = self.daemon,
+            AdvancedField::DaemonMinRows => config.daemon_min_rows = self.daemon_min_rows,
             AdvancedField::DaemonLive => config.daemon_live = self.daemon_live,
+            AdvancedField::DaemonLiveRefresh => {
+                config.daemon_live_refresh = self.daemon_live_refresh
+            }
+            AdvancedField::DaemonLiveModules => {
+                config.daemon_live_modules = self.daemon_live_modules.clone()
+            }
+            AdvancedField::DaemonLiveReload => config.daemon_live_reload = self.daemon_live_reload,
             AdvancedField::DisableIpFetching => {
                 config.disable_ip_fetching = self.disable_ip_fetching
             }
@@ -663,6 +968,9 @@ impl ConfigDraft {
             LogoField::KittyTransfer => {
                 config.logo_kitty_transfer = self.logo_kitty_transfer.clone()
             }
+            LogoField::Kitty => config.logo_kitty = self.logo_kitty,
+            LogoField::Color => config.logo_color = self.logo_color.clone(),
+            LogoField::Colors => config.logo_colors = self.logo_colors.clone(),
         }
     }
 
@@ -672,8 +980,17 @@ impl ConfigDraft {
             AdvancedField::KeyWidth => self.key_width != base.key_width,
             AdvancedField::FooterText => self.footer_text != base.footer_text,
             AdvancedField::OsWslStyle => self.os_wsl_style != base.os_wsl_style,
+            AdvancedField::HeaderIcons => self.header_icons != base.header_icons,
             AdvancedField::Daemon => self.daemon != base.daemon,
+            AdvancedField::DaemonMinRows => self.daemon_min_rows != base.daemon_min_rows,
             AdvancedField::DaemonLive => self.daemon_live != base.daemon_live,
+            AdvancedField::DaemonLiveRefresh => {
+                self.daemon_live_refresh != base.daemon_live_refresh
+            }
+            AdvancedField::DaemonLiveModules => {
+                self.daemon_live_modules != base.daemon_live_modules
+            }
+            AdvancedField::DaemonLiveReload => self.daemon_live_reload != base.daemon_live_reload,
             AdvancedField::DisableIpFetching => {
                 self.disable_ip_fetching != base.disable_ip_fetching
             }
@@ -691,6 +1008,9 @@ impl ConfigDraft {
             LogoField::Padding => self.logo_padding != base.logo_padding,
             LogoField::Type => self.logo_type != base.logo_type,
             LogoField::KittyTransfer => self.logo_kitty_transfer != base.logo_kitty_transfer,
+            LogoField::Kitty => self.logo_kitty != base.logo_kitty,
+            LogoField::Color => self.logo_color != base.logo_color,
+            LogoField::Colors => self.logo_colors != base.logo_colors,
         }
     }
 
@@ -700,8 +1020,13 @@ impl ConfigDraft {
             AdvancedField::KeyWidth => number_value(self.key_width),
             AdvancedField::FooterText => string_value(&self.footer_text),
             AdvancedField::OsWslStyle => string_value(&self.os_wsl_style),
+            AdvancedField::HeaderIcons => list_value(&self.header_icons),
             AdvancedField::Daemon => Value::Bool(self.daemon),
+            AdvancedField::DaemonMinRows => number_value(self.daemon_min_rows),
             AdvancedField::DaemonLive => Value::Bool(self.daemon_live),
+            AdvancedField::DaemonLiveRefresh => number_value(self.daemon_live_refresh),
+            AdvancedField::DaemonLiveModules => list_value(&self.daemon_live_modules),
+            AdvancedField::DaemonLiveReload => Value::Bool(self.daemon_live_reload),
             AdvancedField::DisableIpFetching => bool_option_value(self.disable_ip_fetching),
             AdvancedField::DisableCache => bool_option_value(self.disable_cache),
         }
@@ -717,6 +1042,9 @@ impl ConfigDraft {
             LogoField::Padding => number_value(self.logo_padding),
             LogoField::Type => string_value(&self.logo_type),
             LogoField::KittyTransfer => string_value(&self.logo_kitty_transfer),
+            LogoField::Kitty => bool_option_value(self.logo_kitty),
+            LogoField::Color => string_value(&self.logo_color),
+            LogoField::Colors => list_value(&self.logo_colors),
         }
     }
 
@@ -783,6 +1111,37 @@ fn number_value<T: serde::Serialize>(value: Option<T>) -> Value {
     value
         .map(|value| serde_json::to_value(value).unwrap_or(Value::Null))
         .unwrap_or(Value::Null)
+}
+
+fn number_option<T: ToString>(value: Option<T>) -> String {
+    value.map(|value| value.to_string()).unwrap_or_default()
+}
+
+fn list_text(value: &Option<Vec<String>>) -> String {
+    value
+        .as_ref()
+        .map(|items| serde_json::to_string(items).unwrap_or_default())
+        .unwrap_or_default()
+}
+
+fn list_value(value: &Option<Vec<String>>) -> Value {
+    value
+        .as_ref()
+        .map(|items| serde_json::to_value(items).unwrap_or(Value::Null))
+        .unwrap_or(Value::Null)
+}
+
+fn parse_optional_list(value: &str, label: &str) -> Result<Option<Vec<String>>, String> {
+    if value.trim().is_empty() {
+        return Ok(None);
+    }
+    let items: Vec<String> =
+        serde_json::from_str(value).map_err(|_| format!("{label} must be a JSON string array"))?;
+    if items.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(items))
+    }
 }
 
 fn bool_option_value(value: Option<bool>) -> Value {

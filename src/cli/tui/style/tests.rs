@@ -38,3 +38,22 @@ fn extras_only_include_changed_maps() {
     let extras = state.extras(&base);
     assert!(extras.iter().any(|(key, _)| *key == "icons"));
 }
+
+// Untouched style maps keep theme colors while explicit overrides win.
+#[test]
+fn style_overrides_preserve_theme_colors() {
+    let base = Config::default();
+    let mut state = ModuleStyleState::new(&base);
+    state.set("os", StyleField::Color, "#00FF00");
+    let mut themed = base.clone();
+    themed.colors.insert("os".to_string(), "Red".to_string());
+    themed
+        .colors
+        .insert("kernel".to_string(), "Magenta".to_string());
+    state.apply(&mut themed);
+    assert_eq!(themed.colors.get("os").map(String::as_str), Some("#00FF00"));
+    assert_eq!(
+        themed.colors.get("kernel").map(String::as_str),
+        Some("Magenta")
+    );
+}

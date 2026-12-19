@@ -322,3 +322,25 @@ fn tui_loads_existing_jsonc() {
     assert_eq!(config.key_width, Some(7));
     let _ = fs::remove_dir_all(&dir);
 }
+
+// A null theme removes the key while keeping surrounding comments.
+#[test]
+fn save_can_clear_theme_with_null() {
+    let dir = std::env::temp_dir().join(format!("xfetch-tui-theme-null-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("config.jsonc");
+    fs::write(
+        &path,
+        "{\n  // theme note\n  \"theme\": \"nord\",\n  \"layout\": \"section\"\n}\n",
+    )
+    .unwrap();
+    save(&path, &[("theme", serde_json::Value::Null)], None, None).expect("save");
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(text.contains("// theme note"));
+    let parsed = parse_jsonc_str_strict(&text).unwrap();
+    assert!(parsed["theme"].is_null());
+    let config: Config = serde_json::from_value(parsed).unwrap();
+    assert!(config.theme.is_none());
+    let _ = fs::remove_dir_all(&dir);
+}

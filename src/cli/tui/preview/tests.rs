@@ -103,3 +103,20 @@ fn preview_policy_clears_plugins_when_addons_are_off() {
     apply_execution_policy(&mut config, false);
     assert!(config.info_plugins.is_empty());
 }
+
+// Animation frames_path can remain for a static preview while plugin execution is cleared.
+#[test]
+fn preview_policy_keeps_static_frames_without_plugin() {
+    let mut config = Config {
+        logo_animation: Some(crate::config::LogoAnimationConfig {
+            plugin: Some("animate".to_string()),
+            frames_path: Some(crate::config::FramePaths::Single("/tmp/f".to_string())),
+            ..Default::default()
+        }),
+        ..Config::default()
+    };
+    apply_execution_policy(&mut config, false);
+    let animation = config.logo_animation.expect("frames remain");
+    assert!(animation.plugin.is_none());
+    assert!(animation.frames_path.is_some());
+}
