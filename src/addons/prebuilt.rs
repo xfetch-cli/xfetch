@@ -78,9 +78,6 @@ fn default_schema_version() -> u32 {
 /// Returns `Ok(None)` when the repository simply does not publish an artifact
 /// for this addon/platform. Invalid or unsafe metadata is an error.
 pub fn resolve(kind: AddonKind, entry: &CatalogEntry) -> Result<Option<PrebuiltArtifact>, String> {
-    if kind == AddonKind::Layer {
-        return Ok(None);
-    }
     let Some(path) = entry.path.as_deref().filter(|path| !path.trim().is_empty()) else {
         return Ok(None);
     };
@@ -96,7 +93,7 @@ pub fn resolve(kind: AddonKind, entry: &CatalogEntry) -> Result<Option<PrebuiltA
     let runtime = entry.runtime.as_deref();
 
     if !matches!(runtime, Some("native")) {
-        let url = format!("{}/{}/xfetch-{}.json", base, path, label);
+        let url = repo_file_url(&base, &path, &format!("xfetch-{}.json", label));
         if let Some(manifest) = fetch_manifest(&url)? {
             if !manifest_matches(kind, &manifest) {
                 return Err(format!(
@@ -124,7 +121,7 @@ pub fn resolve(kind: AddonKind, entry: &CatalogEntry) -> Result<Option<PrebuiltA
     }
 
     if matches!(runtime, Some("native")) || runtime.is_none() {
-        let url = format!("{}/{}/xfetch-artifacts.json", base, path);
+        let url = repo_file_url(&base, &path, "xfetch-artifacts.json");
         if let Some(artifacts) = fetch_artifacts(&url)? {
             if artifacts.schema_version != 1 {
                 return Err(format!(
@@ -373,7 +370,7 @@ fn default_repo(kind: AddonKind) -> Option<String> {
         AddonKind::Effect => Some(crate::effects::default_effect_repo()),
         AddonKind::Extension => Some(crate::extensions::DEFAULT_EXTENSION_REPO.to_string()),
         AddonKind::Command => Some(crate::commands::default_command_repo()),
-        AddonKind::Layer => None,
+        AddonKind::Layer => Some(crate::layers::default_layer_repo()),
     }
 }
 
@@ -407,10 +404,21 @@ fn safe_reference(reference: &str) -> bool {
             .any(|ch| ch.is_control() || ch.is_whitespace())
 }
 
+fn repo_file_url(base: &str, path: &str, file: &str) -> String {
+    if path.is_empty() {
+        format!("{base}/{file}")
+    } else {
+        format!("{base}/{path}/{file}")
+    }
+}
+
 fn safe_repo_path(path: &str) -> Result<String, String> {
     let path = path.trim_matches('/');
     if path.is_empty() {
         return Err("Catalog entry has an empty path".to_string());
+    }
+    if path == "." {
+        return Ok(String::new());
     }
     let mut parts = Vec::new();
     for part in path.split('/') {
