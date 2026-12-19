@@ -187,3 +187,109 @@ fn custom_x_line_lists_require_json_arrays() {
             .is_err()
     );
 }
+
+// New advanced daemon/header fields round-trip through the draft.
+#[test]
+fn new_advanced_fields_round_trip() {
+    let mut draft = ConfigDraft::new(&Config::default());
+    draft
+        .set_advanced_text(AdvancedField::HeaderIcons, r#"["a","b"]"#)
+        .unwrap();
+    draft
+        .set_advanced_text(AdvancedField::DaemonMinRows, "9")
+        .unwrap();
+    draft
+        .set_advanced_text(AdvancedField::DaemonLiveRefresh, "4")
+        .unwrap();
+    draft
+        .set_advanced_text(AdvancedField::DaemonLiveModules, r#"["cpu","memory"]"#)
+        .unwrap();
+    draft
+        .set_advanced_text(AdvancedField::DaemonLiveReload, "on")
+        .unwrap();
+    let mut config = Config::default();
+    draft.apply(&mut config);
+    assert_eq!(
+        config.header_icons,
+        Some(vec!["a".to_string(), "b".to_string()])
+    );
+    assert_eq!(config.daemon_min_rows, Some(9));
+    assert_eq!(config.daemon_live_refresh, Some(4));
+    assert_eq!(
+        config.daemon_live_modules,
+        Some(vec!["cpu".to_string(), "memory".to_string()])
+    );
+    assert!(config.daemon_live_reload);
+    draft
+        .set_advanced_text(AdvancedField::HeaderIcons, "")
+        .unwrap();
+    draft
+        .set_advanced_text(AdvancedField::DaemonLiveModules, "")
+        .unwrap();
+    let mut cleared = config.clone();
+    draft.apply(&mut cleared);
+    assert!(cleared.header_icons.is_none());
+    assert!(cleared.daemon_live_modules.is_none());
+}
+
+// Logo color/kitty fields round-trip and clear correctly.
+#[test]
+fn logo_color_and_kitty_fields_round_trip() {
+    let mut draft = ConfigDraft::new(&Config::default());
+    draft.set_logo_text(LogoField::Color, "Cyan").unwrap();
+    draft
+        .set_logo_text(LogoField::Colors, r#"["Red","Blue"]"#)
+        .unwrap();
+    assert_eq!(draft.logo_text(LogoField::Kitty), "auto");
+    draft.set_logo_text(LogoField::Kitty, "off").unwrap();
+    let mut config = Config::default();
+    draft.apply(&mut config);
+    assert_eq!(config.logo_color.as_deref(), Some("Cyan"));
+    assert_eq!(
+        config.logo_colors,
+        Some(vec!["Red".to_string(), "Blue".to_string()])
+    );
+    assert_eq!(config.logo_kitty, Some(false));
+    draft.set_logo_text(LogoField::Color, "").unwrap();
+    draft.set_logo_text(LogoField::Colors, "").unwrap();
+    draft.set_logo_text(LogoField::Kitty, "auto").unwrap();
+    let mut cleared = config.clone();
+    draft.apply(&mut cleared);
+    assert!(cleared.logo_color.is_none());
+    assert!(cleared.logo_colors.is_none());
+    assert!(cleared.logo_kitty.is_none());
+}
+
+// Editor supports cursor movement, UTF-8 deletion, undo/redo and paste.
+#[test]
+fn editor_cursor_editing_and_paste() {
+    let mut editor = Editor::new(EditorTarget::Logo(LogoField::Color), "ab".to_string());
+    editor.move_left();
+    editor.insert_char('ñ');
+    assert_eq!(editor.buffer, "añb");
+    assert_eq!(editor.cursor, 2);
+    editor.backspace();
+    assert_eq!(editor.buffer, "ab");
+    editor.undo();
+    assert_eq!(editor.buffer, "añb");
+    editor.redo();
+    assert_eq!(editor.buffer, "ab");
+    editor.end();
+    editor.insert_str("line1\nline2");
+    assert_eq!(editor.buffer, "abline1 line2");
+    assert_eq!(editor.cursor, 13);
+    editor.home();
+    assert_eq!(editor.cursor, 0);
+    editor.end();
+    assert_eq!(editor.cursor, 13);
+    editor.delete_word_back();
+    assert_eq!(editor.buffer, "abline1 ");
+    editor.home();
+    editor.insert_char('X');
+    assert_eq!(editor.buffer, "Xabline1 ");
+    editor.kill_to_start();
+    assert_eq!(editor.buffer, "abline1 ");
+    assert_eq!(editor.cursor, 0);
+    let display = editor.display("label", 30);
+    assert!(display.contains('▏'));
+}
