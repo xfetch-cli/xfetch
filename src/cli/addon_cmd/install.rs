@@ -9,6 +9,33 @@ use crate::runtime;
 
 use super::source::{catalog_entry, detect_source, is_url};
 
+fn install_prebuilt_catalog(
+    kind: AddonKind,
+    name: &str,
+    entry: &addons::catalog::CatalogEntry,
+    artifact: &addons::prebuilt::PrebuiltArtifact,
+    sha256: Option<&str>,
+    json: bool,
+) -> Result<(), XFetchError> {
+    addons::prebuilt::install(kind, name, entry, artifact, sha256).map_err(XFetchError::Addon)?;
+    if json {
+        return crate::cli::output::print_json(&serde_json::json!({
+            "schema_version": crate::cli::output::JSON_SCHEMA_VERSION,
+            "status": "installed",
+            "kind": kind.label(),
+            "name": name,
+            "path": kind
+                .installed_path(name)
+                .map(|path| path.display().to_string())
+                .unwrap_or_default(),
+            "source": "catalog",
+            "runtime": artifact.runtime(),
+        }));
+    }
+    addons::report::print_install_guidance(kind, name);
+    Ok(())
+}
+
 /// Prints the final `install --all` report for prebuilt and source installs.
 ///
 /// A single failing addon never stops the run: the report always lists what
@@ -127,9 +154,7 @@ pub(super) fn install_addon(
                 "--all cannot be combined with a path, --name, --manifest or --sha256".to_string(),
             ));
         }
-        // Layers keep the source flow: routing catalogs are small and the
-        // prebuilt artifact format is only defined for the other families.
-        if source || kind == AddonKind::Layer {
+        if source {
             let report =
                 addons::update::install_all(kind, force, json).map_err(XFetchError::Addon)?;
             return print_all_report(kind, &report, json, false);
@@ -153,10 +178,10 @@ pub(super) fn install_addon(
     let catalog_name =
         !direct && repo.is_none() && !is_url(&path) && !std::path::Path::new(&path).exists();
     let mut reference = None;
-    if prebuilt && (!catalog_name || kind == AddonKind::Layer) {
+    if prebuilt && !catalog_name {
         return Err(XFetchError::Usage(
-            "--prebuilt requires a catalog name and cannot be used with a local path, URL, \
-             --repo or layers"
+            "--prebuilt requires a catalog name and cannot be used with a local path, URL \
+             or --repo"
                 .to_string(),
         ));
     }
@@ -166,30 +191,14 @@ pub(super) fn install_addon(
                 reference = entry.reference.clone();
                 match addons::prebuilt::resolve(kind, &entry) {
                     Ok(Some(artifact)) => {
-                        addons::prebuilt::install(
+                        return install_prebuilt_catalog(
                             kind,
                             &path,
                             &entry,
                             &artifact,
                             sha256.as_deref(),
-                        )
-                        .map_err(XFetchError::Addon)?;
-                        if json {
-                            return crate::cli::output::print_json(&serde_json::json!({
-                                "schema_version": crate::cli::output::JSON_SCHEMA_VERSION,
-                                "status": "installed",
-                                "kind": kind.label(),
-                                "name": path,
-                                "path": kind
-                                    .installed_path(&path)
-                                    .map(|path| path.display().to_string())
-                                    .unwrap_or_default(),
-                                "source": "catalog",
-                                "runtime": artifact.runtime(),
-                            }));
-                        }
-                        addons::report::print_install_guidance(kind, &path);
-                        return Ok(());
+                            json,
+                        );
                     }
                     Ok(None) if prebuilt => {
                         return Err(XFetchError::Addon(format!(
@@ -244,11 +253,53 @@ pub(super) fn install_addon(
                 if entry.repo.is_some() {
                     repo = entry.repo.clone();
                 }
+                reference = entry.reference.clone();
                 resolved_catalog = Some(entry);
             }
+            Ok(None) if prebuilt => {
+                return Err(XFetchError::Addon(format!(
+                    "{} '{}' is not in the catalog; --prebuilt needs a catalog name.",
+                    kind.label(),
+                    path
+                )));
+            }
             Ok(None) => {}
+            Err(err) if prebuilt => return Err(XFetchError::Network(err)),
             Err(err) => runtime::warn(format!(
                 "Layer catalog unavailable; using the default layer repository: {err}"
+            )),
+        }
+    }
+
+    if kind == AddonKind::Layer
+        && !source
+        && let Some(entry) = resolved_catalog.as_ref()
+    {
+        match addons::prebuilt::resolve(AddonKind::Layer, entry) {
+            Ok(Some(artifact)) => {
+                return install_prebuilt_catalog(
+                    kind,
+                    &path,
+                    entry,
+                    &artifact,
+                    sha256.as_deref(),
+                    json,
+                );
+            }
+            Ok(None) if prebuilt => {
+                return Err(XFetchError::Addon(format!(
+                    "No prebuilt {} artifact is published for '{}' on this platform. \
+                     Run without --prebuilt to build from source.",
+                    kind.label(),
+                    path
+                )));
+            }
+            Ok(None) => {}
+            Err(err) if prebuilt => return Err(XFetchError::Addon(err)),
+            Err(err) => runtime::warn(format!(
+                "Prebuilt {} lookup failed: {}. Building from source.",
+                kind.label(),
+                err
             )),
         }
     }

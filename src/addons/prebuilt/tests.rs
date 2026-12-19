@@ -25,6 +25,28 @@ fn safe_paths_reject_traversal() {
     assert!(safe_repo_path("../plugins/gauges").is_err());
     assert!(safe_repo_path("plugins/../../etc").is_err());
     assert!(safe_repo_path("").is_err());
+    assert_eq!(safe_repo_path(".").unwrap(), "".to_string());
+}
+
+// Root-level catalog entries resolve artifact files at the repository root.
+#[test]
+fn root_path_builds_root_artifact_urls() {
+    assert_eq!(
+        repo_file_url(
+            "https://raw.githubusercontent.com/o/r/main",
+            "",
+            "xfetch-artifacts.json"
+        ),
+        "https://raw.githubusercontent.com/o/r/main/xfetch-artifacts.json"
+    );
+    assert_eq!(
+        repo_file_url(
+            "https://raw.githubusercontent.com/o/r/main",
+            "layers/x",
+            "xfetch-layer.json"
+        ),
+        "https://raw.githubusercontent.com/o/r/main/layers/x/xfetch-layer.json"
+    );
 }
 
 // Host target keys always start with the current target triple.
@@ -62,6 +84,13 @@ fn manifest_kinds_match_the_family() {
         ..Manifest::default()
     };
     assert!(manifest_matches(AddonKind::Extension, &extension));
+
+    let layer = Manifest {
+        kind: Some("layer".to_string()),
+        ..Manifest::default()
+    };
+    assert!(manifest_matches(AddonKind::Layer, &layer));
+    assert!(!manifest_matches(AddonKind::Command, &layer));
 
     let no_kind = Manifest::default();
     assert!(manifest_matches(AddonKind::Command, &no_kind));

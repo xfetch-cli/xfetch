@@ -71,6 +71,20 @@ XFETCH_LAYER_INDEX=./index.json xfetch layer install git-context</code></pre>
 </p>
 
 <p>
+  Catalog installs and <code>xfetch layer update</code> prefer a published
+  prebuilt artifact over compiling from source. Native layers advertise one URL
+  and SHA-256 per target in <code>xfetch-artifacts.json</code>; wasm layers
+  advertise <code>artifact_url</code> and <code>sha256</code> in
+  <code>xfetch-layer.json</code>. Both files are read from the repository
+  (or the catalog entry <code>ref</code>), and the artifact is verified before
+  installation. Use <code>--prebuilt</code> to require a prebuilt artifact
+  instead of falling back to a source build, or <code>--source</code> to
+  rebuild from source even when an artifact is available. The same
+  <code>--source</code> flag applies to <code>layer update</code> and
+  <code>install --all</code>.
+</p>
+
+<p>
   Each installed layer owns its own help. <code>xfetch layer install --help</code>
   documents the core install surface; <code>xfetch &lt;layer&gt; --help</code>
   is passed to the layer.
