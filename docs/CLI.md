@@ -105,7 +105,9 @@ xfetch --json --modules os,kernel,cpu</code></pre>
     <tr><td><code>packages_breakdown</code></td><td>array of objects</td><td><code>{"manager": "...", "count": "..."}</code>.</td></tr>
     <tr><td><code>datetime</code>, <code>local_ip</code>, <code>local_ip_v6</code>, <code>public_ip</code></td><td>string</td><td>Session/network values.</td></tr>
     <tr><td><code>network_interfaces</code></td><td>string</td><td>Interface summary.</td></tr>
-    <tr><td><code>cpu_temperature</code>, <code>cpu_power</code>, <code>disk_health</code>, <code>disk_io</code>, <code>disk_inodes</code>, <code>dns_servers</code>, <code>wifi</code></td><td>string</td><td>Only present when the matching extended module is configured (e.g. <code>cpu:temp</code>, <code>disk:health</code>, <code>dns</code>, <code>wifi</code>).</td></tr>
+    <tr><td><code>cpu_temperature</code>, <code>cpu_power</code>, <code>cpu_vendor</code>, <code>cpu_microcode</code>, <code>cpu_topology</code>, <code>cpu_caches</code></td><td>string</td><td>Only present when the matching extended module is configured (e.g. <code>cpu:temp</code>, <code>cpu:vendor</code>, <code>cpu:caches</code>).</td></tr>
+    <tr><td><code>virtualization</code>, <code>cgroup</code>, <code>disk_health</code>, <code>disk_io</code>, <code>disk_inodes</code>, <code>disk_partitions</code>, <code>disk_devices</code>, <code>power_supplies</code>, <code>sensors</code>, <code>firmware</code>, <code>memory_hardware</code>, <code>pci</code>, <code>displays</code></td><td>string</td><td>Only present when the matching extended module is configured (e.g. <code>cgroup</code>, <code>disk:partitions</code>, <code>pci</code>, <code>power_supplies</code>).</td></tr>
+    <tr><td><code>interface_links</code>, <code>neighbors</code>, <code>dns_servers</code>, <code>wifi</code></td><td>string</td><td>Only present when the matching network module is configured (e.g. <code>interfaces:link</code>, <code>neighbors</code>, <code>dns</code>, <code>wifi</code>).</td></tr>
     <tr><td><code>plugins</code></td><td>object</td><td>Map of <code>plugin:&lt;name&gt;</code> to output lines.</td></tr>
     <tr><td><code>benchmark</code></td><td>array of strings</td><td>Only with <code>--benchmark</code>.</td></tr>
   </tbody>
@@ -1191,7 +1193,8 @@ xfetch --share --config ~/.config/xfetch/config.jsonc</code></pre>
   Share mode always hides the identifying core modules: <code>user</code>,
   <code>hostname</code>/<code>host</code>, <code>header</code>,
   <code>local_ip</code>, <code>local_ip:v6</code>, <code>public_ip</code>,
-  <code>interfaces</code>, <code>dns</code>, <code>wifi</code> and plugin
+  <code>interfaces</code> (including <code>interfaces:link</code>),
+  <code>neighbors</code>, <code>dns</code>, <code>wifi</code> and plugin
   output. It also drops the
   <code>palette</code> row because it is made of color glyphs. It does not run
   info plugins, config providers, effects or logo animations, and it disables

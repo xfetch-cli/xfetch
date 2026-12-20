@@ -277,6 +277,7 @@ xfetch update                   # update to the latest release
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/INSTALLATION.md">Installation</a></li>
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/CONFIGURATION.md">Config</a></li>
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/CLI.md">CLI</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/ARCHITECTURE.md">Architecture</a></li>
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/submodules_configuration.md">Submodule Config (labels &amp; formats)</a></li>
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/DAEMON.md">Daemon Mode</a></li>
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/LAYOUTS.md">Layouts</a></li>

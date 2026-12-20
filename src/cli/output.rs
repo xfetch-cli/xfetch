@@ -33,6 +33,18 @@ pub struct FetchJson {
     pub cpu_temperature: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cpu_power: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cpu_vendor: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cpu_microcode: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cpu_topology: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cpu_caches: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub virtualization: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cgroup: Option<String>,
     pub gpu: Vec<String>,
     pub memory: String,
     pub swap: String,
@@ -43,6 +55,22 @@ pub struct FetchJson {
     pub disk_io: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub disk_inodes: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disk_partitions: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disk_devices: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub power_supplies: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sensors: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub firmware: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub memory_hardware: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pci: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub displays: Option<String>,
     pub battery: String,
     pub uptime: String,
     pub packages: String,
@@ -52,6 +80,10 @@ pub struct FetchJson {
     pub local_ip_v6: String,
     pub public_ip: String,
     pub network_interfaces: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub interface_links: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub neighbors: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dns_servers: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -103,6 +135,12 @@ impl FetchJson {
             cpu: info.cpu.clone(),
             cpu_temperature: non_empty(&info.cpu_temperature),
             cpu_power: non_empty(&info.cpu_power),
+            cpu_vendor: non_empty(&info.extra.cpu_vendor),
+            cpu_microcode: non_empty(&info.extra.cpu_microcode),
+            cpu_topology: non_empty(&info.extra.cpu_topology),
+            cpu_caches: non_empty(&info.extra.cpu_caches),
+            virtualization: non_empty(&info.extra.virtualization),
+            cgroup: non_empty(&info.extra.cgroup),
             gpu: info.gpu.clone(),
             memory: info.memory.clone(),
             swap: info.swap.clone(),
@@ -110,6 +148,14 @@ impl FetchJson {
             disk_health: non_empty(&info.disk_health),
             disk_io: non_empty(&info.disk_io),
             disk_inodes: non_empty(&info.disk_inodes),
+            disk_partitions: non_empty(&info.extra.disk_partitions),
+            disk_devices: non_empty(&info.extra.storage_devices),
+            power_supplies: non_empty(&info.extra.power_supplies),
+            sensors: non_empty(&info.extra.sensors),
+            firmware: non_empty(&info.extra.firmware),
+            memory_hardware: non_empty(&info.extra.memory_hardware),
+            pci: non_empty(&info.extra.pci_devices),
+            displays: non_empty(&info.extra.displays),
             battery: info.battery.clone(),
             uptime: info.uptime.clone(),
             packages: info.packages.clone(),
@@ -119,6 +165,8 @@ impl FetchJson {
             local_ip_v6: info.local_ip_v6.clone(),
             public_ip: info.public_ip.clone(),
             network_interfaces: info.network_interfaces.clone(),
+            interface_links: non_empty(&info.extra.interface_links),
+            neighbors: non_empty(&info.extra.neighbors),
             dns_servers: non_empty(&info.dns_servers),
             wifi: non_empty(&info.wifi),
             plugins,

@@ -336,25 +336,33 @@ memory:    16 GiB / 32 GiB (50%)</code></pre>
 
 <h2>Available Modules</h2>
 
+<p>
+  Run <code>xfetch --list-modules</code> for the authoritative registry. The
+  extended keys are opt-in and may return <code>N/A</code> where the platform
+  or hardware does not expose the data.
+</p>
+
 <ul>
-  <li><code>os</code>: Operating System</li>
-  <li><code>kernel</code>: Kernel version</li>
-  <li><code>hostname</code>: Hostname</li>
-  <li><code>user</code>: Current username</li>
-  <li><code>datetime</code>: Current date and time</li>
-  <li><code>uptime</code>: System uptime</li>
-  <li><code>packages</code>: Package count</li>
-  <li><code>shell</code>: Current shell</li>
-  <li><code>terminal</code>: Current terminal emulator</li>
-  <li><code>wm</code>: Window Manager / Desktop Environment</li>
-  <li><code>cpu</code>: CPU information</li>
-  <li><code>gpu</code>: GPU information</li>
-  <li><code>memory</code>: RAM usage</li>
-  <li><code>swap</code>: Swap usage</li>
-  <li><code>disk</code>: Disk usage</li>
-  <li><code>battery</code>: Battery status</li>
-  <li><code>local_ip</code>: Local IP address</li>
-  <li><code>palette</code>: Color palette</li>
+  <li><code>os</code>, <code>kernel</code>, <code>hostname</code>/<code>host</code>,
+    <code>user</code>, <code>datetime</code>, <code>uptime</code>,
+    <code>shell</code>, <code>terminal</code>, <code>wm</code></li>
+  <li><code>packages</code> and <code>packages:&lt;manager&gt;</code></li>
+  <li><code>cpu</code>, <code>cpu:temp</code>, <code>cpu:power</code>,
+    <code>cpu:vendor</code>, <code>cpu:microcode</code>,
+    <code>cpu:topology</code>, <code>cpu:caches</code></li>
+  <li><code>gpu</code>, <code>memory</code>, <code>swap</code></li>
+  <li><code>disk</code>, <code>disk:health</code>, <code>disk:io</code>,
+    <code>disk:inodes</code>, <code>disk:partitions</code>,
+    <code>disk:devices</code></li>
+  <li><code>power_supplies</code>, <code>sensors</code>, <code>firmware</code>,
+    <code>memory:hardware</code>, <code>pci</code>, <code>displays</code>,
+    <code>battery</code></li>
+  <li><code>virtualization</code>, <code>cgroup</code></li>
+  <li><code>local_ip</code>, <code>local_ip:v6</code>, <code>public_ip</code>,
+    <code>interfaces</code>, <code>interfaces:link</code>,
+    <code>neighbors</code>, <code>dns</code>, <code>wifi</code></li>
+  <li><code>palette</code>, <code>header</code>, <code>sep</code>,
+    <code>plugin:&lt;name&gt;</code> and group entries</li>
 </ul>
 
 <h2>Icons</h2>

@@ -145,6 +145,12 @@
   <li><code>cpu</code>: CPU model and frequency</li>
   <li><code>cpu:temp</code>: CPU temperature (Linux, hwmon/thermal)</li>
   <li><code>cpu:power</code>: CPU package power (Linux, RAPL/hwmon)</li>
+  <li><code>cpu:vendor</code>: CPU vendor and family/model/stepping (Linux/macOS/Windows)</li>
+  <li><code>cpu:microcode</code>: CPU microcode revision (Linux/macOS/Windows)</li>
+  <li><code>cpu:topology</code>: CPU sockets, physical cores and threads (Linux/Windows)</li>
+  <li><code>cpu:caches</code>: CPU cache levels and sizes (Linux/Windows)</li>
+  <li><code>virtualization</code>: Hypervisor and container detection (Linux/macOS/Windows)</li>
+  <li><code>cgroup</code>: Current cgroup version, memory/CPU/PID/IO limits and PSI (Linux)</li>
   <li><code>gpu</code>: GPU model</li>
   <li><code>memory</code>: RAM usage</li>
   <li><code>swap</code>: Swap memory usage</li>
@@ -152,15 +158,35 @@
   <li><code>disk:health</code>: SMART health of the first disk (Linux/Windows)</li>
   <li><code>disk:io</code>: I/O counters of the first disk (Linux/Windows)</li>
   <li><code>disk:inodes</code>: Inode usage of the first disk (Linux)</li>
+  <li><code>disk:partitions</code>: Mounted partitions with size, filesystem and mount options (Linux/Windows)</li>
+  <li><code>disk:devices</code>: Physical storage devices, model, size and HDD/SSD (Linux/Windows)</li>
+  <li><code>power_supplies</code>: Batteries, UPS, mains, USB and wireless supplies (Linux/macOS/Windows)</li>
+  <li><code>sensors</code>: Hardware sensors (temperature, fan, voltage, power, humidity, energy, PWM) with units and alarms (Linux/macOS)</li>
+  <li><code>firmware</code>: BIOS, board and chassis inventory (Linux/Windows)</li>
+  <li><code>memory:hardware</code>: SMBIOS memory modules and populated/empty slots (Linux/Windows)</li>
+  <li><code>pci</code>: PCI devices with driver, PCIe link, NUMA and IOMMU details (Linux/Windows)</li>
+  <li><code>displays</code>: Connected display inventory and physical size (Linux/Windows)</li>
   <li><code>battery</code>: Battery percentage and status</li>
   <li><code>local_ip</code>: Local IPv4 address</li>
   <li><code>local_ip:v6</code>: Local IPv6 address</li>
   <li><code>public_ip</code>: Public IP address (requires network access)</li>
   <li><code>interfaces</code>: Network interfaces</li>
+  <li><code>interfaces:link</code>: Link state, speed, duplex, carrier and drop/error counters (Linux/macOS/Windows)</li>
+  <li><code>neighbors</code>: ARP/NDP neighbour table (Linux/macOS/Windows)</li>
   <li><code>dns</code>: Configured DNS servers (Linux/Windows)</li>
   <li><code>wifi</code>: Wireless SSID, signal and frequency (Linux/Windows)</li>
   <li><code>palette</code>: Color palette</li>
 </ul>
+
+<p>
+  Modules with a colon (<code>cpu:*</code>, <code>disk:*</code>,
+  <code>packages:*</code>, <code>interfaces:link</code>, <code>local_ip:v6</code>,
+  <code>memory:hardware</code>) are opt-in submodules. Extended probes run
+  only when the key is present in <code>modules</code>, return
+  <code>N/A</code> when the platform or hardware cannot provide data, and
+  bound/sanitize list output. Use <code>xfetch --list-modules</code> for the
+  canonical list and platforms.
+</p>
 
 <h2 id="package-count-modules">Package Count Modules</h2>
 

@@ -1,15 +1,16 @@
 use crate::cache;
 use crate::config::{Config, InfoPluginConfig};
 use crate::plugins::run_info_plugin;
-use sinf::{disk::Disks, network::Networks, system::System};
+use sinf::{disk::Disks, hardware::Hardware, network::Networks, system::System};
 use std::collections::HashMap;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use super::extra::{self, CpuExtras, ExtraInfo};
 #[cfg(target_os = "linux")]
 use super::platform;
 use super::types::{
-    Info, collect_module_keys, needs_any_packages, needs_cpu_mem, needs_disks, needs_network,
+    Info, collect_module_keys, needs_any_packages, needs_disks, needs_network, needs_system,
     system_refresh_kind, unknown,
 };
 use super::{
@@ -28,16 +29,19 @@ impl Info {
         // `System` instance, and only those resources: `new_all() +
         // refresh_all()` also walks every process, which xfetch never reads
         // (measured ~40x slower on WSL).
-        let (sys, disks, networks) = thread::scope(|s| {
-            let sys_h = needs_cpu_mem(&needed)
+        let hardware_needed = extra::hardware_inventory_needed(&needed);
+        let (sys, disks, networks, hardware_snapshot) = thread::scope(|s| {
+            let sys_h = needs_system(&needed)
                 .then(|| s.spawn(|| System::new_with_specifics(system_refresh_kind())));
             let disks_h = needs_disks(&needed).then(|| s.spawn(Disks::new_with_refreshed_list));
             let networks_h =
                 needs_network(&needed).then(|| s.spawn(Networks::new_with_refreshed_list));
+            let hardware_h = hardware_needed.then(|| s.spawn(Hardware::new));
             (
                 sys_h.and_then(|h| h.join().ok()).and_then(|r| r.ok()),
                 disks_h.and_then(|h| h.join().ok()).and_then(|r| r.ok()),
                 networks_h.and_then(|h| h.join().ok()).and_then(|r| r.ok()),
+                hardware_h.and_then(|h| h.join().ok()).and_then(|r| r.ok()),
             )
         });
 
@@ -124,14 +128,45 @@ impl Info {
 
         // Extended probes are opt-in: only run the extra sinf calls when the
         // corresponding module is present in the config.
-        let (cpu_temperature, cpu_power) =
-            if needed.contains("cpu:temp") || needed.contains("cpu:power") {
-                sys.as_ref()
-                    .map(hardware::get_cpu_details)
-                    .unwrap_or_else(|| ("N/A".to_string(), "N/A".to_string()))
-            } else {
-                (String::new(), String::new())
-            };
+        let cpu_extras = if extra::cpu_needed(&needed) {
+            sys.as_ref()
+                .map(|sys| extra::cpu_probe(sys, &needed))
+                .unwrap_or_else(|| CpuExtras::unavailable(&needed))
+        } else {
+            CpuExtras::default()
+        };
+        let cpu_temperature = cpu_extras.temperature.clone();
+        let cpu_power = cpu_extras.power.clone();
+        let virtualization = if needed.contains("virtualization") {
+            extra::virtualization_info()
+        } else {
+            String::new()
+        };
+        let cgroup = if needed.contains("cgroup") {
+            extra::cgroup_info(sys.as_ref())
+        } else {
+            String::new()
+        };
+        let disk_partitions = if needed.contains("disk:partitions") {
+            extra::disk_partitions(disks.as_ref())
+        } else {
+            String::new()
+        };
+        let interface_links = if needed.contains("interfaces:link") {
+            extra::interface_links(networks.as_ref())
+        } else {
+            String::new()
+        };
+        let neighbors = if needed.contains("neighbors") {
+            extra::neighbors(networks.as_ref())
+        } else {
+            String::new()
+        };
+        let hardware_report = if hardware_needed {
+            extra::hardware_inventory_probe(hardware_snapshot.as_ref(), &needed)
+        } else {
+            Default::default()
+        };
 
         let disk_health = if needed.contains("disk:health") {
             disks
@@ -244,6 +279,24 @@ impl Info {
                 dns_servers,
                 wifi,
                 plugin_info,
+                extra: ExtraInfo {
+                    cpu_vendor: cpu_extras.vendor,
+                    cpu_microcode: cpu_extras.microcode,
+                    cpu_topology: cpu_extras.topology,
+                    cpu_caches: cpu_extras.caches,
+                    virtualization,
+                    cgroup,
+                    disk_partitions,
+                    interface_links,
+                    neighbors,
+                    power_supplies: hardware_report.power_supplies,
+                    sensors: hardware_report.sensors,
+                    firmware: hardware_report.firmware,
+                    memory_hardware: hardware_report.memory_hardware,
+                    pci_devices: hardware_report.pci_devices,
+                    displays: hardware_report.displays,
+                    storage_devices: hardware_report.storage_devices,
+                },
             },
             bench_lines,
         )

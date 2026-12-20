@@ -1,5 +1,69 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Extended core modules backed by sinf 0.1.2:
+  - CPU: `cpu:vendor`, `cpu:microcode`, `cpu:topology`, `cpu:caches`.
+  - System: `virtualization` (hypervisor/container) and `cgroup` (v1/v2
+    limits, usage, PID/IO controllers and PSI).
+  - Disks: `disk:partitions` and `disk:devices`.
+  - Network: `interfaces:link` (state, speed, duplex, carrier and counters)
+    and `neighbors` (ARP/NDP table, multicast entries filtered).
+  - Hardware inventory: `power_supplies`, `sensors`, `firmware`,
+    `memory:hardware`, `pci` and `displays`.
+  The probes are opt-in and only run when a module is listed in `modules`;
+  multi-entry values are bounded, display text is sanitized, and serial
+  numbers are omitted. They are available to normal rendering, `--get`,
+  templates, `--json` (optional keys), daemon policies and the TUI. `--share`
+  hides `neighbors` and `interfaces:link` by default.
+- Layer installs and updates now prefer prebuilt native artifacts too:
+  `xfetch-artifacts.json` (root path supported), raw release binaries, SHA-256
+  verification, `--prebuilt` to require an artifact and `--source` to compile
+  from source. `layer update` and `install --all` follow the same policy.
+- TUI: list filters (`/`), command palette (`:`/`Ctrl-P`), full help overlay
+  (`?`), unsaved-change confirmation, layer hook/args/timeout editing,
+  `plugin:<name>` module rows, new config fields (`header_icons`,
+  `logo_kitty`, `logo_color(s)`, daemon/live options, animation `frames_path`),
+  cursor-aware editor with undo/redo and bracketed paste, real logo preview
+  (configured ASCII/image, animation frames, default art, missing-file
+  placeholder) and preview/logo caching improvements.
+
+### Changed
+
+- Updated `sinf` from 0.1.1 to 0.1.2 and enabled its `hardware` feature.
+  Existing probes pick up the release's fixes for PCI/network inventory,
+  `/proc/diskstats`, macOS/Windows probes and SMBIOS parsing without caller
+  changes.
+- `Info` now carries extended probe values through `ExtraInfo`, and the module
+  registry exposes the new keys to layouts, JSON, share and TUI.
+- Extended probe formatters live under `src/info/extra/` (one file per probe
+  family plus bounded inventory submodules).
+- The `cli/tui` tree was modularized into focused folders/submodules (state,
+  keys, menu, dialogs, fields/drafts, editor, addons, modules, preview,
+  platform) with no behavior change.
+
+### Security
+
+- Updated `wasmtime` and `wasmtime-wasi` to 51.0.2, closing
+  RUSTSEC-2026-0691, RUSTSEC-2026-0692 and RUSTSEC-2026-0693.
+
+### Fixed
+
+- `--share` now hides `neighbors` in addition to `interfaces` (and therefore
+  `interfaces:link`).
+- TUI dirty tracking, save-base refresh, theme color merging, filter index
+  mapping and terminal/panic restoration were corrected; logo images and
+  probes are cached and no longer re-probed on reorder/style-only edits.
+
+### Maintenance
+
+- Added `docs/ARCHITECTURE.md` and `context/xfetch/architecture.md` with the
+  programming model, dependency rules, module map and change checklist.
+- Updated `docs/CONFIGURATION.md`, `docs/CLI.md`, `docs/LAYOUTS.md` and the
+  `modules_json` snapshot for the new module keys and JSON fields.
+
 ## 2026-12-10 v1.0.7
 
 ### Added

@@ -66,6 +66,36 @@ pub const MODULES: &[ModuleInfo] = &[
         platforms: "linux",
     },
     ModuleInfo {
+        key: "cpu:vendor",
+        description: "CPU vendor and family/model/stepping",
+        platforms: "linux,macos,windows",
+    },
+    ModuleInfo {
+        key: "cpu:microcode",
+        description: "CPU microcode revision",
+        platforms: "linux,macos,windows",
+    },
+    ModuleInfo {
+        key: "cpu:topology",
+        description: "CPU sockets, cores and threads",
+        platforms: "linux,windows",
+    },
+    ModuleInfo {
+        key: "cpu:caches",
+        description: "CPU cache levels and sizes",
+        platforms: "linux,windows",
+    },
+    ModuleInfo {
+        key: "virtualization",
+        description: "Hypervisor and container detection",
+        platforms: "linux,macos,windows",
+    },
+    ModuleInfo {
+        key: "cgroup",
+        description: "Current cgroup limits and usage",
+        platforms: "linux",
+    },
+    ModuleInfo {
         key: "gpu",
         description: "GPU model and vendor",
         platforms: "all",
@@ -99,6 +129,46 @@ pub const MODULES: &[ModuleInfo] = &[
         key: "disk:inodes",
         description: "Inode usage of the first disk",
         platforms: "linux",
+    },
+    ModuleInfo {
+        key: "disk:partitions",
+        description: "Mounted disk partitions and mount options",
+        platforms: "linux,windows",
+    },
+    ModuleInfo {
+        key: "disk:devices",
+        description: "Physical storage devices",
+        platforms: "linux,windows",
+    },
+    ModuleInfo {
+        key: "power_supplies",
+        description: "Power supplies: batteries, UPS, mains, USB, wireless",
+        platforms: "linux,macos,windows",
+    },
+    ModuleInfo {
+        key: "sensors",
+        description: "Hardware sensors: temperature, fan, voltage, power, humidity, energy, PWM",
+        platforms: "linux,macos",
+    },
+    ModuleInfo {
+        key: "firmware",
+        description: "BIOS, board and chassis inventory",
+        platforms: "linux,windows",
+    },
+    ModuleInfo {
+        key: "memory:hardware",
+        description: "SMBIOS memory modules and slots",
+        platforms: "linux,windows",
+    },
+    ModuleInfo {
+        key: "pci",
+        description: "PCI devices with link, NUMA and IOMMU details",
+        platforms: "linux,windows",
+    },
+    ModuleInfo {
+        key: "displays",
+        description: "Connected display inventory",
+        platforms: "linux,windows",
     },
     ModuleInfo {
         key: "battery",
@@ -144,6 +214,16 @@ pub const MODULES: &[ModuleInfo] = &[
         key: "interfaces",
         description: "Network interface summary",
         platforms: "all",
+    },
+    ModuleInfo {
+        key: "interfaces:link",
+        description: "Network link state, speed, duplex and counters",
+        platforms: "linux,macos,windows",
+    },
+    ModuleInfo {
+        key: "neighbors",
+        description: "ARP/NDP neighbour table",
+        platforms: "linux,macos,windows",
     },
     ModuleInfo {
         key: "dns",

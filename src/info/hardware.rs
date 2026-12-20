@@ -26,34 +26,6 @@ pub fn get_cpu_info(sys: &System) -> String {
     }
 }
 
-/// Temperature and package power from one `cpu_details()` call, so users
-/// asking for both modules do not pay the sysfs/hwmon probe twice.
-pub fn get_cpu_details(sys: &System) -> (String, String) {
-    #[cfg(target_os = "linux")]
-    {
-        let details = sys.cpu_details();
-        let temperature = details
-            .temperature_celsius
-            .filter(|value| value.is_finite())
-            .map(|value| format!("{value:.1} °C"))
-            .unwrap_or_else(|| "N/A".to_string());
-        let power = details
-            .power_watts
-            .filter(|value| value.is_finite() && *value >= 0.0)
-            .map(|value| format!("{value:.1} W"))
-            .unwrap_or_else(|| "N/A".to_string());
-        (temperature, power)
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        // Windows exposes ACPI thermal zones only through sinf's `component`
-        // feature (not enabled) and macOS returns no temperature; skip the
-        // extra probe entirely.
-        let _ = sys;
-        ("N/A".to_string(), "N/A".to_string())
-    }
-}
-
 pub fn get_memory_info(sys: &System) -> String {
     let total = super::b_to_gib(sys.total_memory());
     let used = super::b_to_gib(sys.used_memory());
