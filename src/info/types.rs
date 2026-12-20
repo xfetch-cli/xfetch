@@ -1,3 +1,4 @@
+use super::extra::ExtraInfo;
 use crate::config::ModuleConfig;
 #[cfg(not(target_os = "windows"))]
 use sinf::system::CpuRefreshKind;
@@ -31,14 +32,29 @@ pub(super) fn collect_module_keys(modules: &[ModuleConfig]) -> HashSet<String> {
     keys
 }
 
-/// Whether a `System` instance is needed: only the CPU/memory/swap probes
-/// read from it (os, kernel, hostname and uptime are sinf statics).
-pub(super) fn needs_cpu_mem(keys: &HashSet<String>) -> bool {
+/// Whether a `System` instance is needed: CPU/memory/swap, extended CPU
+/// details, cgroup details and virtualization all read from it or its
+/// statics.
+pub(super) fn needs_system(keys: &HashSet<String>) -> bool {
     keys.contains("cpu")
-        || keys.contains("cpu:temp")
-        || keys.contains("cpu:power")
         || keys.contains("memory")
         || keys.contains("swap")
+        || keys.contains("cgroup")
+        || needs_cpu_details(keys)
+}
+
+/// Whether any extended CPU detail key is requested.
+pub(super) fn needs_cpu_details(keys: &HashSet<String>) -> bool {
+    [
+        "cpu:temp",
+        "cpu:power",
+        "cpu:vendor",
+        "cpu:microcode",
+        "cpu:topology",
+        "cpu:caches",
+    ]
+    .iter()
+    .any(|key| keys.contains(*key))
 }
 
 /// Whether the disk container is needed. All `disk*` keys share one
@@ -48,6 +64,7 @@ pub(super) fn needs_disks(keys: &HashSet<String>) -> bool {
         || keys.contains("disk:health")
         || keys.contains("disk:io")
         || keys.contains("disk:inodes")
+        || keys.contains("disk:partitions")
 }
 
 /// Refresh policy for the shared `System`. On Windows the CPU values are
@@ -72,6 +89,8 @@ pub(super) fn needs_network(keys: &HashSet<String>) -> bool {
     keys.contains("local_ip")
         || keys.contains("local_ip:v6")
         || keys.contains("interfaces")
+        || keys.contains("interfaces:link")
+        || keys.contains("neighbors")
         || keys.contains("dns")
         || keys.contains("wifi")
 }
@@ -110,4 +129,5 @@ pub struct Info {
     pub dns_servers: String,
     pub wifi: String,
     pub plugin_info: HashMap<String, Vec<String>>,
+    pub extra: ExtraInfo,
 }
