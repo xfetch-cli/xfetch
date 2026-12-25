@@ -141,8 +141,7 @@ curl -fsSL https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install.sh |
   El binario se instala en <code>$PREFIX/bin</code> en Termux y en
   <code>~/.local/bin</code> dentro de proot-distro. Pase
   <code>--prefix /usr/local</code> para una instalación de proot-distro para todo el sistema.
-  Para habilitar el soporte de wasm, establezca <code>XFETCH_ANDROID_WASM=1</code> antes de ejecutar
-  el instalador. Desinstale con <code>rm -f "$PREFIX/bin/xfetch"</code> en
+  Desinstale con <code>rm -f "$PREFIX/bin/xfetch"</code> en
   Termux, o elimine el binario del prefijo que haya elegido en otros casos y después elimine
   <code>~/.config/xfetch</code>.
 </p>

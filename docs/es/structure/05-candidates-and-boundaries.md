@@ -49,16 +49,6 @@ módulos.
    anidados inusuales pueden perder formato o reasignar comentarios. Mantenga
    presentes esos límites y agregue pruebas antes de ampliar su uso.
 
-9. **Herramientas obsoletas tras la separación de Wasm.**
-   - `scripts/test-cli-sandbox.sh` todavía espera que `build-info` imprima
-     `wasm support` y ejercita `xfetch wasm wit|inspect|run` sin instalar la
-     capa wasm. `build-info` imprime `guest runtime: layer-provided`, y el
-     comando `wasm` proviene de la capa instalada.
-   - `install.sh` mantiene la rama de la era Android
-     `--no-default-features --features update` y el flag `XFETCH_ANDROID_WASM`
-     descrito como soporte wasm. El núcleo no tiene feature wasm y
-     `default = ["update"]`, así que ambas rutas seleccionan actualmente el
-     mismo conjunto de features.
 
 ## <a id="resolved-or-moved-since-the-previous-architecture-revision"></a>Resuelto o movido desde la revisión anterior de la arquitectura
 
@@ -68,6 +58,11 @@ módulos.
   genérica `src/addons/runtime/`, y la capa vive en `xfetch-layers/wasm`.
 - Se cumple el objetivo de 100 líneas: los 1223 archivos `.rs` están en 100
   líneas o menos, y no hay ninguna excepción registrada.
+- Se completó la alineación de herramientas: `scripts/generate_attributions.py`
+  escribe en `docs/en/guides/ATTRIBUTIONS.md`, `scripts/test-cli-sandbox.sh`
+  admite el comando `wasm` proporcionado por la capa y ya no ensucia repos
+  hermanos, y se eliminó de `install.sh` el flag/rama obsoleto de wasm para
+  Android.
 - Los monolitos grandes se dividieron en carpetas con fachadas delgadas:
   `runtime.rs` ahora es `runtime/`, `ui/daemon.rs` ahora es `ui/daemon/`,
   `ui/nodes.rs` es `ui/nodes/`, `cli/jsonc_edit.rs` es `cli/jsonc_edit/`, y el
@@ -109,9 +104,6 @@ debería aterrizar como su propia refactorización sin cambio de comportamiento.
    enfocadas y ajustar el comportamiento de reordenar, agregar y de los
    fallbacks anidados en `src/cli/jsonc_edit/` antes de que más llamadores
    dependan de él.
-9. **Alineación de herramientas.** Corregir la ruta de salida de las
-   atribuciones, actualizar el script de sandbox para el comando `wasm` de la
-   capa y eliminar o reetiquetar los flags wasm de Android en `install.sh`.
 
 ## <a id="boundaries-core-and-optional-guest-runtime-layers"></a>Fronteras: núcleo y capas opcionales de entorno de ejecución de invitados
 

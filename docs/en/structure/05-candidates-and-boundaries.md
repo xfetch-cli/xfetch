@@ -48,15 +48,6 @@ against the model before creating modules.
    drop formatting or reassign comments. Keep new editors aware of those
    limits and add tests before widening usage.
 
-9. **Stale post-Wasm-split tooling.**
-   - `scripts/test-cli-sandbox.sh` still expects `build-info` to print
-     `wasm support` and exercises `xfetch wasm wit|inspect|run` without
-     installing the wasm layer. `build-info` prints `guest runtime:
-     layer-provided`, and the `wasm` command comes from the installed layer.
-   - `install.sh` keeps the Android-era `--no-default-features --features
-     update` branch and the `XFETCH_ANDROID_WASM` flag described as building
-     wasm support. The core has no wasm feature and `default = ["update"]`, so
-     both paths currently select the same feature set.
 
 ## Resolved or moved since the previous architecture revision
 
@@ -66,6 +57,10 @@ against the model before creating modules.
   layer lives in `xfetch-layers/wasm`.
 - The 100-line target is met: all 1223 `.rs` files are at or under 100 lines,
   and no exception is recorded.
+- Tooling alignment landed: `scripts/generate_attributions.py` writes to
+  `docs/en/guides/ATTRIBUTIONS.md`, `scripts/test-cli-sandbox.sh` supports the
+  layer-provided `wasm` command and no longer pollutes sibling repos, and the
+  obsolete Android wasm flag/build branch was removed from `install.sh`.
 - Large monoliths were split into folders with thin facades: `runtime.rs` is
   now `runtime/`, `ui/daemon.rs` is now `ui/daemon/`, `ui/nodes.rs` is
   `ui/nodes/`, `cli/jsonc_edit.rs` is `cli/jsonc_edit/`, and addon family code
@@ -103,9 +98,6 @@ land as its own refactor with no behavior change.
 8. **JSONC array editing hardening.** Add focused tests and tighten reorder,
    append, and nested fallback behavior in `src/cli/jsonc_edit/` before more
    callers depend on it.
-9. **Tooling alignment.** Fix the attributions output path, update the
-   sandbox script for the layer-provided `wasm` command, and remove or relabel
-   the Android wasm flags in `install.sh`.
 
 ## Boundaries: core and optional guest runtime layers
 
