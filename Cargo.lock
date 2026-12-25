@@ -1257,7 +1257,7 @@ checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 [[package]]
 name = "sinf"
 version = "0.1.2"
-source = "git+https://github.com/rscluster/sinf.git?branch=update%2Foptimization#21d60ec73faf7139a957bc5791604fc69e73bb99"
+source = "git+https://github.com/rscluster/sinf.git?branch=update%2Foptimization#f639c452ba01ab7de3e2c323993fc568164663ef"
 dependencies = [
  "libc",
  "ntapi",

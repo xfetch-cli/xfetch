@@ -27,6 +27,21 @@ pub(super) struct Outputs {
     pub parallel_elapsed: Option<Duration>,
 }
 
+impl Outputs {
+    /// Fallback used when the probe coordinator thread does not finish.
+    pub(super) fn empty() -> Self {
+        Self {
+            gpu: Vec::new(),
+            battery: "N/A".to_string(),
+            datetime: String::new(),
+            pkg: None,
+            ip: None,
+            plugin_info: HashMap::new(),
+            parallel_elapsed: None,
+        }
+    }
+}
+
 pub(super) fn run(input: Input<'_>) -> Outputs {
     let needed = input.needed;
     let plugins = input.plugins;

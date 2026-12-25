@@ -34,6 +34,9 @@
   `docs/es/guides/BENCHMARKS.md` with macOS workloads vs fastfetch, per-probe
   latency, all fetch tools, RSS and footprint tables; linked from `docs/README.md`,
   `docs/en/structure.md` and `docs/es/estructura.md`.
+- Windows benchmark section in both benchmark guides (xfetch vs fastfetch
+  workloads, per-probe latency, all winget fetch tools, footprint) and the
+  reproducible `scripts/bench-windows.ps1` flow that produces it.
 
 ### Changed
 
@@ -49,6 +52,24 @@
   (`DiskRefreshKind::with_fast_storage()`) through the `update/optimization`
   branch (commit `21d60ec`) and the temporary local `getfsstat` module was
   removed. Default JSON benchmark: 7.49 ms vs fastfetch 44.65 ms.
+- Windows fetch path optimized without changing output:
+  - Shell detection walks only the process ancestors with `OpenProcess` +
+    `NtQueryInformationProcess` + `QueryFullProcessImageNameW` instead of
+    refreshing every sinf process on each fetch.
+  - Config and cache roots read `%APPDATA%` / `%LOCALAPPDATA%` on Windows
+    (falling back to `dirs` when absent), avoiding slow Known Folder lookups
+    on every fresh process.
+  - The sinf snapshot and the probe threads now run concurrently; the package
+    probe counts Scoop apps from `$SCOOP\apps` / `$SCOOP_GLOBAL\apps` directly
+    (keeping `scoop list` as fallback) in parallel with `winget list`.
+  - Failed or empty package probes are no longer written to the 300 s cache.
+- Windows backend optimizations in sinf (branch `update/optimization`):
+  hardware inventory enumerates only the PCI/USB bus enumerators once and
+  reads only the properties each loader needs; network refresh uses one
+  `GetAdaptersAddresses` pass, reuses one `GetIfTable2` snapshot and skips
+  the WLAN API when no 802.11 adapter exists; `cpu_details` skips
+  power-scheme and frequency queries when the CPU list is empty. The `sinf`
+  lock entry is bumped to that commit (`f639c45`) in this change.
 - `Info` now carries extended probe values through `ExtraInfo`, and the module
   registry exposes the new keys to layouts, JSON, share and TUI.
 - Extended probe formatters live under `src/info/extra/` (one file per probe
@@ -67,6 +88,9 @@
 
 ### Fixed
 
+- Windows builds are warning-free again: test-only imports in the Windows
+  daemon and update install tests are gated, and the unused `size` import in
+  the animated daemon entry was removed.
 - `--share` now hides `neighbors` in addition to `interfaces` (and therefore
   `interfaces:link`).
 - TUI dirty tracking, save-base refresh, theme color merging, filter index

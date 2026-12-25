@@ -47,7 +47,7 @@ documentación de tareas para usuarios y autores de addons.
 | [Extensions](en/guides/EXTENSIONS.md) | Config-provider extensions |
 | [Layers](en/guides/LAYERS.md) | Top-level layer commands and fetch hooks |
 | [WebAssembly guest runtime](en/guides/WASM.md) | Wasm layer pointer and runtime behavior |
-| [Benchmarks](en/guides/BENCHMARKS.md) | macOS 27.3 / Apple M4 latency, RSS, footprint and comparisons vs fastfetch and other fetch tools |
+| [Benchmarks](en/guides/BENCHMARKS.md) | macOS 27.3 / Apple M4 and Windows 11 / x86_64 VM latency, RSS, footprint and comparisons vs fastfetch and other fetch tools |
 | [Dependency attributions](en/guides/ATTRIBUTIONS.md) | Generated runtime dependency licenses |
 
 ## Español
@@ -80,5 +80,5 @@ documentación de tareas para usuarios y autores de addons.
 | [Extensiones](es/guides/EXTENSIONS.md) | Extensiones proveedoras de configuración |
 | [Capas](es/guides/LAYERS.md) | Comandos de capa y hooks del fetch |
 | [Runtime WebAssembly](es/guides/WASM.md) | Capa Wasm y comportamiento del runtime |
-| [Benchmarks](es/guides/BENCHMARKS.md) | Latencia, RSS, huella y comparación con fastfetch y otras herramientas fetch en macOS 27.3 / Apple M4 |
+| [Benchmarks](es/guides/BENCHMARKS.md) | Latencia, RSS, huella y comparación con fastfetch y otras herramientas fetch en macOS 27.3 / Apple M4 y Windows 11 / VM x86_64 |
 | [Atribuciones de dependencias](es/guides/ATTRIBUTIONS.md) | Licencias generadas de dependencias de runtime |

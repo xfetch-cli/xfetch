@@ -8,7 +8,6 @@ use super::frames::prepare_frames;
 use super::worker::run_animated_worker;
 use crate::config::Config;
 use crate::info::Info;
-use crossterm::terminal::size;
 use std::io::{IsTerminal, Write, stdout};
 use std::time::Duration;
 
