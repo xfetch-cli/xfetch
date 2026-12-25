@@ -25,7 +25,6 @@ fn snapshot(name: &str, actual: &str) {
         "help_plugin" => include_str!("snapshots/help_plugin.txt"),
         "help_theme" => include_str!("snapshots/help_theme.txt"),
         "help_logo" => include_str!("snapshots/help_logo.txt"),
-        "help_wasm" => include_str!("snapshots/help_wasm.txt"),
         "help_update" => include_str!("snapshots/help_update.txt"),
         "help_doctor" => include_str!("snapshots/help_doctor.txt"),
         "help_modules" => include_str!("snapshots/help_modules.txt"),
@@ -63,7 +62,6 @@ fn help_outputs_match_snapshots() {
     snapshot("help_plugin", &run(&["plugin", "--help"]));
     snapshot("help_theme", &run(&["theme", "--help"]));
     snapshot("help_logo", &run(&["logo", "--help"]));
-    snapshot("help_wasm", &run(&["wasm", "--help"]));
     snapshot("help_update", &run(&["update", "--help"]));
     snapshot("help_doctor", &run(&["doctor", "--help"]));
     snapshot("help_modules", &run(&["modules", "--help"]));
@@ -114,7 +112,6 @@ fn help_output_is_ascii_and_has_no_emojis() {
         &["theme", "install", "--help"],
         &["logo", "--help"],
         &["addon", "--help"],
-        &["wasm", "--help"],
         &["update", "--help"],
         &["doctor", "--help"],
         &["modules", "--help"],

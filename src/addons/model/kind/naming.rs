@@ -1,0 +1,58 @@
+use crate::effects::{
+    default_effect_dir, effect_binary_name, effect_manifest_name, effect_wasm_name,
+};
+use crate::extensions::{
+    default_extension_dir, extension_binary_name, extension_manifest_name, extension_wasm_name,
+};
+use crate::plugins::{
+    default_plugin_dir, plugin_binary_name, plugin_manifest_name, plugin_wasm_name,
+};
+use std::path::PathBuf;
+
+use super::family::AddonKind;
+
+impl AddonKind {
+    /// Default installation directory.
+    pub fn directory(self) -> PathBuf {
+        match self {
+            Self::Plugin => default_plugin_dir(),
+            Self::Effect => default_effect_dir(),
+            Self::Extension => default_extension_dir(),
+            Self::Command => crate::commands::default_command_dir(),
+            Self::Layer => crate::layers::default_layer_dir(),
+        }
+    }
+
+    /// Native executable name for `name`.
+    pub fn binary_name(self, name: &str) -> String {
+        match self {
+            Self::Plugin => plugin_binary_name(name),
+            Self::Effect => effect_binary_name(name),
+            Self::Extension => extension_binary_name(name),
+            Self::Command => crate::commands::command_binary_name(name),
+            Self::Layer => crate::layers::layer_binary_name(name),
+        }
+    }
+
+    /// Wasm artifact name for `name`.
+    pub fn wasm_name(self, name: &str) -> String {
+        match self {
+            Self::Plugin => plugin_wasm_name(name),
+            Self::Effect => effect_wasm_name(name),
+            Self::Extension => extension_wasm_name(name),
+            Self::Command => crate::commands::command_wasm_name(name),
+            Self::Layer => crate::layers::layer_wasm_name(name),
+        }
+    }
+
+    /// Sidecar manifest name for `name`.
+    pub fn manifest_name(self, name: &str) -> String {
+        match self {
+            Self::Plugin => plugin_manifest_name(name),
+            Self::Effect => effect_manifest_name(name),
+            Self::Extension => extension_manifest_name(name),
+            Self::Command => crate::commands::command_manifest_name(name),
+            Self::Layer => crate::layers::layer_manifest_name(name),
+        }
+    }
+}

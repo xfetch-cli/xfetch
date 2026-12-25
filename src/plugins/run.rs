@@ -1,7 +1,7 @@
+use crate::addons::runtime::{self, GuestKind};
 use crate::config::{InfoPluginConfig, LogoAnimationConfig};
 use crate::plugins::find_plugin_binary;
 use crate::subprocess::{guest_timeout, run_cmd_with_stdin_timeout};
-use crate::wasm::{self, GuestKind};
 use std::time::Duration;
 use xfetch_plugin_api::{
     AnimationFrame, InfoPluginRequest, InfoPluginResponse, LogoAnimationArgs, LogoAnimationRequest,
@@ -19,9 +19,9 @@ fn run_plugin_raw(
     // Wasm guests reuse the JSON protocol; the runtime enforces the manifest
     // capabilities and limits instead of spawning a native process, and falls
     // back to the manifest's own `timeout_ms` when the config sets none.
-    if wasm::is_wasm_file(&plugin_path) {
+    if runtime::is_guest_artifact(&plugin_path) {
         let timeout = timeout_secs.map(Duration::from_secs);
-        return wasm::run_request(&plugin_path, payload, timeout, GuestKind::Plugin);
+        return runtime::execute(&plugin_path, GuestKind::Plugin, payload, timeout);
     }
 
     let timeout = guest_timeout(timeout_secs);

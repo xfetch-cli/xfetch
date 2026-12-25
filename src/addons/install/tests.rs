@@ -1,3 +1,6 @@
+use crate::addons::model::AddonKind;
+use std::fs;
+
 use super::*;
 
 // Infers plugin name from wasm file.

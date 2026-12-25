@@ -1,4 +1,5 @@
-use super::*;
+use super::cosign::{IDENTITY_REGEXP, OIDC_ISSUER, cosign_args};
+use std::path::Path;
 
 // Cosign arguments pin the release identity.
 #[test]

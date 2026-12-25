@@ -47,7 +47,7 @@ fn direct_url_with_normal_guest_name_reaches_the_installer() {
     )
     .expect_err("invalid digest must be rejected");
     assert!(
-        err.contains("64-character SHA-256"),
+        err.contains("guest runtime layer") && err.contains("xfetch install wasm"),
         "unexpected error: {}",
         err
     );

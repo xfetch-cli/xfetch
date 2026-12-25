@@ -1,0 +1,16 @@
+pub(super) fn looks_like_executable(bytes: &[u8]) -> bool {
+    if bytes.starts_with(b"\x7fELF") || bytes.starts_with(b"MZ") {
+        return true;
+    }
+    matches!(
+        bytes.get(..4),
+        Some(
+            [0xfe, 0xed, 0xfa, 0xce]
+                | [0xfe, 0xed, 0xfa, 0xcf]
+                | [0xce, 0xfa, 0xed, 0xfe]
+                | [0xcf, 0xfa, 0xed, 0xfe]
+                | [0xca, 0xfe, 0xba, 0xbe]
+                | [0xbe, 0xba, 0xfe, 0xca]
+        )
+    )
+}

@@ -5,8 +5,8 @@
 //! own probe tables in its own folder.
 
 pub mod commands;
+mod constants;
 pub mod gpu;
 pub mod packages;
 
-pub const UNKNOWN_GPU: &str = "Unknown GPU";
-pub const NA: &str = "N/A";
+pub use constants::{NA, UNKNOWN_GPU};

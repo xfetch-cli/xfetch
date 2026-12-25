@@ -4,7 +4,7 @@
 <div align="center">
 
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](https://github.com/xfetch-cli/xfetch/blob/main/LICENSE)
-[![Platform](https://img.shields.io/badge/platform-linux%20%7C%20macOS%20%7C%20windows-lightgrey?style=flat-square)](https://github.com/xfetch-cli/xfetch/blob/main/docs/INSTALLATION.md)
+[![Platform](https://img.shields.io/badge/platform-linux%20%7C%20macOS%20%7C%20windows-lightgrey?style=flat-square)](https://github.com/xfetch-cli/xfetch/blob/main/docs/en/guides/INSTALLATION.md)
 [![Build](https://img.shields.io/github/actions/workflow/status/xfetch-cli/xfetch/rust-tests.yml?style=flat-square&logo=github&label=build)](https://github.com/xfetch-cli/xfetch/actions/workflows/rust-tests.yml)
 [![Stars](https://img.shields.io/github/stars/xfetch-cli/xfetch?style=flat-square&logo=github)](https://github.com/xfetch-cli/xfetch/stargazers)
 
@@ -144,7 +144,7 @@ xpm-aur -S xfetch-git        # build from source
 **X Linux:** the installer detects `ID=x` and uses `xpm` for missing build
 dependencies and the Rust package, without falling back to pacman.
 
-> For detailed installation steps — prerequisites, manual builds, package managers, and uninstallation — see the [Installation Guide](docs/INSTALLATION.md).
+> For detailed installation steps — prerequisites, manual builds, package managers, and uninstallation — see the [Installation Guide](docs/en/guides/INSTALLATION.md).
 
 <h2 id="features" align="center"> Features</h2>
 
@@ -156,7 +156,7 @@ dependencies and the Rust package, without falling back to pacman.
 - **Daemon mode**: Pin an animated fetch at the top of the terminal and keep using the shell below.
 - **Live stats daemon**: Turn the pinned fetch into a live panel — re-probes cpu/memory/battery/... every few seconds (`daemon_live`), with hot reload of the config on the fly (`daemon_live_reload`).
 - **Themes, plugins, extensions, commands & layers**: Switch visual themes, extend info with plugins, transform the config with extensions, add CLI commands, and install complete layer features that run as `xfetch <name>` and can hook the fetch pipeline.
-- **WebAssembly guests**: Plugins, effects, extensions, commands and layers can be sandboxed `.wasm` artifacts written in Rust, Python, Go, C and more, with manifest-based capabilities. See [docs/WASM.md](docs/WASM.md).
+- **WebAssembly guests (optional layer)**: Plugins, effects, extensions, commands and layers can be sandboxed `.wasm` artifacts written in Rust, Python, Go, C and more, with manifest-based capabilities. Install the runtime layer with `xfetch install wasm`. See [docs/en/guides/WASM.md](docs/en/guides/WASM.md).
 - **Share mode**: `xfetch --share` prints a plain report without logo, icons or colors and hides sensitive modules by default; add more with `share_hide` in the config.
 - **Interactive TUI**: `xfetch --tui` edits the config with a live preview, addon options, module groups and the JSONC file preserved on save.
 
@@ -274,18 +274,19 @@ xfetch update                   # update to the latest release
 
 <div align="left">
   <ul>
-    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/INSTALLATION.md">Installation</a></li>
-    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/CONFIGURATION.md">Config</a></li>
-    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/CLI.md">CLI</a></li>
-    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/ARCHITECTURE.md">Architecture</a></li>
-    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/submodules_configuration.md">Submodule Config (labels &amp; formats)</a></li>
-    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/DAEMON.md">Daemon Mode</a></li>
-    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/LAYOUTS.md">Layouts</a></li>
-    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/PLUGINS.md">Plugins</a></li>
-    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/EFFECTS.md">Effects</a></li>
-    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/EXTENSIONS.md">Extensions</a></li>
-    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/LAYERS.md">Layers</a></li>
-    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/UNINSTALLATION.md">Uninstall</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/README.md">Documentation Index (English / Español)</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/en/guides/INSTALLATION.md">Installation</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/en/guides/CONFIGURATION.md">Config</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/en/guides/CLI.md">CLI</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/en/structure/01-architecture.md">Architecture</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/en/guides/submodules_configuration.md">Submodule Config (labels &amp; formats)</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/en/guides/DAEMON.md">Daemon Mode</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/en/guides/LAYOUTS.md">Layouts</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/en/guides/PLUGINS.md">Plugins</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/en/guides/EFFECTS.md">Effects</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/en/guides/EXTENSIONS.md">Extensions</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/en/guides/LAYERS.md">Layers</a></li>
+    <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/docs/en/guides/UNINSTALLATION.md">Uninstall</a></li>
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/ROADMAP.md">Roadmap</a></li>
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/LICENSE">License</a></li>
     <li><a href="https://github.com/xfetch-cli/xfetch/blob/main/CONTRIBUTING.md">Contributing</a></li>
@@ -301,7 +302,7 @@ xfetch update                   # update to the latest release
   Third-party addons may use their own licenses under the addon exception
   included in the <a href="./LICENSE">LICENSE</a>; a GPL-3.0-only compatible
   license is recommended. Dependency licenses are listed in
-  <a href="./docs/ATTRIBUTIONS.md">docs/ATTRIBUTIONS.md</a>.
+  <a href="./docs/en/guides/ATTRIBUTIONS.md">docs/en/guides/ATTRIBUTIONS.md</a>.
 </p>
 
 <h2 align="center" id="related-repos">Related Repos</h2>

@@ -1,4 +1,4 @@
-use super::*;
+use super::theme_key::set_theme_key;
 
 // Set theme replaces existing key.
 #[test]

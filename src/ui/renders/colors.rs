@@ -1,4 +1,4 @@
-use super::Config;
+use crate::config::Config;
 use std::collections::HashSet;
 use std::sync::{Mutex, OnceLock};
 

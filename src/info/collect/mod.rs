@@ -1,0 +1,10 @@
+mod bench;
+mod build;
+mod cache;
+mod cpu_extras;
+mod extra_info;
+mod peripherals;
+mod pipeline;
+mod plugins;
+mod probes;
+mod snapshot;

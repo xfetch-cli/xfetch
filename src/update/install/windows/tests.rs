@@ -1,5 +1,7 @@
 use super::*;
-use std::io::Write;
+use std::fs;
+use std::io::{Cursor, Write};
+use std::path::PathBuf;
 
 fn scratch(tag: &str) -> PathBuf {
     let dir =

@@ -1,4 +1,8 @@
 use super::*;
+use crate::hash::sha256_hex;
+use crate::update::github::{self, Client};
+use crate::update::platform;
+use std::fs;
 
 // Sha256 matches known vector.
 #[test]

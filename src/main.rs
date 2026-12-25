@@ -22,7 +22,6 @@ mod themes;
 mod ui;
 #[cfg(feature = "update")]
 mod update;
-mod wasm;
 
 fn main() {
     let Some(cli) = cli::parse_args() else {

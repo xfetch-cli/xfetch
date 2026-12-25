@@ -1,5 +1,6 @@
-use super::super::{RenderNode, SECTION_COLOR, display_key, format_line, get_color_code};
+use super::super::{SECTION_COLOR, display_key, format_line, get_color_code};
 use crate::config::Config;
+use crate::ui::nodes::RenderNode;
 
 const DEFAULT_TREE_ICON: &str = "";
 const TREE_LAST_PREFIX: &str = "└──";

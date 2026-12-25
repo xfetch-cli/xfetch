@@ -1,4 +1,4 @@
-use super::*;
+use crate::config::Config;
 
 pub(super) fn logo_signature(config: &Config) -> String {
     let mtime = |path: &Option<String>| {

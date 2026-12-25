@@ -10,7 +10,7 @@
 
 <ul>
   <li><b>Issues:</b> <a href="https://github.com/xfetch-cli/xfetch/issues">github.com/xfetch-cli/xfetch/issues</a></li>
-  <li><b>Documentation:</b> <a href="./docs/INSTALLATION.md">Installation</a>, <a href="./docs/CONFIGURATION.md">Configuration</a>, <a href="./docs/LAYOUTS.md">Layouts</a></li>
+  <li><b>Documentation:</b> <a href="./docs/README.md">Documentation Index</a>, <a href="./docs/en/guides/INSTALLATION.md">Installation</a>, <a href="./docs/en/guides/CONFIGURATION.md">Configuration</a>, <a href="./docs/en/guides/LAYOUTS.md">Layouts</a></li>
   <li><b>Security reports:</b> <a href="mailto:x@xscriptor.com">x@xscriptor.com</a> (private disclosure)</li>
 </ul>
 

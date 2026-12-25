@@ -54,7 +54,7 @@ git checkout -b feature/my-change</code></pre>
 <p>
   Use that repository for plugin source code, plugin-specific docs, and the plugin
   contribution workflow. The runtime contract used by the core is documented in
-  <a href="docs/PLUGINS.md">docs/PLUGINS.md</a>, and the full authoring guide lives in
+  <a href="docs/en/guides/PLUGINS.md">docs/en/guides/PLUGINS.md</a>, and the full authoring guide lives in
   <a href="https://github.com/xfetch-cli/plugins/blob/main/docs/README.md">plugins/docs/README.md</a>.
 </p>
 

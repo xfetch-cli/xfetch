@@ -180,7 +180,7 @@ fn addon_json_and_unified_command() {
 }
 
 #[test]
-fn wasm_addon_install_list_info_and_remove() {
+fn wasm_addon_install_requires_runtime_layer() {
     let dir = temp_dir("wasm-addons");
     let artifact = dir.join("demo.wasm");
     fs::write(&artifact, b"\0asm\x01\0\0\0").unwrap();
@@ -197,38 +197,16 @@ fn wasm_addon_install_list_info_and_remove() {
             &["addon", kind, "install", source, "--name", name, "--json"],
         );
         assert!(
-            install.status.success(),
-            "{} install failed: {}",
-            kind,
-            String::from_utf8_lossy(&install.stderr)
-        );
-        assert_eq!(stdout_json(&install)["name"], name);
-
-        let list = command(&dir, &["--json", "addon", kind, "list"]);
-        assert!(list.status.success(), "{} list failed", kind);
-        let value = stdout_json(&list);
-        assert!(
-            value["addons"]
-                .as_array()
-                .is_some_and(|entries| entries.iter().any(|entry| entry["name"] == name)),
-            "{} wasm artifact is not listed",
+            !install.status.success(),
+            "{} install without runtime layer must fail",
             kind
         );
-
-        let info = command(&dir, &["--json", "addon", kind, "info", name]);
+        let stderr = String::from_utf8_lossy(&install.stderr);
         assert!(
-            info.status.success(),
-            "{} info failed: {}",
+            stderr.contains("runtime layer") && stderr.contains("xfetch install wasm"),
+            "{} install error should explain how to install a runtime layer: {}",
             kind,
-            String::from_utf8_lossy(&info.stderr)
-        );
-
-        let remove = command(&dir, &["addon", kind, "remove", name]);
-        assert!(
-            remove.status.success(),
-            "{} remove failed: {}",
-            kind,
-            String::from_utf8_lossy(&remove.stderr)
+            stderr
         );
     }
 

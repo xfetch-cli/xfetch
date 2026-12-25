@@ -1,6 +1,20 @@
-use crate::cli::backup_cmd::expand_path;
+use crate::cli::backup_cmd::{expand_path, latest_backup, latest_in_dir};
 use crate::error::XFetchError;
 use std::path::{Path, PathBuf};
+
+pub(super) fn backup_path(from: Option<String>) -> Result<PathBuf, XFetchError> {
+    match from {
+        Some(value) => {
+            let path = expand_path(&value);
+            if path.is_dir() {
+                latest_in_dir(&path)
+            } else {
+                Ok(path)
+            }
+        }
+        None => latest_backup(),
+    }
+}
 
 pub(super) fn backup_original_root(config_path: &str) -> PathBuf {
     let parent = Path::new(config_path)

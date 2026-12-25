@@ -1,4 +1,6 @@
 use super::*;
+use std::fs;
+use std::path::{Path, PathBuf};
 
 fn scratch(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("xfetch-receipt-{}-{}", tag, std::process::id()));

@@ -1,4 +1,5 @@
-use super::*;
+use super::config::{config_with_modules, is_special_key};
+use crate::config::Config;
 
 // Special keys are not probed.
 #[test]
