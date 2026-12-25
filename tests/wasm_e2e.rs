@@ -1,3 +1,5 @@
+#![cfg(feature = "wasm")]
+
 //! End-to-end tests for the wasm runtime through the real CLI.
 //!
 //! Fixtures are compiled from WAT at test time, so the suite needs no wasm

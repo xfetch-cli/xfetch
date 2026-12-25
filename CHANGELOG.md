@@ -46,8 +46,11 @@
 
 ### Security
 
-- Updated `wasmtime` and `wasmtime-wasi` to 51.0.2, closing
+- Updated `wasmtime` and `wasmtime-wasi` to 52.0.1, closing
   RUSTSEC-2026-0691, RUSTSEC-2026-0692 and RUSTSEC-2026-0693.
+- Updated `viuer` to 0.15.0 (preserving the half-block fallback),
+  `windows-sys` to 0.101.0, and every other direct and transitive dependency
+  to its latest release. Minimum Rust version is now 1.98.0.
 
 ### Fixed
 
@@ -59,6 +62,8 @@
 
 ### Maintenance
 
+- Feature-gated the update CLI tests and the wasm e2e suite so
+  `--no-default-features`, `wasm`-only and `update`-only test runs pass.
 - Added `docs/ARCHITECTURE.md` and `context/xfetch/architecture.md` with the
   programming model, dependency rules, module map and change checklist.
 - Updated `docs/CONFIGURATION.md`, `docs/CLI.md`, `docs/LAYOUTS.md` and the
