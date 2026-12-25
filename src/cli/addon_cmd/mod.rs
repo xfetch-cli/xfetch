@@ -28,6 +28,7 @@ pub fn run(
             force,
             prebuilt,
             source,
+            sequential,
         } => install::install_addon(
             kind,
             install::AddonInstallRequest {
@@ -40,6 +41,7 @@ pub fn run(
                 force,
                 prebuilt,
                 source,
+                sequential,
             },
             cli.json,
         ),
@@ -48,8 +50,18 @@ pub fn run(
             all,
             check,
             force,
+            prebuilt,
             source,
-        } => update::update_addon(kind, name, all, check, force, source, cli.json),
+        } => {
+            let options = crate::addons::update::UpdateOptions {
+                all,
+                check,
+                force,
+                source,
+                prebuilt,
+            };
+            update::update_addon(kind, name, options, cli.json)
+        }
         AddonCommands::Rollback { name } => update::rollback(kind, &name, cli.json),
         AddonCommands::List { verbose } => manage::list(kind, verbose, cli.json, &config),
         AddonCommands::Info { name } => manage::info(kind, &name, cli.json, &config),

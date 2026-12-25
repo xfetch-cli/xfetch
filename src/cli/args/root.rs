@@ -25,9 +25,11 @@ pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Commands>,
 
+    /// Path to the configuration file to use.
     #[arg(short, long, global = true)]
     pub config: Option<String>,
 
+    /// Generate a starter config file and exit.
     #[arg(long, global = true)]
     pub gen_config: bool,
 
@@ -54,6 +56,7 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub list_modules: bool,
 
+    /// Remove the package and public-IP cache and exit.
     #[arg(long, global = true)]
     pub clean_cache: bool,
 
@@ -66,12 +69,15 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub restore: bool,
 
+    /// Print benchmark timings for info collection.
     #[arg(long, global = true)]
     pub benchmark: bool,
 
+    /// Pin an animated fetch at the top of the terminal.
     #[arg(long, global = true)]
     pub daemon: bool,
 
+    /// Stop the animated-logo daemon and exit.
     #[arg(long, global = true)]
     pub daemon_stop: bool,
 

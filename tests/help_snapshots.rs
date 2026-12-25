@@ -46,6 +46,8 @@ fn snapshot(name: &str, actual: &str) {
         "help_run" => include_str!("snapshots/help_run.txt"),
         "help_command_install" => include_str!("snapshots/help_command_install.txt"),
         "help_layer_install" => include_str!("snapshots/help_layer_install.txt"),
+        "help_tui" => include_str!("snapshots/help_tui.txt"),
+        "help_share" => include_str!("snapshots/help_share.txt"),
         "list_layouts" => include_str!("snapshots/list_layouts.txt"),
         "modules_json" => include_str!("snapshots/modules_json.txt"),
         "schema_fetch" => include_str!("snapshots/schema_fetch.txt"),
@@ -91,6 +93,8 @@ fn help_outputs_match_snapshots() {
         &run(&["command", "install", "--help"]),
     );
     snapshot("help_layer_install", &run(&["layer", "install", "--help"]));
+    snapshot("help_tui", &run(&["--tui", "--help"]));
+    snapshot("help_share", &run(&["--share", "--help"]));
 }
 
 #[test]
@@ -129,6 +133,8 @@ fn help_output_is_ascii_and_has_no_emojis() {
         &["command", "install", "--help"],
         &["layer", "install", "--help"],
         &["run", "--help"],
+        &["--tui", "--help"],
+        &["--share", "--help"],
     ];
     for args in commands {
         let output = run(args);

@@ -27,7 +27,7 @@ pub mod uninstall_cmd;
 pub mod update_cmd;
 pub mod wasm_cmd;
 
-pub use args::Cli;
+pub use args::{Cli, parse_args};
 pub use dispatch::run;
 
 use crate::config::{Config, ConfigOverrides, load_config_with_overrides};

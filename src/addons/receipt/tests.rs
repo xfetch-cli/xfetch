@@ -28,6 +28,7 @@ fn parses_optional_fields() {
     assert_eq!(receipt.name, "weather");
     assert_eq!(receipt.reference.as_deref(), Some("v0.2.0"));
     assert_eq!(receipt.sdk_version.as_deref(), Some("0.3.0"));
+    assert_eq!(receipt.method, None);
 }
 
 // Writes and reads a receipt.
@@ -43,6 +44,7 @@ fn writes_and_reads_a_receipt() {
         version: Some("0.2.0".to_string()),
         sdk_version: None,
         source: "local".to_string(),
+        method: Some(InstallMethod::Source),
         repo: None,
         path: Some("/tmp/effects/decrypt".to_string()),
         reference: None,
@@ -52,6 +54,23 @@ fn writes_and_reads_a_receipt() {
     receipt.write_to(&path).expect("write");
     assert_eq!(InstallReceipt::load_from(&path), Some(receipt));
     let _ = fs::remove_dir_all(&dir);
+}
+
+// Parses the optional install method.
+#[test]
+fn parses_install_method() {
+    let text = r#"{
+      "schema_version": 1,
+      "kind": "plugin",
+      "name": "gauges",
+      "runtime": "native",
+      "source": "catalog",
+      "method": "prebuilt"
+    }"#;
+    let receipt: InstallReceipt = serde_json::from_str(text).expect("parse");
+    assert_eq!(receipt.method, Some(InstallMethod::Prebuilt));
+    let json = serde_json::to_value(&receipt).expect("serialize");
+    assert_eq!(json["method"], "prebuilt");
 }
 
 // Rejects other schema versions.

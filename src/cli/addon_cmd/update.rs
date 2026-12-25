@@ -21,13 +21,10 @@ pub(super) fn rollback(kind: AddonKind, name: &str, json: bool) -> Result<(), XF
 pub(super) fn update_addon(
     kind: AddonKind,
     name: Option<String>,
-    all: bool,
-    check: bool,
-    force: bool,
-    source: bool,
+    options: addons::update::UpdateOptions,
     json: bool,
 ) -> Result<(), XFetchError> {
-    if json && !check {
+    if json && !options.check {
         return Err(XFetchError::Usage(
             "--json for addon updates requires --check.".to_string(),
         ));
@@ -39,8 +36,14 @@ pub(super) fn update_addon(
     }
 
     if json {
-        let checks =
-            addons::update::check(kind, name.as_deref(), all).map_err(XFetchError::Network)?;
+        let checks = addons::update::check(
+            kind,
+            name.as_deref(),
+            options.all,
+            options.source,
+            options.prebuilt,
+        )
+        .map_err(XFetchError::Network)?;
         return print_json(&serde_json::json!({
             "schema_version": output::JSON_SCHEMA_VERSION,
             "kind": kind.label(),
@@ -48,12 +51,7 @@ pub(super) fn update_addon(
         }));
     }
 
-    let options = addons::update::UpdateOptions {
-        all,
-        check,
-        force,
-        source,
-    };
+    let check = options.check;
     let available =
         addons::update::run(kind, name.as_deref(), &options).map_err(XFetchError::Addon)?;
     if check && available {

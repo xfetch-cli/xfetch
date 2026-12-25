@@ -3,7 +3,7 @@ use crate::extensions::{
 };
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 const CARGO_CMD: &str = "cargo";
 const CARGO_TOML: &str = "Cargo.toml";
@@ -133,13 +133,12 @@ fn build_and_install_extension(
         "Building extension '{}' (native executable, unsandboxed)...",
         ext_name
     ));
-    let status = Command::new(CARGO_CMD)
+    let mut command = Command::new(CARGO_CMD);
+    command
         .args(["build", "--release"])
         .env(ENV_CARGO_NET_GIT_FETCH_WITH_CLI, "true")
-        .current_dir(ext_dir)
-        .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit())
-        .status()
+        .current_dir(ext_dir);
+    let status = crate::runtime::run_command_status(&mut command)
         .map_err(|err| format!("Failed to run cargo: {}", err))?;
 
     if !status.success() {
