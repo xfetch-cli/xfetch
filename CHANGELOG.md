@@ -30,12 +30,25 @@
   (configured ASCII/image, animation frames, default art, missing-file
   placeholder) and preview/logo caching improvements.
 
+- Benchmark guides `docs/en/guides/BENCHMARKS.md` and
+  `docs/es/guides/BENCHMARKS.md` with macOS workloads vs fastfetch, per-probe
+  latency, all fetch tools, RSS and footprint tables; linked from `docs/README.md`,
+  `docs/en/structure.md` and `docs/es/estructura.md`.
+
 ### Changed
 
 - Updated `sinf` from 0.1.1 to 0.1.2 and enabled its `hardware` feature.
   Existing probes pick up the release's fixes for PCI/network inventory,
   `/proc/diskstats`, macOS/Windows probes and SMBIOS parsing without caller
   changes.
+- macOS probes optimized: GPU uses `sinf::gpu::Gpus` (IOKit) with a
+  `system_profiler` fallback, battery uses `sinf::hardware::Hardware` (IOKit),
+  datetime formats in-process with `libc::localtime_r`, and subprocess waiting
+  polls adaptively from 1 ms to 5 ms instead of a fixed 20 ms sleep.
+- macOS disk listing now uses sinf's opt-in fast storage flow
+  (`DiskRefreshKind::with_fast_storage()`) through the `update/optimization`
+  branch (commit `21d60ec`) and the temporary local `getfsstat` module was
+  removed. Default JSON benchmark: 7.49 ms vs fastfetch 44.65 ms.
 - `Info` now carries extended probe values through `ExtraInfo`, and the module
   registry exposes the new keys to layouts, JSON, share and TUI.
 - Extended probe formatters live under `src/info/extra/` (one file per probe
