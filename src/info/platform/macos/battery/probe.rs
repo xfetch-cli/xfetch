@@ -1,34 +1,27 @@
-use std::time::Duration;
+use sinf::hardware::Hardware;
 
-use crate::info::platform::shared::{NA, commands::run_cmd_with_timeout};
-
-const CMD_TIMEOUT: Duration = Duration::from_secs(10);
-
-const PMSET_CMD: &str = "pmset";
+use crate::info::platform::shared::NA;
 
 pub fn get_battery_info() -> String {
-    let Some(output) = run_cmd_with_timeout(PMSET_CMD, &["-g", "batt"], CMD_TIMEOUT) else {
+    let Ok(hardware) = Hardware::new() else {
         return NA.to_string();
     };
-    let out = String::from_utf8_lossy(&output.stdout);
-    let Some(line) = out.lines().nth(1) else {
-        return NA.to_string();
-    };
-    let Some(pct) = line
-        .split_whitespace()
-        .find(|p| p.contains('%'))
-        .map(|p| p.trim_end_matches(';').to_string())
+    let Some(battery) = hardware
+        .batteries
+        .iter()
+        .find(|battery| battery.capacity.is_some())
     else {
         return NA.to_string();
     };
-    let status = if line.contains("discharging") {
-        "Discharging"
-    } else if line.contains("charging") {
-        "Charging"
-    } else if line.contains("charged") {
-        "Charged"
-    } else {
-        "Unknown"
+    let Some(capacity) = battery.capacity else {
+        return NA.to_string();
     };
-    format!("{} [{}]", pct, status)
+    let pct = capacity.round().clamp(0.0, 100.0) as u32;
+    let status = match battery.status.as_deref() {
+        Some("Discharging") => "Discharging",
+        Some("Charging") => "Charging",
+        Some("Full") | Some("Charged") => "Charged",
+        _ => "Unknown",
+    };
+    format!("{}% [{}]", pct, status)
 }

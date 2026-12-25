@@ -38,7 +38,7 @@ bilingüe es [`docs/README.md`](../README.md).
 - Extender: [PLUGINS](guides/PLUGINS.md), [EFFECTS](guides/EFFECTS.md),
   [EXTENSIONS](guides/EXTENSIONS.md), [LAYERS](guides/LAYERS.md),
   [WASM](guides/WASM.md)
-- Referencia: [ATTRIBUTIONS](guides/ATTRIBUTIONS.md)
+- Referencia: [ATTRIBUTIONS](guides/ATTRIBUTIONS.md), [BENCHMARKS](guides/BENCHMARKS.md)
 
 ## <a id="scope"></a>Alcance
 

@@ -6,6 +6,7 @@
 
 pub mod commands;
 mod constants;
+pub mod datetime;
 pub mod gpu;
 pub mod packages;
 
