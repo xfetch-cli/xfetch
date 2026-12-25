@@ -85,6 +85,7 @@ the feature rule in
 | --- | --- |
 | `scripts/ci.sh` | Local CI on Linux/macOS: `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` |
 | `scripts/ci.ps1` | Same three checks in PowerShell for Windows |
+| `scripts/bench-windows.ps1` | Windows benchmark flow (xfetch vs fastfetch, per-probe latency, fetch tools, footprint); prints Markdown and can save it with `-OutFile` |
 | `scripts/ci-windows.sh` | Cross-target `cargo check` and `cargo clippy` for `x86_64-pc-windows-gnu` from Linux/macOS; requires `rustup target add x86_64-pc-windows-gnu`. Check/clippy only: they do not link, and tests need a Windows host |
 | `scripts/test-cli-sandbox.sh` | Manual end-to-end check against a release binary in an isolated temporary `HOME`/`XDG` sandbox; not part of `cargo test` |
 | `scripts/generate_attributions.py` | Regenerates the dependency attribution table; see below |

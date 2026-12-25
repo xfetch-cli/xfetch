@@ -27,7 +27,12 @@ pub(super) fn resolve_packages(
         Some(json) => serde_json::from_str(&json).unwrap_or_else(|_| (unknown(), Vec::new())),
         None => match fresh {
             Some((p, b)) => {
-                if cache_enabled && let Ok(json) = serde_json::to_string(&(&p, &b)) {
+                // A failed probe (timeout, error) yields "Unknown"; never let
+                // that mask real package managers for the whole cache TTL.
+                if cache_enabled
+                    && !b.is_empty()
+                    && let Ok(json) = serde_json::to_string(&(&p, &b))
+                {
                     cache::set("packages", &json);
                 }
                 (p, b)

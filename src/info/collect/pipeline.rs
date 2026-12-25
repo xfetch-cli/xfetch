@@ -1,3 +1,4 @@
+use std::thread;
 use std::time::Instant;
 
 use crate::config::Config;
@@ -12,7 +13,6 @@ impl Info {
         let needed = collect_module_keys(&config.modules);
 
         let hardware_needed = extra::hardware_inventory_needed(&needed);
-        let snapshot = snapshot::snapshot(&needed, hardware_needed);
 
         let cache_enabled = !config.disable_cache.unwrap_or(false);
         let cached_packages = cache::packages(cache_enabled);
@@ -26,12 +26,22 @@ impl Info {
 
         let pkg_wanted = needs_any_packages(&needed) && cached_packages.is_none();
         let ip_wanted = ip_enabled && cached_ip.is_none();
-        let outputs = probes::run(probes::Input {
+        let input = probes::Input {
             needed: &needed,
             pkg_wanted,
             ip_wanted,
             plugins: &config.info_plugins,
             benchmark,
+        };
+
+        // The sinf snapshot and the probe threads are independent: run both
+        // groups concurrently so slow probes (winget) start right away and
+        // the snapshot never sits on the critical path of short fetches.
+        let (snapshot, outputs) = thread::scope(|scope| {
+            let probes_h = scope.spawn(move || probes::run(input));
+            let snapshot = snapshot::snapshot(&needed, hardware_needed);
+            let outputs = probes_h.join().unwrap_or_else(|_| probes::Outputs::empty());
+            (snapshot, outputs)
         });
         let probes::Outputs {
             gpu,
