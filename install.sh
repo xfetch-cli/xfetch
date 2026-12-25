@@ -449,7 +449,7 @@ tool_version_ok() {
     major="${version%%.*}"
     rest="${version#*.}"
     minor="${rest%%.*}"
-    [ "${major:-0}" -gt 1 ] || { [ "${major:-0}" -eq 1 ] && [ "${minor:-0}" -ge 97 ]; }
+    [ "${major:-0}" -gt 1 ] || { [ "${major:-0}" -eq 1 ] && [ "${minor:-0}" -ge 98 ]; }
 }
 
 cargo_usable() {
@@ -481,7 +481,7 @@ check_deps() {
         fi
         ensure_cargo_path
         if [ "${FLAG_SKIP_CARGO_INSTALL}" -eq 0 ] && ! cargo_usable; then
-            die "Termux Rust/cargo is missing or older than 1.97. Run 'pkg update && pkg upgrade rust' and retry."
+            die "Termux Rust/cargo is missing or older than 1.98. Run 'pkg update && pkg upgrade rust' and retry."
         fi
         if ! command -v install >/dev/null 2>&1; then
             warn "coreutils 'install' command not found. Will use cp fallback."
@@ -543,9 +543,9 @@ check_deps() {
 
         if ! cargo_usable; then
             if [ "${FLAG_YES}" -eq 1 ] || ! has_tty; then
-                warn "Rust (cargo/rustc) is missing, incomplete or older than 1.97. Will install Rust via rustup..."
+                warn "Rust (cargo/rustc) is missing, incomplete or older than 1.98. Will install Rust via rustup..."
             else
-                warn "Rust (cargo/rustc) is missing, incomplete or older than 1.97."
+                warn "Rust (cargo/rustc) is missing, incomplete or older than 1.98."
                 warn "The installer can install Rust via rustup for you."
                 printf "[%s] Install Rust now? [Y/n]: " "${PROJECT}"
                 read -r response
@@ -563,7 +563,7 @@ check_deps() {
                 rustup default stable >/dev/null 2>&1 || true
                 ensure_cargo_path
             fi
-            cargo_usable || die "Rust install finished without a working cargo >= 1.97."
+            cargo_usable || die "Rust install finished without a working cargo >= 1.98."
         fi
     fi
 

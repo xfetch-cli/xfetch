@@ -242,9 +242,12 @@ fn offline_blocks_network_and_exit_codes() {
     assert_eq!(search.status.code(), Some(4));
     assert!(String::from_utf8_lossy(&search.stderr).contains("offline"));
 
-    let update = command(&dir, &["--offline", "update", "--check"]);
-    assert_eq!(update.status.code(), Some(6));
-    assert!(String::from_utf8_lossy(&update.stderr).contains("offline"));
+    #[cfg(feature = "update")]
+    {
+        let update = command(&dir, &["--offline", "update", "--check"]);
+        assert_eq!(update.status.code(), Some(6));
+        assert!(String::from_utf8_lossy(&update.stderr).contains("offline"));
+    }
 }
 
 #[test]
@@ -748,29 +751,32 @@ fn schema_and_update_rollback() {
     let value = stdout_json(&schema);
     assert_eq!(value["title"], "xfetch fetch output");
 
-    let bin_dir = dir.join("bin");
-    fs::create_dir_all(&bin_dir).unwrap();
-    let binary = if cfg!(windows) {
-        "xfetch.exe"
-    } else {
-        "xfetch"
-    };
-    fs::write(bin_dir.join(binary), b"new").unwrap();
-    fs::write(bin_dir.join(format!("{binary}.bak")), b"old").unwrap();
-    let rollback = command(
-        &dir,
-        &[
-            "--json",
-            "update",
-            "--rollback",
-            "--bin-dir",
-            bin_dir.to_str().unwrap(),
-        ],
-    );
-    assert!(rollback.status.success());
-    let value = stdout_json(&rollback);
-    assert_eq!(value["status"], "rolled-back");
-    assert_eq!(fs::read(bin_dir.join(binary)).unwrap(), b"old");
+    #[cfg(feature = "update")]
+    {
+        let bin_dir = dir.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+        let binary = if cfg!(windows) {
+            "xfetch.exe"
+        } else {
+            "xfetch"
+        };
+        fs::write(bin_dir.join(binary), b"new").unwrap();
+        fs::write(bin_dir.join(format!("{binary}.bak")), b"old").unwrap();
+        let rollback = command(
+            &dir,
+            &[
+                "--json",
+                "update",
+                "--rollback",
+                "--bin-dir",
+                bin_dir.to_str().unwrap(),
+            ],
+        );
+        assert!(rollback.status.success());
+        let value = stdout_json(&rollback);
+        assert_eq!(value["status"], "rolled-back");
+        assert_eq!(fs::read(bin_dir.join(binary)).unwrap(), b"old");
+    }
 }
 
 #[cfg(unix)]
