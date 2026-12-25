@@ -53,6 +53,7 @@ pub(super) fn run_cmd_env_inner(
     let err_rx = spawn_pipe_reader(child.stderr.take()?);
 
     let deadline = timeout.map(|t| Instant::now() + t);
+    let mut poll = Duration::from_millis(1);
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break status,
@@ -65,7 +66,8 @@ pub(super) fn run_cmd_env_inner(
                     let _ = drain_bounded(&err_rx);
                     return None;
                 }
-                thread::sleep(Duration::from_millis(20));
+                thread::sleep(poll);
+                poll = (poll * 2).min(Duration::from_millis(5));
             }
             Err(_) => {
                 kill_child_tree(&mut child);

@@ -37,7 +37,7 @@ source; the Spanish set is under `../es/guides/`, and the bilingual index is
 - Extend: [PLUGINS](guides/PLUGINS.md), [EFFECTS](guides/EFFECTS.md),
   [EXTENSIONS](guides/EXTENSIONS.md), [LAYERS](guides/LAYERS.md),
   [WASM](guides/WASM.md)
-- Reference: [ATTRIBUTIONS](guides/ATTRIBUTIONS.md)
+- Reference: [ATTRIBUTIONS](guides/ATTRIBUTIONS.md), [BENCHMARKS](guides/BENCHMARKS.md)
 
 ## Scope
 

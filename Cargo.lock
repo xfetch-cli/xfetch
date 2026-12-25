@@ -1257,8 +1257,7 @@ checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 [[package]]
 name = "sinf"
 version = "0.1.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "672daaf452756b8fba6670506d166a0f90ba32de87b76a7d00913daee9986248"
+source = "git+https://github.com/rscluster/sinf.git?branch=update%2Foptimization#21d60ec73faf7139a957bc5791604fc69e73bb99"
 dependencies = [
  "libc",
  "ntapi",
