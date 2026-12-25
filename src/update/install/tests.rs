@@ -1,7 +1,10 @@
+#[cfg(unix)]
 use super::*;
 use crate::hash::sha256_hex;
+#[cfg(unix)]
 use crate::update::github::{self, Client};
 use crate::update::platform;
+#[cfg(unix)]
 use std::fs;
 
 // Sha256 matches known vector.

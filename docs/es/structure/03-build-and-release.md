@@ -90,6 +90,7 @@ funcionando, según la regla de features en
 | --- | --- |
 | `scripts/ci.sh` | CI local en Linux/macOS: `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` |
 | `scripts/ci.ps1` | Las mismas tres comprobaciones en PowerShell para Windows |
+| `scripts/bench-windows.ps1` | Flujo de benchmarks para Windows (xfetch frente a fastfetch, latencia por sonda, herramientas fetch y huella); imprime Markdown y puede guardarlo con `-OutFile` |
 | `scripts/ci-windows.sh` | `cargo check` y `cargo clippy` con objetivo cruzado para `x86_64-pc-windows-gnu` desde Linux/macOS; requiere `rustup target add x86_64-pc-windows-gnu`. Solo check/clippy: no enlazan y las pruebas necesitan un host Windows |
 | `scripts/test-cli-sandbox.sh` | Comprobación manual de extremo a extremo contra un binario de release en un sandbox temporal aislado `HOME`/`XDG`; no forma parte de `cargo test` |
 | `scripts/generate_attributions.py` | Regenera la tabla de atribuciones de dependencias; véase abajo |

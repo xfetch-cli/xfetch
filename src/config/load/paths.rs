@@ -1,5 +1,21 @@
 use std::path::PathBuf;
 
+/// Windows Known Folder lookups are slow on every fresh process; `%APPDATA%`
+/// resolves to the same `FOLDERID_RoamingAppData` folder, so prefer the env
+/// var and only fall back to `dirs` when it is absent.
+#[cfg(windows)]
+fn platform_config_dir() -> Option<PathBuf> {
+    std::env::var_os("APPDATA")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .or_else(dirs::config_dir)
+}
+
+#[cfg(not(windows))]
+fn platform_config_dir() -> Option<PathBuf> {
+    dirs::config_dir()
+}
+
 pub fn config_search_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = Vec::new();
     if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME")
@@ -8,7 +24,7 @@ pub fn config_search_dirs() -> Vec<PathBuf> {
     {
         dirs.push(xdg);
     }
-    let legacy = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
+    let legacy = platform_config_dir().unwrap_or_else(|| PathBuf::from("."));
     if !dirs.contains(&legacy) {
         dirs.push(legacy);
     }
