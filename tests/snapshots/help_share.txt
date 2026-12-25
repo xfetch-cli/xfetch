@@ -1,0 +1,9 @@
+Print a plain report for sharing, hiding sensitive modules.
+
+Usage: xfetch --share [OPTIONS]
+
+Options:
+      --share            Print a plain report with sensitive modules hidden
+      --json             Emit machine-readable JSON
+  -c, --config <CONFIG>  Use a custom config file
+  -h, --help             Print help

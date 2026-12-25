@@ -112,6 +112,7 @@ pub(super) struct AddonInstallRequest {
     pub(super) force: bool,
     pub(super) prebuilt: bool,
     pub(super) source: bool,
+    pub(super) sequential: bool,
 }
 
 pub(super) fn install_addon(
@@ -129,6 +130,7 @@ pub(super) fn install_addon(
         force,
         prebuilt,
         source,
+        sequential,
     } = request;
     if runtime::offline()
         && (all
@@ -155,12 +157,13 @@ pub(super) fn install_addon(
             ));
         }
         if source {
-            let report =
-                addons::update::install_all(kind, force, json).map_err(XFetchError::Addon)?;
+            let report = addons::update::install_all(kind, force, json, sequential)
+                .map_err(XFetchError::Addon)?;
             return print_all_report(kind, &report, json, false);
         }
 
-        let report = addons::prebuilt::install_all(kind, force).map_err(XFetchError::Addon)?;
+        let report =
+            addons::prebuilt::install_all(kind, force, sequential).map_err(XFetchError::Addon)?;
         return print_all_report(kind, &report, json, true);
     }
 
@@ -304,6 +307,11 @@ pub(super) fn install_addon(
         }
     }
 
+    let install_method = if direct || is_url(&path) || std::path::Path::new(&path).is_file() {
+        addons::receipt::InstallMethod::Prebuilt
+    } else {
+        addons::receipt::InstallMethod::Source
+    };
     let installed = if direct {
         if repo.is_some() {
             return Err(XFetchError::Usage(
@@ -361,10 +369,14 @@ pub(super) fn install_addon(
     if let Err(err) = addons::receipt::record(
         kind,
         &installed,
-        source,
-        repo.as_deref(),
-        Some(&path),
-        catalog_entry.as_ref(),
+        addons::receipt::RecordInfo {
+            source,
+            repo: repo.as_deref(),
+            source_path: Some(&path),
+            reference: None,
+            catalog: catalog_entry.as_ref(),
+            method: install_method,
+        },
     ) {
         runtime::warn(format!(
             "Installed {} '{}' but the install receipt could not be written: {}",

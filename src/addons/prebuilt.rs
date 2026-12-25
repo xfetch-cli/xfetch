@@ -157,6 +157,39 @@ pub fn install(
     artifact: &PrebuiltArtifact,
     sha256_override: Option<&str>,
 ) -> Result<(), String> {
+    install_artifact(kind, name, artifact, sha256_override)?;
+    if let Err(err) = crate::addons::receipt::record(
+        kind,
+        name,
+        crate::addons::receipt::RecordInfo {
+            source: "catalog",
+            repo: entry.repo.as_deref(),
+            source_path: entry.path.as_deref(),
+            reference: None,
+            catalog: Some(entry),
+            method: crate::addons::receipt::InstallMethod::Prebuilt,
+        },
+    ) {
+        crate::runtime::warn(format!(
+            "Installed {} '{}' but the install receipt could not be written: {}",
+            kind.label(),
+            name,
+            err
+        ));
+    }
+    Ok(())
+}
+
+/// Downloads and installs `artifact` without writing the install receipt.
+///
+/// Used by `update`, which records the receipt itself so it can preserve the
+/// original install origin and roll back on a receipt failure.
+pub(crate) fn install_artifact(
+    kind: AddonKind,
+    name: &str,
+    artifact: &PrebuiltArtifact,
+    sha256_override: Option<&str>,
+) -> Result<(), String> {
     crate::install_support::validate_guest_name(name)?;
     match artifact {
         PrebuiltArtifact::Wasm {
@@ -186,22 +219,24 @@ pub fn install(
             kind.remove_wasm_artifact(name);
         }
     }
-    if let Err(err) = crate::addons::receipt::record(
-        kind,
-        name,
-        "catalog",
-        entry.repo.as_deref(),
-        entry.path.as_deref(),
-        Some(entry),
-    ) {
-        crate::runtime::warn(format!(
-            "Installed {} '{}' but the install receipt could not be written: {}",
-            kind.label(),
-            name,
-            err
-        ));
-    }
     Ok(())
+}
+
+/// Maximum concurrent prebuilt addon downloads during `install --all`.
+const PREBUILT_JOB_LIMIT: usize = 8;
+
+#[derive(Debug)]
+enum JobOutcome {
+    Installed,
+    AlreadyInstalled,
+    NoArtifact,
+    Failed(String),
+}
+
+#[derive(Debug)]
+struct JobResult {
+    outcome: JobOutcome,
+    logs: Vec<crate::runtime::CapturedOutput>,
 }
 
 /// Installs every catalog addon from its prebuilt artifact.
@@ -209,38 +244,273 @@ pub fn install(
 /// Addons that already exist are skipped unless `force` is set. Addons without
 /// an artifact for this platform are reported instead of falling back to a
 /// source build, so `--all` never invokes a compiler.
-pub fn install_all(kind: AddonKind, force: bool) -> Result<InstallReport, String> {
+///
+/// Jobs run concurrently with a bounded worker pool. Each job captures its
+/// output per thread; once every job finishes, output is replayed in catalog
+/// order so the terminal stays sequential and deterministic. A failing job
+/// never cancels the others, and transient failures get one retry at the end.
+pub fn install_all(
+    kind: AddonKind,
+    force: bool,
+    sequential: bool,
+) -> Result<InstallReport, String> {
     let entries = catalog::all(kind)?;
-    let mut report = InstallReport::default();
+    let mut results: Vec<Option<JobResult>> = entries.iter().map(|_| None).collect();
+    let mut pending = Vec::new();
+    let mut seen = std::collections::HashSet::new();
 
-    for entry in entries {
+    for (index, entry) in entries.iter().enumerate() {
         let name = entry.install_name().to_string();
         if let Err(err) = crate::install_support::validate_guest_name(&name) {
-            report.skipped.push(SkippedAddon::new(
-                name,
-                format!("invalid addon name: {}", err),
-            ));
+            results[index] = Some(JobResult {
+                outcome: JobOutcome::Failed(format!("invalid addon name: {}", err)),
+                logs: Vec::new(),
+            });
+            continue;
+        }
+        if !seen.insert(name.clone()) {
+            results[index] = Some(JobResult {
+                outcome: JobOutcome::Failed(format!("duplicate addon name '{}' in catalog", name)),
+                logs: Vec::new(),
+            });
             continue;
         }
         if !force && kind.installed_path(&name).is_some() {
-            report.skipped.push(SkippedAddon::already_installed(name));
+            results[index] = Some(JobResult {
+                outcome: JobOutcome::AlreadyInstalled,
+                logs: Vec::new(),
+            });
             continue;
         }
+        pending.push(index);
+    }
 
-        match resolve(kind, &entry) {
-            Ok(Some(artifact)) => match install(kind, &name, &entry, &artifact, None) {
-                Ok(()) => report.installed.push(name),
-                Err(err) => report.skipped.push(SkippedAddon::new(name, err)),
-            },
-            Ok(None) => report.skipped.push(SkippedAddon::new(
+    if sequential {
+        run_prebuilt_sequential(kind, &entries, &mut results, &pending);
+        let retry: Vec<usize> = pending
+            .iter()
+            .copied()
+            .filter(|index| {
+                matches!(
+                    results[*index].as_ref().map(|result| &result.outcome),
+                    Some(JobOutcome::Failed(err)) if is_transient_error(err)
+                )
+            })
+            .collect();
+        if !retry.is_empty() {
+            run_prebuilt_sequential(kind, &entries, &mut results, &retry);
+        }
+    } else {
+        let workers = prebuilt_worker_limit();
+        run_prebuilt_wave(kind, &entries, &mut results, &pending, workers);
+
+        let retry: Vec<usize> = pending
+            .iter()
+            .copied()
+            .filter(|index| {
+                matches!(
+                    results[*index].as_ref().map(|result| &result.outcome),
+                    Some(JobOutcome::Failed(err)) if is_transient_error(err)
+                )
+            })
+            .collect();
+        if !retry.is_empty() {
+            run_prebuilt_wave(
+                kind,
+                &entries,
+                &mut results,
+                &retry,
+                workers.min(retry.len()),
+            );
+        }
+    }
+
+    let mut report = InstallReport::default();
+    for (index, entry) in entries.iter().enumerate() {
+        let Some(result) = results[index].take() else {
+            continue;
+        };
+        crate::runtime::replay_output(&result.logs);
+        let name = entry.install_name().to_string();
+        match result.outcome {
+            JobOutcome::Installed => report.installed.push(name),
+            JobOutcome::AlreadyInstalled => {
+                report.skipped.push(SkippedAddon::already_installed(name))
+            }
+            JobOutcome::NoArtifact => report.skipped.push(SkippedAddon::new(
                 name,
                 "no prebuilt artifact is published for this platform",
             )),
-            Err(err) => report.skipped.push(SkippedAddon::new(name, err)),
+            JobOutcome::Failed(err) => report.skipped.push(SkippedAddon::new(name, err)),
         }
     }
 
     Ok(report)
+}
+
+fn prebuilt_worker_limit() -> usize {
+    std::thread::available_parallelism()
+        .map(|count| count.get())
+        .unwrap_or(4)
+        .clamp(2, PREBUILT_JOB_LIMIT)
+}
+
+fn run_prebuilt_sequential(
+    kind: AddonKind,
+    entries: &[CatalogEntry],
+    results: &mut [Option<JobResult>],
+    indices: &[usize],
+) {
+    for &index in indices {
+        let outcome = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            install_prebuilt_entry(kind, &entries[index])
+        })) {
+            Ok(outcome) => outcome,
+            Err(_) => {
+                JobOutcome::Failed("internal panic while installing prebuilt addon".to_string())
+            }
+        };
+        let result = JobResult {
+            outcome,
+            logs: Vec::new(),
+        };
+        match results[index].as_mut() {
+            Some(existing) => {
+                existing.logs.extend(result.logs);
+                existing.outcome = result.outcome;
+            }
+            None => results[index] = Some(result),
+        }
+    }
+}
+
+fn run_prebuilt_wave(
+    kind: AddonKind,
+    entries: &[CatalogEntry],
+    results: &mut [Option<JobResult>],
+    indices: &[usize],
+    workers: usize,
+) {
+    if indices.is_empty() {
+        return;
+    }
+    let jobs = run_parallel_jobs(indices, workers, |_, &index| {
+        let entry = &entries[index];
+        let captured = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            crate::runtime::capture_output(|| install_prebuilt_entry(kind, entry))
+        }));
+        match captured {
+            Ok((outcome, logs)) => JobResult { outcome, logs },
+            Err(_) => JobResult {
+                outcome: JobOutcome::Failed(
+                    "internal panic while installing prebuilt addon".to_string(),
+                ),
+                logs: Vec::new(),
+            },
+        }
+    });
+    for (position, result) in jobs {
+        let index = indices[position];
+        match results[index].as_mut() {
+            Some(existing) => {
+                existing.logs.extend(result.logs);
+                existing.outcome = result.outcome;
+            }
+            None => results[index] = Some(result),
+        }
+    }
+}
+
+fn install_prebuilt_entry(kind: AddonKind, entry: &CatalogEntry) -> JobOutcome {
+    let name = entry.install_name();
+    match resolve(kind, entry) {
+        Ok(Some(artifact)) => match install(kind, name, entry, &artifact, None) {
+            Ok(()) => JobOutcome::Installed,
+            Err(err) => JobOutcome::Failed(err),
+        },
+        Ok(None) => JobOutcome::NoArtifact,
+        Err(err) => JobOutcome::Failed(err),
+    }
+}
+
+fn is_transient_error(error: &str) -> bool {
+    let lower = error.to_ascii_lowercase();
+    let permanent_status = [
+        "http 400",
+        "http 401",
+        "http 403",
+        "http 404",
+        "status: 400",
+        "status: 401",
+        "status: 403",
+        "status: 404",
+        "invalid manifest",
+        "invalid artifact index",
+    ];
+    if permanent_status.iter().any(|needle| lower.contains(needle)) {
+        return false;
+    }
+    let transient = [
+        "http 5",
+        "http 429",
+        "status: 5",
+        "status: 429",
+        "timed out",
+        "timeout",
+        "connection",
+        "temporarily",
+        "reset by peer",
+        "dns error",
+        "failed to download",
+        "failed to fetch",
+        "failed to read",
+    ];
+    transient.iter().any(|needle| lower.contains(needle))
+}
+
+fn run_parallel_jobs<T, R>(
+    items: &[T],
+    workers: usize,
+    f: impl Fn(usize, &T) -> R + Sync,
+) -> Vec<(usize, R)>
+where
+    T: Sync,
+    R: Send,
+{
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    if items.is_empty() {
+        return Vec::new();
+    }
+    let worker_count = workers.max(1).min(items.len());
+    let next = AtomicUsize::new(0);
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| {
+        for _ in 0..worker_count {
+            let tx = tx.clone();
+            let next = &next;
+            let f = &f;
+            scope.spawn(move || {
+                loop {
+                    let position = next.fetch_add(1, Ordering::Relaxed);
+                    if position >= items.len() {
+                        break;
+                    }
+                    let result = f(position, &items[position]);
+                    if tx.send((position, result)).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+        drop(tx);
+    });
+    let mut collected = Vec::with_capacity(items.len());
+    while let Ok(item) = rx.recv() {
+        collected.push(item);
+    }
+    collected.sort_by_key(|(position, _)| *position);
+    collected
 }
 
 fn expected_sha(override_value: Option<&str>, published: &str) -> Result<String, String> {

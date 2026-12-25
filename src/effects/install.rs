@@ -8,7 +8,7 @@ use crate::effects::{
 };
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 fn resolve_local_effect_dir(path: &str) -> Result<PathBuf, String> {
     crate::install_support::find_local_source_dir(path, "effects")
@@ -132,13 +132,12 @@ fn build_and_install_effect(
         "Building effect '{}' (native executable, unsandboxed)...",
         effect_name
     ));
-    let status = Command::new(CARGO_CMD)
+    let mut command = Command::new(CARGO_CMD);
+    command
         .args(["build", "--release"])
         .env(ENV_CARGO_NET_GIT_FETCH_WITH_CLI, "true")
-        .current_dir(effect_dir)
-        .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit())
-        .status()
+        .current_dir(effect_dir);
+    let status = crate::runtime::run_command_status(&mut command)
         .map_err(|err| format!("Failed to run cargo: {}", err))?;
 
     if !status.success() {

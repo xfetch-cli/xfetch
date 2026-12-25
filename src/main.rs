@@ -24,9 +24,9 @@ mod ui;
 mod update;
 mod wasm;
 
-use clap::Parser;
-
 fn main() {
-    let cli = cli::Cli::parse();
+    let Some(cli) = cli::parse_args() else {
+        return;
+    };
     error::exit_on_error(cli::run(cli));
 }

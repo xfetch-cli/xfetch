@@ -1,6 +1,9 @@
 use std::io::{IsTerminal, Write};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
+use std::sync::Mutex;
+
+static PROMPT_LOCK: Mutex<()> = Mutex::new(());
 
 fn confirm_build() -> Result<bool, String> {
     if std::env::var("XFETCH_ALLOW_BUILD")
@@ -20,6 +23,9 @@ fn confirm_build() -> Result<bool, String> {
                 .to_string(),
         );
     }
+    let _guard = PROMPT_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     eprint!("Run this build command? [y/N]: ");
     let _ = std::io::stderr().flush();
     let mut answer = String::new();
@@ -37,10 +43,18 @@ fn confirm_build() -> Result<bool, String> {
 /// Build commands are not sandboxed: they run on the host with the invoking
 /// user's privileges, so the exact command is printed before execution.
 pub fn run_build(dir: &Path, command: &str) -> Result<(), String> {
-    crate::runtime::warn(format!("Wasm build command in '{}':", dir.display()));
-    crate::runtime::warn(format!("  {}", command));
-    crate::runtime::warn(
-        "WARNING: manifest build commands run on the host, unsandboxed, with your user privileges.",
+    let warn = |message: String| {
+        if crate::runtime::capture_active() {
+            crate::runtime::warn_immediate(message);
+        } else {
+            crate::runtime::warn(message);
+        }
+    };
+    warn(format!("Wasm build command in '{}':", dir.display()));
+    warn(format!("  {}", command));
+    warn(
+        "WARNING: manifest build commands run on the host, unsandboxed, with your user privileges."
+            .to_string(),
     );
     if !confirm_build()? {
         return Err(
@@ -62,11 +76,8 @@ pub fn run_build(dir: &Path, command: &str) -> Result<(), String> {
         builder
     };
 
-    let status = builder
-        .current_dir(dir)
-        .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit())
-        .status()
+    builder.current_dir(dir);
+    let status = crate::runtime::run_command_status(&mut builder)
         .map_err(|err| format!("Failed to run build command '{}': {}", command, err))?;
 
     if !status.success() {

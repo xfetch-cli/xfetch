@@ -50,6 +50,9 @@ For layers, a bare name is resolved through the ordered xfetch-layers routing ca
         /// Build from source even when a prebuilt artifact is available.
         #[arg(long, conflicts_with = "prebuilt")]
         source: bool,
+        /// Install --all addons one at a time instead of in parallel.
+        #[arg(long)]
+        sequential: bool,
     },
     /// Update an installed addon, or every installed addon with --all.
     Update {
@@ -63,8 +66,11 @@ For layers, a bare name is resolved through the ordered xfetch-layers routing ca
         /// Reinstall even when the catalog version is not newer.
         #[arg(long)]
         force: bool,
+        /// Download the prebuilt artifact even when the receipt says source.
+        #[arg(long, conflicts_with = "source")]
+        prebuilt: bool,
         /// Rebuild from source instead of downloading a prebuilt artifact.
-        #[arg(long)]
+        #[arg(long, conflicts_with = "prebuilt")]
         source: bool,
     },
     /// Restore the previous artifact saved by the last update.

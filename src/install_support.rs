@@ -7,7 +7,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const GIT_CMD: &str = "git";
@@ -148,13 +148,12 @@ pub fn clone_repository(
         validate_reference(reference)?;
     }
 
-    let status = Command::new(GIT_CMD)
+    let mut command = Command::new(GIT_CMD);
+    command
         .args(["clone", "--depth", "1", "--"])
         .arg(repo)
-        .arg(dest)
-        .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit())
-        .status()
+        .arg(dest);
+    let status = crate::runtime::run_command_status(&mut command)
         .map_err(|err| format!("Failed to run git: {}. Is git installed?", err))?;
 
     if !status.success() {
@@ -174,14 +173,13 @@ pub fn clone_repository(
 }
 
 fn run_git(dest: &Path, args: &[&str], label: &str) -> Result<(), String> {
-    let status = Command::new(GIT_CMD)
+    let mut command = Command::new(GIT_CMD);
+    command
         .args(["-c", "advice.detachedHead=false"])
         .arg("-C")
         .arg(dest)
-        .args(args)
-        .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit())
-        .status()
+        .args(args);
+    let status = crate::runtime::run_command_status(&mut command)
         .map_err(|err| format!("Failed to run git: {}. Is git installed?", err))?;
 
     if !status.success() {
