@@ -35,8 +35,6 @@ FLAG_VERBOSE=0
 FLAG_SKIP_CONFIG=0
 FLAG_SKIP_CARGO_INSTALL=0
 FLAG_INSTALL_DEPS=0
-ANDROID_WASM=0
-[ -n "${XFETCH_ANDROID_WASM:-}" ] && ANDROID_WASM=1
 IS_ANDROID=0
 IS_TERMUX=0
 IS_PROOT_DISTRO=0
@@ -166,7 +164,6 @@ Environment variables:
   BIN_DIR                 Same as --bin-dir
   CONFIG_DIR              Same as --config-dir
   DATA_DIR                Data files directory
-  XFETCH_ANDROID_WASM=1   Build wasm support on Android (experimental)
   XFETCH_API_REF          API git commit to check out (default: the pinned
                           xfetch-api 0.3.3 commit). Override for local testing.
 
@@ -713,10 +710,6 @@ build_project() {
 
     log "Building ${PROJECT} (release mode)..."
     local -a cargo_args=(build --release --locked)
-    if [ "${IS_ANDROID}" -eq 1 ] && [ "${ANDROID_WASM}" -eq 0 ]; then
-        cargo_args+=(--no-default-features --features update)
-        log "Android build: wasm support disabled (set XFETCH_ANDROID_WASM=1 to enable)."
-    fi
     (cd "${src_dir}" && CARGO_NET_GIT_FETCH_WITH_CLI=true cargo "${cargo_args[@]}")
     ok "Build completed successfully."
 }

@@ -9,6 +9,7 @@ if [ ! -x "$BIN" ]; then
   echo "Run: cargo build --release --locked"
   exit 1
 fi
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 SB="$(mktemp -d /tmp/xfetch-cli-sandbox.XXXXXX)"
 export HOME="$SB/home"
 export XDG_CONFIG_HOME="$SB/config"
@@ -17,6 +18,26 @@ export XDG_STATE_HOME="$SB/state"
 OUT="$SB/out.txt"
 ERR="$SB/err.txt"
 mkdir -p "$HOME" "$XDG_CONFIG_HOME/xfetch" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
+
+# Optional external wasm runtime layer from the sibling xfetch-layers/wasm repo.
+WASM_LAYER_REPO="$REPO_ROOT/../xfetch-layers/wasm"
+WASM_LAYER_BIN="${XFETCH_WASM_LAYER_BIN:-}"
+if [ -z "$WASM_LAYER_BIN" ]; then
+  for candidate in "$WASM_LAYER_REPO/target/release/xfetch-layer-wasm" "$WASM_LAYER_REPO/target/debug/xfetch-layer-wasm"; do
+    if [ -x "$candidate" ]; then
+      WASM_LAYER_BIN="$candidate"
+      break
+    fi
+  done
+fi
+WASM_LAYER_READY=0
+if [ -n "$WASM_LAYER_BIN" ] && [ -x "$WASM_LAYER_BIN" ] && [ -f "$WASM_LAYER_REPO/xfetch-layer.json" ]; then
+  mkdir -p "$XDG_CONFIG_HOME/xfetch/layers"
+  cp "$WASM_LAYER_BIN" "$XDG_CONFIG_HOME/xfetch/layers/xfetch-layer-wasm"
+  chmod +x "$XDG_CONFIG_HOME/xfetch/layers/xfetch-layer-wasm"
+  cp "$WASM_LAYER_REPO/xfetch-layer.json" "$XDG_CONFIG_HOME/xfetch/layers/xfetch-layer-wasm.json"
+  WASM_LAYER_READY=1
+fi
 
 pass=0
 fail_count=0
@@ -182,7 +203,7 @@ contains "platform" env
 run "$BIN" --json env
 json_check 'import json,sys; v=json.load(sys.stdin); assert v["build"] and v["settings"]'
 run "$BIN" build-info
-contains "wasm support" build-info
+contains "guest runtime:  layer-provided" build-info
 run "$BIN" --json build-info
 json_check 'import json,sys; v=json.load(sys.stdin); assert v["features"]["encryption"] is True'
 run "$BIN" --json doctor --bench
@@ -214,12 +235,19 @@ contains ".TH xfetch" man
 run "$BIN" man --output "$SB/xfetch.1"
 [ -s "$SB/xfetch.1" ] || fail "man output file missing"
 
-# Wasm tooling (no-op/error paths).
-run "$BIN" wasm wit
-contains "xfetch:runtime" wasm-wit
-printf 'not wasm\n' >"$SB/not-wasm.bin"
-expect 5 "$BIN" wasm inspect "$SB/not-wasm.bin"
-expect 5 "$BIN" wasm run "$SB/not-wasm.bin"
+# Wasm tooling (layer-provided when the optional layer is available).
+if [ "$WASM_LAYER_READY" -eq 1 ]; then
+  run "$BIN" wasm wit
+  contains "xfetch:runtime" wasm-wit
+  printf 'not wasm\n' >"$SB/not-wasm.bin"
+  expect 1 "$BIN" wasm inspect "$SB/not-wasm.bin"
+  expect 1 "$BIN" wasm run "$SB/not-wasm.bin"
+else
+  printf 'not wasm\n' >"$SB/not-wasm.bin"
+  expect 7 "$BIN" wasm wit
+  expect 7 "$BIN" wasm inspect "$SB/not-wasm.bin"
+  expect 7 "$BIN" wasm run "$SB/not-wasm.bin"
+fi
 
 # Addon commands.
 run "$BIN" --json addon plugin list
@@ -343,7 +371,7 @@ run "$BIN" --config "$ROOT_CFG" config backup --output "$SB/encrypted.enc" --enc
 [ -s "$SB/encrypted.enc" ] || fail "encrypted backup missing"
 printf '{ "layout": "tree" }\n' >"$ROOT_CFG"
 rm -f "$SB/root/xfetch/themes/nord.jsonc"
-run "$BIN" --config "$ROOT_CFG" config restore --from "$SB/encrypted.enc" --passphrase-file "$SB/pass.txt"
+run "$BIN" --config "$ROOT_CFG" config restore --from "$SB/encrypted.enc" --passphrase-file "$SB/pass.txt" --allow-external-paths
 grep -q 'theme' "$ROOT_CFG" || fail "encrypted restore did not restore the config"
 grep -q 'compact' "$SB/root/xfetch/themes/nord.jsonc" || fail "encrypted restore did not restore the theme"
 PLUGIN_ARTIFACT="$XDG_CONFIG_HOME/xfetch/plugins/xfetch-plugin-json-test"
@@ -382,12 +410,12 @@ json_check 'import json,sys; v=json.load(sys.stdin); assert v["status"]=="rolled
 [ "$(cat "$RB/xfetch")" = "old" ] || fail "update rollback failed"
 
 # Remote theme and logo catalogs via a local HTTP server.
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 if [ -d "$REPO_ROOT/../logos" ] && [ -d "$REPO_ROOT/../themes" ]; then
   HTTP_ROOT="$SB/http-root"
-  mkdir -p "$HTTP_ROOT"
+  mkdir -p "$HTTP_ROOT/themes"
   ln -s "$REPO_ROOT/../logos" "$HTTP_ROOT/logos"
-  ln -s "$REPO_ROOT/../themes" "$HTTP_ROOT/themes"
+  ln -s "$REPO_ROOT/../themes/colors" "$HTTP_ROOT/themes/colors"
+  cp "$REPO_ROOT/../themes/index.json" "$HTTP_ROOT/themes/index.json"
   python3 - "$HTTP_ROOT/themes/index.json" "$HTTP_ROOT/themes/index.local.json" <<'PY'
 import json, sys
 src, dst = sys.argv[1], sys.argv[2]
@@ -424,7 +452,7 @@ fi
 
 # Command addons.
 CMDS_REPO="$(cd "$SCRIPT_DIR/.." && pwd)/../commands"
-if [ -d "$CMDS_REPO/commands/github" ]; then
+if [ "$WASM_LAYER_READY" -eq 1 ] && [ -d "$CMDS_REPO/commands/github" ]; then
   run "$BIN" command install "$CMDS_REPO/commands/github"
   contains "Installed wasm command 'github'" command-install
   run "$BIN" --json command list
