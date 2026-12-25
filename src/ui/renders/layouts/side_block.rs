@@ -1,5 +1,6 @@
-use super::super::{BORDER_COLOR, BOX_PADDING, RenderNode, flatten_nodes, get_color_code};
+use super::super::{BORDER_COLOR, BOX_PADDING, flatten_nodes, get_color_code};
 use crate::config::Config;
+use crate::ui::nodes::RenderNode;
 use console::strip_ansi_codes;
 
 pub fn render_side_block(nodes: &[RenderNode], config: &Config) -> Vec<String> {

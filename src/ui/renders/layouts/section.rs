@@ -1,6 +1,7 @@
-use super::super::{RenderNode, SECTION_COLOR, display_key, format_line, get_color_code};
+use super::super::{SECTION_COLOR, display_key, format_line, get_color_code};
 use super::prefix_width;
 use crate::config::Config;
+use crate::ui::nodes::RenderNode;
 
 pub fn render_section(nodes: &[RenderNode], config: &Config) -> Vec<String> {
     let mut lines = Vec::new();

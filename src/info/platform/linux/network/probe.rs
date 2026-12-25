@@ -1,0 +1,45 @@
+use sinf::network::Networks;
+
+/// Virtual-interface name markers; such interfaces are skipped when a physical
+/// one is available.
+const VIRTUAL_MARKERS: &[&str] = &[
+    "docker",
+    "veth",
+    "br-",
+    "virbr",
+    "tun",
+    "tap",
+    "wg",
+    "tailscale",
+    "zerotier",
+    "vmnet",
+    "vmware",
+    "virtualbox",
+    "hamachi",
+    "lxc",
+];
+
+pub(super) fn is_virtual(name: &str) -> bool {
+    let n = name.to_lowercase();
+    VIRTUAL_MARKERS.iter().any(|m| n.contains(m))
+}
+
+/// First non-loopback IPv4 address of a physical interface, falling back to
+/// virtual interfaces and finally `127.0.0.1` when nothing else exists.
+pub fn get_local_ip_info(networks: &Networks) -> String {
+    let mut virtual_fallback: Option<String> = None;
+    for (name, data) in networks {
+        for ip in data.ip_networks() {
+            if let std::net::IpAddr::V4(ipv4) = ip.addr
+                && !ipv4.is_loopback()
+            {
+                if is_virtual(name.to_string_lossy().as_ref()) {
+                    virtual_fallback.get_or_insert_with(|| ipv4.to_string());
+                } else {
+                    return ipv4.to_string();
+                }
+            }
+        }
+    }
+    virtual_fallback.unwrap_or_else(|| "127.0.0.1".to_string())
+}

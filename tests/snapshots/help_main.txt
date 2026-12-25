@@ -12,7 +12,7 @@ Commands:
   logo            Browse and preview the ASCII logo catalog
   effects         Manage intro effects
   addon           Manage any addon kind with one command family
-  wasm            WebAssembly guest tooling: inspect artifacts, run them with a raw JSON request and print the component protocol
+  install         Install an optional runtime layer (for example `wasm`)
   update          Check for a newer xfetch release and install it
   doctor          Diagnose the installation, configuration, terminal and addons
   modules         List the module keys accepted in the config
@@ -98,10 +98,8 @@ Examples:
   xfetch effects install decrypt
   xfetch extension install config-roulette
   xfetch layer install demo
+  xfetch install wasm
   xfetch demo -- hello
-  xfetch wasm inspect ./plugin.wasm
-  xfetch wasm run ./plugin.wasm --request '{"version":1,"kind":"info_provider"}'
-  xfetch wasm wit
   xfetch theme list
   xfetch theme set dracula
   xfetch theme remove dracula

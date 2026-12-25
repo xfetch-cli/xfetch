@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate docs/ATTRIBUTIONS.md from the locked dependency graph.
+"""Generate docs/en/guides/ATTRIBUTIONS.md from the locked dependency graph.
 
 This is a local maintenance helper: it does not run during the build and does
 not change Cargo.toml or Cargo.lock.
@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUT = ROOT / "docs" / "ATTRIBUTIONS.md"
+OUTPUT = ROOT / "docs" / "en" / "guides" / "ATTRIBUTIONS.md"
 
 
 def cargo_metadata() -> dict:

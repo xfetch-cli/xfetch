@@ -15,7 +15,6 @@ pub fn collect() -> Value {
         },
         "profile": if cfg!(debug_assertions) { "debug" } else { "release" },
         "features": {
-            "wasm": cfg!(feature = "wasm"),
             "update": cfg!(feature = "update"),
             "encryption": true,
             "color": true,
@@ -51,7 +50,7 @@ pub fn run(json: bool) -> Result<(), XFetchError> {
         "profile:        {}",
         value["profile"].as_str().unwrap_or("?")
     );
-    println!("wasm support:   {}", value["features"]["wasm"]);
+    println!("guest runtime:  layer-provided");
     println!("update support: {}", value["features"]["update"]);
     println!("encryption:     {}", value["features"]["encryption"]);
     println!(
