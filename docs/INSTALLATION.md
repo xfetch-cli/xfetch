@@ -19,7 +19,7 @@
   <li><strong>bash</strong> — present on virtually every Linux/macOS system (required to run the script itself)</li>
   <li><strong>curl</strong> — used by the remote one-liner and by rustup</li>
   <li><strong>git</strong> — for cloning the repository (not needed for the remote one-liner)</li>
-  <li><strong>Rust/Cargo 1.97+</strong> — the build toolchain. If missing, incomplete or older than 1.97, the installer can set it up via <a href="https://rustup.rs/">rustup</a>, fully in user space (no sudo)</li>
+  <li><strong>Rust/Cargo 1.98+</strong> — the build toolchain. If missing, incomplete or older than 1.98, the installer can set it up via <a href="https://rustup.rs/">rustup</a>, fully in user space (no sudo)</li>
   <li><strong>C compiler</strong> — a C toolchain is required to link Rust binaries: <code>build-essential</code> (Debian/Ubuntu), <code>base-devel</code> (Arch/X Linux), <code>devel_basis</code> pattern (openSUSE), Xcode Command Line Tools (macOS), etc.</li>
 </ul>
 
@@ -53,7 +53,7 @@
 <pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install-prebuilt.sh | bash</code></pre>
 
 <p>
-  If <code>cargo</code> is missing, incomplete or older than 1.97, the script will offer to install Rust via rustup automatically.
+  If <code>cargo</code> is missing, incomplete or older than 1.98, the script will offer to install Rust via rustup automatically.
 </p>
 
 <p>
@@ -101,7 +101,7 @@
   <code>pkg</code>. Inside proot-distro it detects the guest distribution,
   installs its build dependencies and <code>cargo</code>/<code>rustc</code>,
   and falls back to rustup when the distribution package is older than Rust
-  1.97. proot-distro is detected before Termux because it exposes Termux's
+  1.98. proot-distro is detected before Termux because it exposes Termux's
   <code>pkg</code>; the guest's package manager is used instead. Android builds
   disable wasm by default because wasmtime can be unstable on some arm64
   devices.
@@ -163,7 +163,7 @@ curl -fsSL https://raw.githubusercontent.com/xfetch-cli/xfetch/main/install.sh |
 
 <ol>
   <li>Preflight checks: writable home, disk space, network reachability</li>
-  <li>Checks for a usable Rust/Cargo 1.97+ (offers to install it via rustup, no sudo)</li>
+  <li>Checks for a usable Rust/Cargo 1.98+ (offers to install it via rustup, no sudo)</li>
   <li>Clones the repository</li>
   <li>Builds the binary with <code>cargo build --release --locked</code> (Android builds disable wasm by default)</li>
   <li>Installs it to <code>~/.local/bin/</code></li>
@@ -315,7 +315,7 @@ brew install xfetch</code></pre>
 sudo xpm install --no-confirm --needed base-devel pkgconf ca-certificates git curl</code></pre>
 
 <p>
-  If Rust/Cargo is missing, incomplete or older than 1.97, the installer tries
+  If Rust/Cargo is missing, incomplete or older than 1.98, the installer tries
   <code>sudo xpm install --no-confirm --needed rust</code> before falling back
   to rustup. The installer never falls back to pacman.
 </p>

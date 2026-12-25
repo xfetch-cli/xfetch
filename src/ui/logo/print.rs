@@ -4,7 +4,7 @@ use crate::ui::image::{KittyTransfer, direct_kitty_available, print_kitty};
 use crossterm::execute;
 use std::io::{Write, stdout};
 use std::path::Path;
-use viuer::{Config as ViuerConfig, print as viuer_print};
+use viuer::{Config as ViuerConfig, Protocol as ViuerProtocol, print as viuer_print};
 
 /// Renders an image logo at the cursor, optionally offset to the terminal's
 /// right edge. Returns the printed size in cells when the image decoded and
@@ -35,7 +35,7 @@ pub(super) fn print_image(
             })
             .unwrap_or(0);
 
-        let conf = ViuerConfig {
+        let mut conf = ViuerConfig {
             width: Some(img_width),
             height: config.logo_height,
             absolute_offset: false,
@@ -44,6 +44,11 @@ pub(super) fn print_image(
             use_kitty: false,
             ..Default::default()
         };
+        let protocol = conf.resolved_protocol();
+        conf.protocol = Some(match protocol {
+            ViuerProtocol::SubBlocks => ViuerProtocol::Blocks,
+            other => other,
+        });
 
         let use_kitty = use_native && direct_kitty_available();
         let rendered = if use_kitty {
