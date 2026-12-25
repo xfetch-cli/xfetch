@@ -29,19 +29,19 @@ Commands:
 Options:
       --share                  Print a plain report for sharing, hiding sensitive modules
       --tui                    Open the interactive configuration preview
-  -c, --config <CONFIG>        
-      --gen-config             
+  -c, --config <CONFIG>        Path to the configuration file to use
+      --gen-config             Generate a starter config file and exit
       --logo <LOGO>            Logo to embed in the generated config, overriding the detected OS/distro (e.g. `--logo arch`, `--logo windows-11`). Only used with `--gen-config`; requires network access to the logos catalog
       --layout <LAYOUT>        Layout name. Overrides the configured layout at runtime; with `--gen-config` it selects the generated layout instead
       --theme <THEME>          Theme name. Overrides the configured theme at runtime
       --list-layouts           Print the layout names accepted by `--layout` and exit
       --list-modules           Print the module keys accepted in the config and exit
-      --clean-cache            
+      --clean-cache            Remove the package and public-IP cache and exit
       --backup                 Back up the config currently in use, including its theme and config-roulette routes
       --restore                Restore the most recent config backup
-      --benchmark              
-      --daemon                 
-      --daemon-stop            
+      --benchmark              Print benchmark timings for info collection
+      --daemon                 Pin an animated fetch at the top of the terminal
+      --daemon-stop            Stop the animated-logo daemon and exit
       --no-daemon-live         Disable the live stats daemon (`daemon_live` in config) from the terminal
       --daemon-live-stop       Stop the running live stats daemon
       --daemon-live-reload     Force hot reload in the live stats daemon (equivalent to `"daemon_live_reload": true` in the config)

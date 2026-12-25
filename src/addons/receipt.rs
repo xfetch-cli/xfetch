@@ -16,6 +16,25 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// Receipt schema accepted by this version.
 pub const SCHEMA_VERSION: u32 = 1;
 
+/// How the installed addon artifact was obtained.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum InstallMethod {
+    /// Downloaded or copied from a published/prebuilt artifact.
+    Prebuilt,
+    /// Built locally from source.
+    Source,
+}
+
+impl InstallMethod {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Prebuilt => "prebuilt",
+            Self::Source => "source",
+        }
+    }
+}
+
 /// Metadata written after a successful addon install.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct InstallReceipt {
@@ -28,6 +47,9 @@ pub struct InstallReceipt {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sdk_version: Option<String>,
     pub source: String,
+    /// Install method; absent in legacy receipts written before this field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method: Option<InstallMethod>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repo: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -76,19 +98,36 @@ impl InstallReceipt {
     }
 }
 
+/// Metadata supplied when recording an install receipt.
+pub struct RecordInfo<'a> {
+    /// `catalog`, `local`, `repo`, `url` or `manual`.
+    pub source: &'a str,
+    /// Repository URL, when known.
+    pub repo: Option<&'a str>,
+    /// Local directory or URL for local/url/repo installs.
+    pub source_path: Option<&'a str>,
+    /// Explicit git reference override (tag, branch or commit).
+    pub reference: Option<&'a str>,
+    /// Catalog entry supplying version, SDK and fallback metadata.
+    pub catalog: Option<&'a CatalogEntry>,
+    /// Whether the artifact was prebuilt or compiled from source.
+    pub method: InstallMethod,
+}
+
 /// Records the source and installed version after a successful install.
 ///
 /// `source` is `catalog`, `local`, `repo`, `url` or `manual`. `source_path`
 /// stores a local directory or URL; `repo` is the repository URL. A catalog
 /// entry, when available, supplies the version, SDK and reference.
-pub fn record(
-    kind: AddonKind,
-    name: &str,
-    source: &str,
-    repo: Option<&str>,
-    source_path: Option<&str>,
-    catalog: Option<&CatalogEntry>,
-) -> Result<(), String> {
+pub fn record(kind: AddonKind, name: &str, info: RecordInfo<'_>) -> Result<(), String> {
+    let RecordInfo {
+        source,
+        repo,
+        source_path,
+        reference,
+        catalog,
+        method,
+    } = info;
     let path = kind.installed_path(name).ok_or_else(|| {
         format!(
             "Cannot write install receipt: {} '{}' is not installed",
@@ -125,8 +164,9 @@ pub fn record(
                 .as_ref()
                 .and_then(|receipt| receipt.sdk_version.clone())
         });
-    let reference = catalog
-        .and_then(|entry| entry.reference.clone())
+    let reference = reference
+        .map(str::to_string)
+        .or_else(|| catalog.and_then(|entry| entry.reference.clone()))
         .or_else(|| {
             previous
                 .as_ref()
@@ -157,6 +197,7 @@ pub fn record(
         version,
         sdk_version,
         source: source.to_string(),
+        method: Some(method),
         repo,
         path: stored_path,
         reference,
