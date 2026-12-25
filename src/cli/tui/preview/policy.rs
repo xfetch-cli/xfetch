@@ -1,4 +1,4 @@
-use super::*;
+use crate::config::Config;
 
 pub(crate) fn apply_execution_policy(config: &mut Config, run_addons: bool) {
     config.effects = None;

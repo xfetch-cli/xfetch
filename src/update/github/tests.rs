@@ -1,4 +1,5 @@
 use super::*;
+use semver::Version;
 
 const FIXTURE: &str = r#"{
     "tag_name": "v1.2.3",

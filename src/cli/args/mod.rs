@@ -6,9 +6,12 @@ mod root;
 
 pub use addons::{AddonCommands, AddonKindArg};
 pub use config::ConfigCommands;
-pub use misc::{LogoCommands, SchemaKind, ThemeCommands, WasmCommands};
+pub use misc::{LogoCommands, SchemaKind, ThemeCommands};
 pub use parse::parse_args;
-pub use root::{Cli, ColorChoice, Commands, LogLevel};
+pub use root::{
+    AddonFamilyCommands, CatalogCommands, Cli, ColorChoice, Commands, LogLevel, OperationCommands,
+    PackageCommands,
+};
 
 #[cfg(test)]
 mod tests;

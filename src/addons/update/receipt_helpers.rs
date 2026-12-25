@@ -20,12 +20,7 @@ pub(super) fn installed_names(kind: AddonKind) -> Result<Vec<String>, String> {
 
 pub(super) fn installed_manifest_version(kind: AddonKind, name: &str) -> Option<String> {
     let path = kind.installed_path(name)?;
-    if !crate::wasm::is_wasm_file(&path) {
-        return None;
-    }
-    crate::wasm::manifest::load(&path)
-        .ok()
-        .and_then(|loaded| loaded.manifest.version)
+    crate::addons::runtime::artifact_version(&path)
 }
 
 pub(crate) fn is_newer(installed: Option<&str>, available: Option<&str>) -> bool {

@@ -25,7 +25,6 @@ pub mod theme_cmd;
 pub mod tui;
 pub mod uninstall_cmd;
 pub mod update_cmd;
-pub mod wasm_cmd;
 
 pub use args::{Cli, parse_args};
 pub use dispatch::run;

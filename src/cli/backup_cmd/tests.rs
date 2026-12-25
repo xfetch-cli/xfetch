@@ -1,7 +1,7 @@
 use super::store::{expand_path, format_utc};
-use super::*;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
+use std::path::PathBuf;
 
 // Format utc matches a known timestamp.
 #[test]
