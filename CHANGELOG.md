@@ -66,10 +66,12 @@
 - Windows backend optimizations in sinf (branch `update/optimization`):
   hardware inventory enumerates only the PCI/USB bus enumerators once and
   reads only the properties each loader needs; network refresh uses one
-  `GetAdaptersAddresses` pass, reuses one `GetIfTable2` snapshot and skips
-  the WLAN API when no 802.11 adapter exists; `cpu_details` skips
-  power-scheme and frequency queries when the CPU list is empty. The `sinf`
-  lock entry is bumped to that commit (`f639c45`) in this change.
+  `GetIfTable2` snapshot, reads unicast IP networks with
+  `GetUnicastIpAddressTable` and MACs from those rows (avoiding the ~15 ms
+  cold-start cost of `GetAdaptersAddresses`), and skips the WLAN API when no
+  802.11 adapter exists; `cpu_details` skips power-scheme and frequency
+  queries when the CPU list is empty. The `sinf` lock entry is bumped to
+  `4a5685d` in this change.
 - `Info` now carries extended probe values through `ExtraInfo`, and the module
   registry exposes the new keys to layouts, JSON, share and TUI.
 - Extended probe formatters live under `src/info/extra/` (one file per probe
@@ -88,6 +90,13 @@
 
 ### Fixed
 
+- Windows layer and addon handling (gated to Windows; other platforms keep
+  their previous behavior): direct native layer file installs copy a sibling
+  `xfetch-layer.json` / `<stem>.json` manifest as the layer sidecar so guest
+  runtime providers are discovered; layer release assets named
+  `xfetch-layer-<name>-<target-triple>` infer `<name>`; and `name_from_path` /
+  the core fallback understand Windows separators, drive prefixes, `\\?\`
+  paths and case-insensitive `.wasm` suffixes.
 - Windows builds are warning-free again: test-only imports in the Windows
   daemon and update install tests are gated, and the unused `size` import in
   the animated daemon entry was removed.

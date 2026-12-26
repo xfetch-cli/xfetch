@@ -77,3 +77,23 @@ fn infers_name_from_dot_directory() {
     );
     let _ = fs::remove_dir_all(parent);
 }
+
+// Drops the host target triple from a downloaded layer release asset name.
+#[cfg(windows)]
+#[test]
+fn infers_layer_name_from_target_asset() {
+    let target = crate::addons::prebuilt::host_target_keys()
+        .into_iter()
+        .next()
+        .expect("host target");
+    let asset = format!("xfetch-layer-wasm-{target}");
+    assert_eq!(
+        infer_name(AddonKind::Layer, &asset, None).expect("name"),
+        "wasm"
+    );
+    let path = format!("C:\\downloads\\{asset}");
+    assert_eq!(
+        infer_name(AddonKind::Layer, &path, None).expect("name"),
+        "wasm"
+    );
+}
