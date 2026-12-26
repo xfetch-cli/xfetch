@@ -55,7 +55,7 @@ against the model before creating modules.
   `wasmtime`/Cranelift dependencies were removed from the core. Guest runtime
   execution now goes through the generic `src/addons/runtime/` seam, and the
   layer lives in `xfetch-layers/wasm`.
-- The 100-line target is met: all 1223 `.rs` files are at or under 100 lines,
+- The 100-line target is met: all 1242 `.rs` files are at or under 100 lines,
   and no exception is recorded.
 - Tooling alignment landed: `scripts/generate_attributions.py` writes to
   `docs/en/guides/ATTRIBUTIONS.md`, `scripts/test-cli-sandbox.sh` supports the

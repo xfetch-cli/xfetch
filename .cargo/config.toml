@@ -1,2 +1,8 @@
 [net]
 git-fetch-with-cli = true
+
+# Local verification only: link the sibling rscluster/sinf checkout that carries
+# the additive Linux optimizations. Remove this patch after sinf is pushed and
+# run `cargo update -p sinf` to restore the git source in Cargo.lock.
+[patch."https://github.com/rscluster/sinf.git"]
+sinf = { path = "../../rscluster/sinf" }

@@ -1,4 +1,5 @@
 mod bench;
+mod branches;
 mod build;
 mod cache;
 mod cpu_extras;

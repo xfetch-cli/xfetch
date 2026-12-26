@@ -14,6 +14,7 @@ mod pidfile;
 mod print;
 mod public;
 mod renders;
+mod terminal;
 #[cfg(windows)]
 mod win_daemon;
 mod x;
@@ -32,6 +33,7 @@ pub(crate) use logo::LogoDiagnostics;
 pub(crate) use print::truncate_line;
 pub(crate) use public::{logo_diagnostics, preview_logo, print_custom_content, render_plain};
 pub(crate) use renders::color_sgr;
+pub(crate) use terminal::size as terminal_size;
 #[cfg(windows)]
 pub use win_daemon::{draw_daemon, draw_live_daemon, stop_daemon, stop_live_daemon};
 pub(crate) use x::{expand_path, get_default_ascii};

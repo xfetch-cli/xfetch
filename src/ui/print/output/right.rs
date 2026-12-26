@@ -3,7 +3,6 @@ use super::super::{LOGO_INFO_GAP, truncate_line, visible_width};
 use crate::config::Config;
 use crossterm::execute;
 use crossterm::style::Print;
-use crossterm::terminal::size;
 use std::io::stdout;
 
 pub fn right_columns(term_width: usize, logo_width: usize, gap: usize) -> (usize, usize) {
@@ -23,7 +22,9 @@ pub fn print_output_right(
     force_plain_logo: bool,
 ) {
     let mut out = stdout();
-    let term_width = size().map(|(w, _)| w as usize).unwrap_or(80);
+    let term_width = crate::ui::terminal_size()
+        .map(|(w, _)| w as usize)
+        .unwrap_or(80);
     let term_width = if term_width == 0 { 80 } else { term_width };
     let gap_base = config.logo_gap.unwrap_or(12) as usize;
     let gap = console::measure_text_width(LOGO_INFO_GAP) + gap_base;

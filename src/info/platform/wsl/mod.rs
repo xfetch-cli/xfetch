@@ -9,7 +9,9 @@ mod detect;
 mod model;
 mod render;
 
+#[cfg(test)]
 pub use detect::is_wsl;
+#[cfg(test)]
 pub use model::WslStyle;
 pub use render::decorate_os;
 

@@ -49,7 +49,7 @@ src/
 │   └── tests/               fields, glyphs, jsonc, layers, overrides, timeouts, support
 ├── info/
 │   ├── mod.rs, types/       modelo Info (model, keys, units)
-│   ├── collect/             canalización de sondas, sondas, plugins, snapshot, cache, bench, build, cpu_extras, peripherals/
+│   ├── collect/             canalización de sondas, sondas, plugins, snapshot, cache, bench, build, branches, cpu_extras, peripherals/
 │   ├── hardware/            cpu, disk, memory, usage
 │   ├── software.rs          shell/terminal/escritorio/usuario (despacho por plataforma)
 │   ├── system/              info (os/kernel/uptime/host), network, public_ip, wifi
@@ -66,7 +66,7 @@ src/
 │   ├── logo/                carga de ASCII/imagen (source/), estilo, impresión, fotogramas
 │   ├── image/               ruta de gráficos kitty (kitty/) y ayudantes de transferencia (transfer/)
 │   ├── print/               escritor de terminal, frames/ (animación, efectos), output/ (right, stacked, standard), daemon/
-│   ├── frames.rs, pidfile.rs, x.rs   archivos de fotogramas de animación, archivos de identidad de PID, expansión de rutas/ASCII predeterminado
+│   ├── frames.rs, pidfile.rs, terminal/, x.rs   archivos de fotogramas de animación, archivos de identidad de PID, tamaño de terminal por plataforma, expansión de rutas/ASCII predeterminado
 │   ├── public/              puntos de entrada públicos: content, logo, render_plain
 │   ├── daemon/              runtime del daemon de logo animado de Unix (cfg(unix))
 │   ├── live/                daemon de estadísticas en vivo de Unix (state/, loop/) (cfg(unix))
@@ -177,12 +177,15 @@ Ejemplo del patrón `<os>/<probe>/mod.rs` (`src/info/platform/linux/xpm/`):
 src/info/platform/linux/xpm/
 ├── mod.rs
 ├── probe.rs
+├── scan.rs
+├── parallel.rs
 ├── parse.rs
 ├── state.rs
 ├── counts.rs
 └── tests/
     ├── mod.rs
     ├── probe.rs
+    ├── parallel.rs
     ├── state.rs
     └── fixture.rs
 ```
@@ -192,7 +195,8 @@ convierte en una carpeta con su mismo nombre dentro de la sonda y se aplica la
 regla recursiva. Otros bordes de plataforma siguen la misma regla de frontera:
 `ui/daemon/` y `ui/live/` son `cfg(unix)`, `ui/win_daemon/` es `cfg(windows)`,
 y los detalles específicos de terminal o de SO se quedan en `ui/pidfile.rs`,
-`cli/tui/platform/`, `update/platform/`, `update/provenance/` y `subprocess/`.
+`ui/terminal/`, `addons/install/platform/`, `cli/tui/platform/`, `update/platform/`, `update/provenance/`
+y `subprocess/`.
 
 ## <a id="test-layout"></a>Disposición de las pruebas
 

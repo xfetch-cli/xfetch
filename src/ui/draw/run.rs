@@ -15,7 +15,7 @@ pub fn draw(info: &Info, config: &Config) {
     let nodes = prepare_render_tree(info, &config.modules, config);
 
     let right = layout::is_right(config.layout.as_ref());
-    let term_width = crossterm::terminal::size()
+    let term_width = crate::ui::terminal_size()
         .map(|(w, _)| w as usize)
         .unwrap_or(80);
     let term_width = if term_width == 0 { 80 } else { term_width };

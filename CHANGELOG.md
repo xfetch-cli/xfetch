@@ -37,6 +37,11 @@
 - Windows benchmark section in both benchmark guides (xfetch vs fastfetch
   workloads, per-probe latency, all winget fetch tools, footprint) and the
   reproducible `scripts/bench-windows.ps1` flow that produces it.
+- Linux benchmark section in both benchmark guides (xfetch vs fastfetch
+  workloads, per-probe latency, installed fetch tools, footprint) and the
+  reproducible `scripts/bench-linux.sh` flow that produces it; the script
+  isolates `HOME`/XDG paths, uses a small C timing/RSS harness and
+  auto-detects optional fetch tools on `PATH`.
 
 ### Changed
 
@@ -72,6 +77,31 @@
   802.11 adapter exists; `cpu_details` skips power-scheme and frequency
   queries when the CPU list is empty. The `sinf` lock entry is bumped to
   `4a5685d` in this change.
+- Linux fetch path optimized without changing collected information:
+  - The additive `sinf` APIs `Gpus::new_with_refreshed_names()`,
+    `Networks::new_with_refreshed_addresses()` and
+    `Hardware::new_with_specifics(HardwareRefreshKind)` provide the optimized
+    library paths: GPU names resolve from `/sys/bus/pci/devices` + `pci.ids`
+    without NVML/Vulkan (keeping xfetch's `lspci -mm` fallback),
+    address-only network modules use a single `getifaddrs` pass, and
+    hardware inventory loads only the requested sections. Existing sinf
+    methods and Windows/macOS behavior are unchanged; xfetch calls the new
+    methods from the Linux probe edge.
+  - xpm and pacman package database scans run on bounded scoped worker threads
+    for large databases, and `pacman -Qn`/`-Qm` are skipped when pacman's local
+    database is empty.
+  - Extended CPU/inventory branches are collected concurrently on Linux, and
+    the UI render paths query terminal width through a platform-split helper
+    (`ui/terminal/linux.rs` ioctl; `ui/terminal/other.rs` keeps crossterm on
+    other platforms) instead of crossterm's `tput` subprocess fallback in
+    pipes and redirects.
+  - On Linux, CLI parsing skips help-only clap customization unless help is
+    requested and handles `--version`/`-V` directly, reducing startup and
+    `--help` latency; other platforms keep the previous parser path.
+  - Layer-name platform rules moved to `addons/install/platform/`
+    (Windows keeps its previous URL behavior; Linux strips host target
+    suffixes for local paths and URLs), and UI terminal sizing moved to
+    `ui/terminal/` so platform updates stay isolated.
 - `Info` now carries extended probe values through `ExtraInfo`, and the module
   registry exposes the new keys to layouts, JSON, share and TUI.
 - Extended probe formatters live under `src/info/extra/` (one file per probe
@@ -90,13 +120,21 @@
 
 ### Fixed
 
-- Windows layer and addon handling (gated to Windows; other platforms keep
-  their previous behavior): direct native layer file installs copy a sibling
-  `xfetch-layer.json` / `<stem>.json` manifest as the layer sidecar so guest
-  runtime providers are discovered; layer release assets named
-  `xfetch-layer-<name>-<target-triple>` infer `<name>`; and `name_from_path` /
-  the core fallback understand Windows separators, drive prefixes, `\\?\`
-  paths and case-insensitive `.wasm` suffixes.
+- Layer and addon handling: direct native layer file installs copy a sibling
+  `xfetch-layer.json` / `<stem>.json` manifest as the layer sidecar on Windows
+  and Linux, so guest runtime providers declared by the layer are discovered
+  and wasm addons execute on Linux; Windows paths still use the Windows-only
+  `name_from_path` / core fallback rules for separators, drive prefixes,
+  `\\?\` paths and case-insensitive `.wasm` suffixes. macOS keeps its
+  previous behavior.
+- Layer release assets named `xfetch-layer-<name>-<target-triple>` now infer
+  `<name>` on Linux for local paths and URLs (Windows keeps its existing path
+  behavior), so downloaded Linux layer binaries install under the expected
+  layer command name. The central
+  `xfetch-layers/catalog` now routes `wasm`, so `xfetch install wasm` /
+  `xfetch layer install wasm` resolve the wasm runtime layer and its prebuilt
+  artifacts, and official wasm plugins, effects, extensions and commands were
+  verified end-to-end on Linux (core modules and component-model guests).
 - Windows builds are warning-free again: test-only imports in the Windows
   daemon and update install tests are gated, and the unused `size` import in
   the animated daemon entry was removed.
@@ -108,6 +146,9 @@
 
 ### Maintenance
 
+- Silenced Linux-only unused re-exports and isolated the TUI layer-options
+  unit test from host-installed layers so `cargo clippy --all-targets -- -D
+  warnings` and `cargo test` pass with local addons installed.
 - Feature-gated the update CLI tests and the wasm e2e suite so
   `--no-default-features`, `wasm`-only and `update`-only test runs pass.
 - Added `docs/ARCHITECTURE.md` and `context/xfetch/architecture.md` with the

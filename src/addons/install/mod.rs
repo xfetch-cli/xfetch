@@ -3,6 +3,7 @@
 mod direct;
 mod infer;
 mod manifest;
+mod platform;
 
 pub use direct::install_direct;
 pub use infer::infer_name;
