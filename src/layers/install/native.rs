@@ -1,6 +1,10 @@
 use std::fs;
 use std::path::Path;
+#[cfg(windows)]
+use std::path::PathBuf;
 
+#[cfg(windows)]
+use crate::layers::layer_manifest_name;
 use crate::layers::{default_layer_dir, layer_binary_name};
 
 use super::cleanup::remove_wasm_runtime;
@@ -22,10 +26,50 @@ pub(super) fn install_native_file(
     crate::atomic_fs::copy_atomic(path, &dest)
         .map_err(|err| format!("Failed to copy layer binary: {err}"))?;
     remove_wasm_runtime(name);
+    // Windows only for now: a native layer file may ship next to its manifest
+    // (`xfetch-layer.json`, `layer.json` or `<stem>.json`). Persist it as the
+    // sidecar so guest runtime providers declared by the layer are discovered.
+    #[cfg(windows)]
+    match find_sidecar_manifest(path) {
+        Some(source) => {
+            let manifest = fs::read(&source).map_err(|err| {
+                format!(
+                    "Failed to read layer manifest '{}': {err}",
+                    source.display()
+                )
+            })?;
+            serde_json::from_slice::<serde_json::Value>(&manifest)
+                .map_err(|err| format!("Invalid layer manifest '{}': {err}", source.display()))?;
+            let dest_manifest = dest_dir.join(layer_manifest_name(name));
+            crate::atomic_fs::write_atomic(&dest_manifest, &manifest).map_err(|err| {
+                format!(
+                    "Failed to write layer manifest '{}': {err}",
+                    dest_manifest.display()
+                )
+            })?;
+        }
+        None => {
+            let _ = fs::remove_file(dest_dir.join(layer_manifest_name(name)));
+        }
+    }
     crate::runtime::info(format!(
         "Installed layer '{}' to {} (native executable, unsandboxed)",
         name,
         dest.display()
     ));
     Ok(())
+}
+
+#[cfg(windows)]
+fn find_sidecar_manifest(path: &Path) -> Option<PathBuf> {
+    let parent = path.parent()?;
+    let mut candidates = vec![
+        path.with_extension("json"),
+        parent.join("xfetch-layer.json"),
+        parent.join("layer.json"),
+    ];
+    candidates.dedup();
+    candidates
+        .into_iter()
+        .find(|candidate| candidate.is_file() && candidate != path)
 }

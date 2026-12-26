@@ -63,51 +63,51 @@ Reproducir con `powershell -File scripts/bench-windows.ps1` (o `pwsh`). Conjunto
 
 | Carga | xfetch | fastfetch | Ratio (xfetch/fastfetch) | RSS xfetch | RSS fastfetch |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `--version` | 40.74 | 36.43 | 1.12x | 11.5 | 9.9 |
-| JSON mínimo (OS + kernel) | 40.87 | 36.78 | 1.11x | 11.6 | 10.2 |
-| JSON ligero (12 módulos) | 45.34 | 43.70 | 1.04x | 11.6 | 11.0 |
-| Solo paquetes JSON | 41.10 | 35.23 | 1.17x | 11.5 | 10.1 |
-| JSON hardware (10 módulos) | 66.11 | 42.41 | 1.56x | 13.0 | 10.9 |
-| JSON común (16 módulos) | 52.44 | 47.26 | 1.11x | 12.4 | 11.5 |
-| JSON por defecto | 46.27 | 48.13 | 0.96x | 11.5 | 11.4 |
-| Salida humana por defecto | 45.83 | 47.09 | 0.97x | 11.5 | 11.4 |
-| `--help` | 36.93 | 39.66 | 0.93x | 11.6 | 10.0 |
-| Salida humana mínima | 42.62 | 36.95 | 1.15x | 11.6 | 10.2 |
+| `--version` | 39.78 | 32.90 | 1.21x | 11.5 | 9.9 |
+| JSON mínimo (OS + kernel) | 41.51 | 36.92 | 1.12x | 11.5 | 10.2 |
+| JSON ligero (12 módulos) | 44.87 | 43.55 | 1.03x | 11.5 | 11.0 |
+| Solo paquetes JSON | 42.80 | 34.80 | 1.23x | 11.5 | 10.1 |
+| JSON hardware (10 módulos) | 64.52 | 41.55 | 1.55x | 13.0 | 10.9 |
+| JSON común (16 módulos) | 46.65 | 47.81 | 0.98x | 11.5 | 11.5 |
+| JSON por defecto | 45.90 | 48.04 | 0.96x | 11.6 | 11.4 |
+| Salida humana por defecto | 45.85 | 47.05 | 0.97x | 11.5 | 11.4 |
+| `--help` | 37.33 | 40.12 | 0.93x | 11.6 | 10.0 |
+| Salida humana mínima | 42.36 | 36.13 | 1.17x | 11.6 | 10.2 |
 
 ## Latencia por sonda (mediana, un módulo por proceso)
 
 | Sonda | xfetch | fastfetch | Sonda | xfetch | fastfetch |
 | --- | ---: | ---: | --- | ---: | ---: |
-| `os` | 40.95 | 36.63 | `packages` | 41.07 | 36.25 |
-| `kernel` | 40.81 | 33.77 | `uptime` | 41.46 | 36.68 |
-| `host` | 41.33 | 34.56 | `datetime` | 42.45 | 36.26 |
-| `cpu` | 41.03 | 34.28 | `local_ip` | 52.86 | 35.90 |
-| `gpu` | 41.88 | 35.47 | `shell` | 41.86 | 34.85 |
-| `memory` | 43.29 | 34.97 | `terminal` | 41.62 | 36.34 |
-| `swap` | 44.13 | 34.92 | `wm` | 41.69 | 35.46 |
-| `disk` | 44.96 | 38.40 | `battery` | 42.13 | 34.81 |
+| `os` | 41.58 | 38.43 | `packages` | 40.28 | 33.97 |
+| `kernel` | 40.65 | 33.81 | `uptime` | 43.13 | 35.55 |
+| `host` | 41.34 | 32.96 | `datetime` | 41.25 | 34.95 |
+| `cpu` | 42.11 | 33.80 | `local_ip` | 44.97 | 35.19 |
+| `gpu` | 41.65 | 36.14 | `shell` | 41.72 | 33.18 |
+| `memory` | 41.90 | 33.57 | `terminal` | 40.80 | 34.52 |
+| `swap` | 41.61 | 34.10 | `wm` | 40.58 | 34.94 |
+| `disk` | 45.08 | 36.05 | `battery` | 42.61 | 33.84 |
 
 ## Todas las herramientas fetch (salida humana por defecto)
 
 | Herramienta | Versión | Comando / flags | Mediana | Media | p95 | RSS | Instalado |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| sysfetchme | 1.0.0 | `sysfetchme` | 25.76 | 25.85 | 27.91 | 6.7 | 0.18 MB |
-| xfetch | 1.0.7 | `xfetch` | 46.56 | 46.84 | 50.81 | 11.6 | 10.24 MB |
-| fastfetch | 2.73.1 | `fastfetch --logo none` | 48.58 | 49.31 | 55.62 | 11.4 | 2.15 MB |
-| neofetch-win | 1.3.1 | `neofetch` | 59.61 | 64.41 | 106.88 | 7.7 | 0.06 MB |
-| horizonfetch | 0.35-2 | `horizonfetch` | 81.53 | 81.07 | 90.28 | 13.3 | 0.50 MB |
-| wretch | 1.4.1 | `wretch` | 696.76 | 718.45 | 808.71 | 15.4 | 0.95 MB |
-| BinaryFetch | 1.8 | `BinaryFetch` | 1008.99 | 1006.77 | 1106.66 | 21.2 | 1.68 MB |
-| starfetch | 0.2.4 | `starfetch` | 3828.83 | 3840.65 | 4021.04 | 21.0 | 0.85 MB |
-| fullfetch | 3.2.2 | `fullfetch` | 4104.50 | 4111.35 | 4269.21 | 19.5 | 10.76 MB |
+| sysfetchme | 1.0.0 | `sysfetchme` | 25.44 | 26.06 | 30.32 | 6.7 | 0.18 MB |
+| fastfetch | 2.73.1 | `fastfetch --logo none` | 45.78 | 45.89 | 47.25 | 11.4 | 2.15 MB |
+| xfetch | 1.0.7 | `xfetch` | 46.30 | 47.06 | 53.67 | 11.6 | 10.26 MB |
+| neofetch-win | 1.3.1 | `neofetch` | 55.79 | 56.60 | 62.85 | 7.7 | 0.06 MB |
+| horizonfetch | 0.35-2 | `horizonfetch` | 76.13 | 79.96 | 105.72 | 13.3 | 0.50 MB |
+| wretch | 1.4.1 | `wretch` | 676.04 | 690.50 | 805.47 | 15.5 | 0.95 MB |
+| BinaryFetch | 1.8 | `BinaryFetch` | 1003.56 | 1017.14 | 1115.71 | 21.2 | 1.68 MB |
+| starfetch | 0.2.4 | `starfetch` | 3641.25 | 3653.39 | 3785.66 | 21.3 | 0.85 MB |
+| fullfetch | 3.2.2 | `fullfetch` | 4031.17 | 4046.93 | 4219.60 | 19.5 | 10.76 MB |
 
 ## Huella
 
 | Artefacto | Tamaño release | Crates / paquetes |
 | --- | ---: | --- |
-| xfetch core 1.0.7 | 10,739,712 B (10.24 MB / 10.24 MiB) | 162 crates únicos (cargo tree); 219 paquetes en Cargo.lock |
+| xfetch core 1.0.7 | 10,757,632 B (10.26 MB / 10.26 MiB) | 162 crates únicos (cargo tree); 219 paquetes en Cargo.lock |
 | fastfetch 2.73.1 | 2,252,600 B (2.15 MB / 2.15 MiB) | Binario de winget |
 
-*Cargas JSON: 30 ejecuciones con 3 calentamientos (fastfetch `--logo none`). Tabla de herramientas: 10 ejecuciones con 2 calentamientos; flags mostrados; conjuntos de módulos y logos varían entre herramientas. JSON por defecto con `--no-cache`: 1380.80 ms (sonda de paquetes en frío).*
+*Cargas JSON: 30 ejecuciones con 3 calentamientos (fastfetch `--logo none`). Tabla de herramientas: 10 ejecuciones con 2 calentamientos; flags mostrados; conjuntos de módulos y logos varían entre herramientas. JSON por defecto con `--no-cache`: 1329.72 ms (sonda de paquetes en frío).*
 
 *Notas de Windows: las ejecuciones por defecto usan la caché de paquetes de 300 s preparada antes de la tanda; `--no-cache` (o una caché caducada) ejecuta `winget list --source winget` y la detección de Scoop (conteo en el sistema de archivos, con `scoop list` como alternativa). Todas las herramientas de comparación se instalaron con winget (`Fastfetch-cli.Fastfetch`, `nepnep.neofetch-win`, `Horizon.Horizonfetch`, `Buct0r.fullfetch`, `Linus-Shyu.StarFetch`, `BinaryFetch-CLI.BinaryFetch`, `TheSillyBoi.Wretch`, `myselfrxvi.sysfetchme`); macchina, pfetch-rs, nerdfetch e hyfetch no están disponibles en winget. La salida humana por defecto usa el logo de reserva integrado para xfetch y `--logo none` para fastfetch. Las cifras de xfetch incluyen las optimizaciones del backend Windows de `rscluster/sinf` (`update/optimization`), fijadas mediante la entrada de `sinf` en `Cargo.lock`.*
