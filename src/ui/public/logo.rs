@@ -13,7 +13,7 @@ pub(crate) fn render_plain(nodes: &[nodes::RenderNode], config: &Config) -> Vec<
 
 /// Prints only the configured logo. Used by `xfetch doctor --image`.
 pub(crate) fn preview_logo(config: &Config) -> Result<(), String> {
-    let term_width = crossterm::terminal::size()
+    let term_width = crate::ui::terminal_size()
         .map(|(width, _)| width as usize)
         .unwrap_or(80);
     let term_width = if term_width == 0 { 80 } else { term_width };

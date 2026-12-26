@@ -4,7 +4,10 @@ use crate::cli::args::Cli;
 
 use super::globals::globals_for;
 
-pub(super) fn build_command() -> Command {
+pub(super) fn build_command(customize_help: bool) -> Command {
+    if !customize_help {
+        return Cli::command();
+    }
     let mut command = Cli::command();
     command.build();
     command.mut_subcommands(|subcommand| customize(subcommand, ""))

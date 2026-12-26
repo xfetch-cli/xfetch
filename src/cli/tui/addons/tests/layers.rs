@@ -5,6 +5,7 @@ use super::*;
 fn layer_hooks_and_options_round_trip() {
     let base = Config::default();
     let mut state = AddonState::new(&base);
+    state.layers.clear();
     state.layers.push(item("dev", "layer"));
     let index = 0;
     assert_eq!(state.layer_option(index, LayerField::PreFetch), "off");

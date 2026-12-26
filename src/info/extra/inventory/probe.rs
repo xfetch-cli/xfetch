@@ -62,17 +62,3 @@ fn requested_or_empty(keys: &HashSet<String>, key: &str) -> String {
         String::new()
     }
 }
-
-pub(crate) fn needed(keys: &HashSet<String>) -> bool {
-    [
-        "firmware",
-        "memory:hardware",
-        "pci",
-        "displays",
-        "disk:devices",
-        "power_supplies",
-        "sensors",
-    ]
-    .iter()
-    .any(|key| keys.contains(*key))
-}

@@ -20,7 +20,7 @@ pub(super) fn prepare_frames(
     let nodes = prepare_render_tree(info, &config.modules, config);
     let (ascii_lines, image_printed, ascii_width, _image_height) = logo::get_logo_data(config);
 
-    let term_width = crossterm::terminal::size()
+    let term_width = crate::ui::terminal_size()
         .map(|(w, _)| w as usize)
         .unwrap_or(80);
     let gap_base = config.logo_gap.unwrap_or(12) as usize;

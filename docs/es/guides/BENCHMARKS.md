@@ -111,3 +111,60 @@ Reproducir con `powershell -File scripts/bench-windows.ps1` (o `pwsh`). Conjunto
 *Cargas JSON: 30 ejecuciones con 3 calentamientos (fastfetch `--logo none`). Tabla de herramientas: 10 ejecuciones con 2 calentamientos; flags mostrados; conjuntos de módulos y logos varían entre herramientas. JSON por defecto con `--no-cache`: 1329.72 ms (sonda de paquetes en frío).*
 
 *Notas de Windows: las ejecuciones por defecto usan la caché de paquetes de 300 s preparada antes de la tanda; `--no-cache` (o una caché caducada) ejecuta `winget list --source winget` y la detección de Scoop (conteo en el sistema de archivos, con `scoop list` como alternativa). Todas las herramientas de comparación se instalaron con winget (`Fastfetch-cli.Fastfetch`, `nepnep.neofetch-win`, `Horizon.Horizonfetch`, `Buct0r.fullfetch`, `Linus-Shyu.StarFetch`, `BinaryFetch-CLI.BinaryFetch`, `TheSillyBoi.Wretch`, `myselfrxvi.sysfetchme`); macchina, pfetch-rs, nerdfetch e hyfetch no están disponibles en winget. La salida humana por defecto usa el logo de reserva integrado para xfetch y `--logo none` para fastfetch. Las cifras de xfetch incluyen las optimizaciones del backend Windows de `rscluster/sinf` (`update/optimization`), fijadas mediante la entrada de `sinf` en `Cargo.lock`.*
+
+# Benchmarks — X Linux (rolling), x86_64
+
+*X Linux (rolling) · Intel Core i7-14650HX (24 hilos) · 93.89 GiB · 2026-12-26. Tiempos en ms, RSS en MiB; medianas. Cargas JSON: 30 ejecuciones con 3 calentamientos (fastfetch `--logo none`). Configuración `HOME`/XDG aislada, caché de paquetes caliente (véase la nota).*
+
+Reproducir con `bash scripts/bench-linux.sh` (necesita un compilador de C para el arnés de tiempos/RSS y fastfetch). Conjuntos de módulos en Linux: Mínimo `os,kernel`; Ligero `os,kernel,hostname,uptime,packages,shell,terminal,cpu,gpu,memory,disk,battery`; Paquetes `packages`; Hardware `cpu,gpu,memory,swap,disk,battery,cpu:caches,memory:hardware,disk:devices,displays`; Común `os,kernel,hostname,uptime,packages,shell,terminal,cpu,gpu,memory,swap,disk,battery,local_ip,datetime,user`; Por defecto = valores integrados con `HOME`/XDG aislados (sin configuración de usuario).
+
+## xfetch vs fastfetch
+
+| Carga | xfetch | fastfetch | Ratio (xfetch/fastfetch) | RSS xfetch | RSS fastfetch |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `--version` | 2.17 | 2.02 | 1.07x | 4.4 | 3.3 |
+| JSON mínimo (OS + kernel) | 4.46 | 2.19 | 2.04x | 8.8 | 3.7 |
+| JSON ligero (12 módulos) | 8.74 | 6.64 | 1.32x | 10.0 | 4.4 |
+| Solo paquetes JSON | 4.27 | 2.34 | 1.83x | 8.9 | 3.9 |
+| JSON hardware (10 módulos) | 18.92 | 15.23 | 1.24x | 9.9 | 4.3 |
+| JSON común (16 módulos) | 9.16 | 7.03 | 1.30x | 9.9 | 4.5 |
+| JSON por defecto | 8.54 | 22.02 | **0.39x (2.6x faster)** | 10.0 | 9.2 |
+| Salida humana por defecto | 9.18 | 18.78 | **0.49x (2.0x faster)** | 10.0 | 9.2 |
+| `--help` | 3.81 | 2.17 | 1.75x | 6.3 | 3.5 |
+| Salida humana mínima | 4.39 | 2.15 | 2.04x | 9.0 | 3.8 |
+
+## Latencia por sonda (mediana, un módulo por proceso)
+
+| Sonda | xfetch | fastfetch | Sonda | xfetch | fastfetch |
+| --- | ---: | ---: | --- | ---: | ---: |
+| `os` | 4.26 | 2.17 | `packages` | 4.32 | 2.38 |
+| `kernel` | 4.46 | 2.17 | `uptime` | 4.91 | 2.23 |
+| `hostname` | 4.45 | 2.29 | `datetime` | 4.83 | 2.13 |
+| `cpu` | 6.26 | 4.58 | `local_ip` | 4.88 | 2.52 |
+| `gpu` | 8.80 | 2.69 | `shell` | 4.30 | 2.60 |
+| `memory` | 6.19 | 2.28 | `terminal` | 4.45 | 2.31 |
+| `swap` | 5.96 | 2.48 | `wm` | 4.57 | 7.28 |
+| `disk` | 4.94 | 2.58 | `battery` | 4.95 | 2.99 |
+
+## Todas las herramientas fetch (salida humana por defecto)
+
+| Herramienta | Versión | Comando / flags | Mediana | Media | p95 | RSS | Instalado |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| pfetch-rs | 3.1.1 | `pfetch --no-color` | 3.63 | 3.57 | 4.04 | 4.4 | 2.00 MB |
+| xfetch | 1.0.7 | `xfetch` | 8.60 | 8.62 | 9.58 | 10.1 | 14.26 MB |
+| fastfetch | 2.72.0 | `fastfetch --logo none` | 32.42 | 44.80 | 96.39 | 9.1 | 1.92 MB |
+| uwufetch | 2.1 | `uwufetch` | 48.45 | 50.17 | 77.03 | 13.4 | 0.03 MB |
+| macchina | 6.4.0 | `macchina` | 51.69 | 52.13 | 57.73 | 15.3 | 2.98 MB |
+| hyfetch | 2.1.1 | `hyfetch -C <config> -p rainbow -m 8bit -b fastfetch` | 128.14 | 129.63 | 145.51 | 9.2 | 3.52 MB |
+| screenfetch | 3.9.9 | `screenfetch -n -N` | 1537.90 | 1551.86 | 1741.16 | 29.8 | 0.25 MB |
+
+## Huella
+
+| Artefacto | Tamaño release | Crates / paquetes |
+| --- | ---: | --- |
+| xfetch core 1.0.7 | 14952880 B (14.26 MB / 14.26 MiB) | 140 unique crates (cargo tree); 219 Cargo.lock packages |
+| fastfetch 2.72.0 | 2009176 B (1.92 MB / 1.92 MiB) | Binario del sistema |
+
+*Cargas JSON: 30 ejecuciones con 3 calentamientos (fastfetch `--logo none`). Tabla de herramientas: 10 ejecuciones con 2 calentamientos; flags mostrados; conjuntos de módulos y logos varían entre herramientas. JSON por defecto con `--no-cache`: 11.58 ms (sonda de paquetes en frío).*
+
+*Notas de Linux: el arnés aísla `HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `XDG_DATA_HOME` y `XDG_STATE_HOME` y prepara la caché de paquetes de 300 s antes de las tandas. Las mediciones se hicieron en el host X Linux compartido con carga de fondo de escritorio/QEMU; compárense las ratios más que los milisegundos absolutos entre máquinas. `fastfetch` está instalado; `pfetch-rs`, `macchina`, `screenfetch`, `hyfetch` y `uwufetch` se ejecutaron desde paquetes Arch extraídos localmente en un sandbox temporal (sin instalación en el sistema, `hyfetch` con configuración mínima y backend `fastfetch`, `uwufetch` con su librería/datos extraídos); `neofetch`, `nerdfetch` y `pfetch` no están en los repositorios oficiales. La salida humana por defecto usa el logo de reserva integrado para xfetch y `--logo none` para fastfetch. El JSON hardware usa la ruta selectiva `sinf::hardware::HardwareRefreshKind` para los módulos de inventario opt-in. Las cifras de xfetch incluyen las optimizaciones Linux de GPU, direcciones locales, paquetes, tamaño de terminal de la UI y arranque de CLI mediante las APIs aditivas de `sinf` y los módulos de borde de `split/wasm-refact`.*

@@ -3,6 +3,8 @@ use crate::install_support::validate_guest_name;
 use std::fs;
 use std::path::Path;
 
+use super::platform::{strip_target_suffix, strip_url_target_suffix};
+
 /// Derives the installed name from a local path, URL or remote shorthand.
 ///
 /// The installer uses the same conventions, so this keeps the post-install
@@ -20,7 +22,7 @@ pub fn infer_name(
     if is_url(source) {
         let raw = crate::addons::runtime::name_from_path(source)
             .ok_or_else(|| format!("Cannot derive a name from URL '{}'", source))?;
-        let name = strip_prefix(kind, &raw);
+        let name = strip_url_target_suffix(kind == AddonKind::Layer, strip_prefix(kind, &raw));
         validate_guest_name(&name)?;
         return Ok(name);
     }
@@ -42,7 +44,7 @@ pub fn infer_name(
             .and_then(|name| name.to_str())
             .ok_or_else(|| format!("Cannot derive a name from '{}'", source))?;
         let stem = file_name.strip_suffix(".wasm").unwrap_or(file_name);
-        let name = strip_target_suffix(kind, strip_prefix(kind, stem));
+        let name = strip_target_suffix(kind == AddonKind::Layer, strip_prefix(kind, stem));
         validate_guest_name(&name)?;
         return Ok(name);
     }
@@ -52,7 +54,7 @@ pub fn infer_name(
     // for existing files so a dry-run path and the installed name agree.
     let last = source.rsplit(['/', '\\']).next().unwrap_or(source);
     let stem = last.strip_suffix(".wasm").unwrap_or(last);
-    let name = strip_target_suffix(kind, strip_prefix(kind, stem));
+    let name = strip_target_suffix(kind == AddonKind::Layer, strip_prefix(kind, stem));
     validate_guest_name(&name)?;
     Ok(name)
 }
@@ -63,26 +65,6 @@ fn strip_prefix(kind: AddonKind, value: &str) -> String {
         .strip_suffix(".wasm")
         .unwrap_or(stripped)
         .to_string()
-}
-
-/// Windows layer release assets are named `xfetch-layer-<name>-<target-triple>`
-/// (for example `xfetch-layer-wasm-x86_64-pc-windows-msvc`); drop the host
-/// triple so installing a downloaded asset infers the layer name. Other
-/// platforms keep the previous naming behavior unchanged.
-fn strip_target_suffix(kind: AddonKind, name: String) -> String {
-    #[cfg(windows)]
-    if kind == AddonKind::Layer {
-        for triple in crate::addons::prebuilt::host_target_keys() {
-            if let Some(stripped) = name.strip_suffix(&format!("-{triple}"))
-                && !stripped.is_empty()
-            {
-                return stripped.to_string();
-            }
-        }
-    }
-    #[cfg(not(windows))]
-    let _ = kind;
-    name
 }
 
 pub(super) fn is_url(value: &str) -> bool {

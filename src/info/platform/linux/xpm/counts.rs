@@ -1,9 +1,7 @@
 use std::path::Path;
 
-use super::probe::{
-    PACMAN_DB_DIR, X_NATIVE_REPOS, XPM_BINARY, XPM_DB_DIR, command_exists, count_xp_packages,
-    installed_package_names, pacman_package_names,
-};
+use super::probe::{PACMAN_DB_DIR, X_NATIVE_REPOS, XPM_BINARY, XPM_DB_DIR, command_exists};
+use super::scan::{count_xp_packages, installed_package_names, pacman_package_names};
 use super::state;
 
 pub const XPM_LABEL: &str = "xpm";

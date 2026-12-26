@@ -13,7 +13,13 @@ use super::help::{SHARE_HELP, TUI_HELP};
 /// `--share --help` print their mode-specific help instead of the root help.
 pub fn parse_args() -> Option<Cli> {
     let raw: Vec<OsString> = std::env::args_os().collect();
-    if help_requested(&raw) {
+    let linux_fast_paths = crate::info::platform::cli_fast_paths_enabled();
+    if linux_fast_paths && version_only(&raw) {
+        println!("xfetch {}", env!("CARGO_PKG_VERSION"));
+        return None;
+    }
+    let help = help_requested(&raw);
+    if help {
         if has_flag(&raw, "--tui") {
             print!("{TUI_HELP}");
             return None;
@@ -24,12 +30,25 @@ pub fn parse_args() -> Option<Cli> {
         }
     }
 
-    let command = build_command();
+    let customize_help = if linux_fast_paths {
+        help && !root_help_only(&raw)
+    } else {
+        true
+    };
+    let command = build_command(customize_help);
     let matches = command.get_matches_from(raw);
     match Cli::from_arg_matches(&matches) {
         Ok(cli) => Some(cli),
         Err(err) => err.exit(),
     }
+}
+
+fn version_only(args: &[OsString]) -> bool {
+    args.len() == 2 && (args[1] == "--version" || args[1] == "-V")
+}
+
+fn root_help_only(args: &[OsString]) -> bool {
+    args.len() == 2 && (args[1] == "--help" || args[1] == "-h")
 }
 
 fn help_requested(args: &[OsString]) -> bool {

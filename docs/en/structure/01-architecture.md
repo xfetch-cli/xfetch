@@ -12,7 +12,7 @@ current tree converges to it progressively.
 - The crate is binary-only: `xfetch-cli` produces the `xfetch` binary from
   `src/main.rs`, uses Rust edition 2024, sets MSRV 1.98.0, and enables
   `default = ["update"]`.
-- At this revision the tree holds 1223 `.rs` files, and every file is at or
+- At this revision the tree holds 1242 `.rs` files, and every file is at or
   under the 100-line target. No size exception is currently recorded.
 - Guest runtimes are external layers. The core keeps the generic
   `src/addons/runtime/` seam (installed layer-manifest discovery, the
@@ -75,7 +75,7 @@ it in this chapter and add a follow-up item instead of hiding it in code.
 
 9. **Platform details stay at platform edges.** OS-specific `cfg` code belongs
    under `info/platform/`, `ui/daemon/`, `ui/live/`, `ui/win_daemon/`,
-   `ui/pidfile.rs`, `cli/tui/platform/`, `update/platform/`,
+   `ui/pidfile.rs`, `ui/terminal/`, `addons/install/platform/`, `cli/tui/platform/`, `update/platform/`,
    `update/provenance/` and `subprocess/`. Config and domain logic remain
    portable.
 
@@ -179,12 +179,15 @@ Current example (`src/info/platform/linux/xpm/`):
 src/info/platform/linux/xpm/
 ├── mod.rs
 ├── probe.rs
+├── scan.rs
+├── parallel.rs
 ├── parse.rs
 ├── state.rs
 ├── counts.rs
 └── tests/
     ├── mod.rs
     ├── probe.rs
+    ├── parallel.rs
     ├── state.rs
     └── fixture.rs
 ```

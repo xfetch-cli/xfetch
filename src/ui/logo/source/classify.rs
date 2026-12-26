@@ -1,5 +1,4 @@
 use crate::config::Config;
-use crossterm::terminal::size;
 
 const IMAGE_EXTENSIONS: [&str; 3] = [".png", ".jpg", ".jpeg"];
 
@@ -14,7 +13,9 @@ pub(crate) fn is_image_file(path: &str) -> bool {
 }
 
 pub(crate) fn auto_logo_width() -> u32 {
-    let term_width = size().map(|(w, _)| w as u32).unwrap_or(80);
+    let term_width = crate::ui::terminal_size()
+        .map(|(w, _)| w as u32)
+        .unwrap_or(80);
     let w = if term_width < 60 {
         (term_width as f32 * 0.20) as u32
     } else {

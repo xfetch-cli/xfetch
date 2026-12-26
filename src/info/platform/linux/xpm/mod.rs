@@ -21,17 +21,20 @@
 //! are counted.
 
 mod counts;
+mod parallel;
 mod parse;
 mod probe;
+mod scan;
 mod state;
 
-pub use counts::{XP_LABEL, XPM_AUR_LABEL, XPM_LABEL, package_counts};
-pub(crate) use probe::pacman_db_package_count;
+pub use counts::{XPM_LABEL, package_counts};
+pub(crate) use probe::pacman_db_has_packages;
+pub(crate) use scan::pacman_db_package_count;
 
 #[cfg(test)]
 use parse::{ORIGIN_FILE, PACMAN_DESC_FILE, VERSION_FILE};
 #[cfg(test)]
-use probe::{count_xp_packages, installed_package_names, pacman_package_names};
+use scan::{count_xp_packages, installed_package_names, pacman_package_names};
 #[cfg(test)]
 use state::count_xpm_aur_packages;
 

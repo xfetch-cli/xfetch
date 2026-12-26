@@ -5,7 +5,7 @@ use crate::config::Config;
 use crate::info::extra;
 use crate::info::types::{Info, collect_module_keys, needs_any_packages};
 
-use super::{bench, build, cache, cpu_extras, peripherals, probes, snapshot};
+use super::{bench, branches, build, cache, probes, snapshot};
 
 impl Info {
     pub fn with_config(config: &Config, benchmark: bool) -> (Self, Vec<String>) {
@@ -57,8 +57,7 @@ impl Info {
             cache::resolve_packages(cached_packages, pkg, cache_enabled);
         let public_ip = cache::resolve_public_ip(cached_ip, ip, cache_enabled);
 
-        let cpu = cpu_extras::collect(&needed, snapshot.sys.as_ref());
-        let peripherals = peripherals::collect(&needed, &snapshot, hardware_needed);
+        let (cpu, peripherals) = branches::collect(&needed, &snapshot, hardware_needed);
 
         let bench_lines = if benchmark {
             bench::lines(total_start.elapsed(), parallel_elapsed)
