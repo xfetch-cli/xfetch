@@ -141,7 +141,7 @@ python3 scripts/generate_attributions.py
 | `signal-hook-mio` | 0.2.5 | MIT OR Apache-2.0 | no | <https://github.com/vorner/signal-hook> |
 | `signal-hook-registry` | 1.4.9 | MIT OR Apache-2.0 | no | <https://github.com/vorner/signal-hook> |
 | `simd-adler32` | 0.3.10 | MIT | no | <https://github.com/mcountryman/simd-adler32> |
-| `sinf` | 0.1.2 | GPL-3.0-or-later | yes | <https://github.com/rscluster/sinf> |
+| `sinf` | 0.1.3 | GPL-3.0-or-later | yes | <https://github.com/rscluster/sinf> |
 | `smallvec` | 1.16.7 | MIT OR Apache-2.0 | no | <https://github.com/smallvec/smallvec> |
 | `strsim` | 0.11.1 | MIT | no | <https://github.com/rapidfuzz/strsim-rs> |
 | `subtle` | 2.6.1 | BSD-3-Clause | no | <https://github.com/dalek-cryptography/subtle> |

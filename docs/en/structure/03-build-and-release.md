@@ -20,29 +20,17 @@ for users live in [../guides/INSTALLATION.md](../guides/INSTALLATION.md) and
 
 ### API dependency
 
-`Cargo.toml` depends on four crates from the sibling `xfetch-cli/api` checkout
-through path plus published-version requirements:
+`Cargo.toml` depends on the four published API crates from crates.io:
 
-| Crate | Path | Version |
-| --- | --- | --- |
-| `xfetch-plugin-api` | `../api/crates/plugin-api` | 0.3.3 |
-| `xfetch-extension-api` | `../api/crates/extension-api` | 0.3.3 |
-| `xfetch-effect-api` | `../api/crates/effect-api` | 0.3.3 |
-| `xfetch-layer-api` | `../api/crates/layer-api` | 0.3.3 |
+| Crate | Version |
+| --- | --- |
+| `xfetch-plugin-api` | 0.3.3 |
+| `xfetch-extension-api` | 0.3.3 |
+| `xfetch-effect-api` | 0.3.3 |
+| `xfetch-layer-api` | 0.3.3 |
 
-The expected checkout layout is:
-
-```text
-xfetch-cli/
-├── api/
-└── xfetch/
-```
-
-A standalone clone cannot build until `../api` is checked out. CI, the release
-workflows, the audit workflow, and `install.sh` all fetch the pinned commit
-`83ed863cd3c8bce79c2a5a94022959be24bb6abb` (xfetch-api 0.3.3). Bump that ref
-together with the API crate versions in `Cargo.toml`. `install.sh` accepts
-`XFETCH_API_REF` to override it for local testing. `.cargo/config.toml` sets
+`xfetch-cli/api` remains the source repository for these crates, but no sibling
+checkout is required. `.cargo/config.toml` sets
 `[net] git-fetch-with-cli = true`.
 
 `Cargo.lock` is committed and commands in CI use `--locked`.
@@ -106,8 +94,7 @@ check, or the sandbox script. Run those separately (see
 | `.github/workflows/auto-release.yml` | Push to `main`, manual | Tag the `Cargo.toml` version and dispatch `release.yml` |
 | `.github/workflows/roadmap-sync.yml` | Manual only | Sync `ROADMAP.md` with issues |
 
-All Rust workflows check out `../api` at the pinned `API_REF` and pin GitHub
-Actions by commit SHA.
+All Rust workflows pin GitHub Actions by commit SHA.
 
 ### Test workflow jobs
 
@@ -149,9 +136,9 @@ Actions by commit SHA.
    version, creates the tag `v<version>` at the pushed commit if it does not
    exist, and dispatches `release.yml` on `main` with that tag.
 2. **Release gate (`release.yml`).** Before any build, the gate fails unless:
-   - every core API dependency version in `Cargo.toml` matches
-     `../api/crates/<crate>/Cargo.toml`, and that exact version is already
-     published on crates.io (so `cargo install xfetch-cli` can resolve it);
+   - every core API dependency in `Cargo.toml` uses a published crates.io
+     version requirement, and that exact version is already available on
+     crates.io (so `cargo install xfetch-cli` can resolve it);
    - the tagged commit is an ancestor of `origin/main`;
    - the tag version matches `Cargo.toml`;
    - `cargo test --locked` passes with Rust 1.98.1;
@@ -193,16 +180,15 @@ versions are already on crates.io.
   distribution, and Android/Termux/proot-distro environments; installs missing
   system dependencies only after confirmation (`--install-deps` or `--yes`
   pre-authorizes non-interactive runs; sudo is used only for that step);
-  installs Rust via rustup if cargo/rustc is missing or older than 1.98;
-  ensures `../api` at `API_REF`; runs
+  installs Rust via rustup if cargo/rustc is missing or older than 1.98; runs
   `CARGO_NET_GIT_FETCH_WITH_CLI=true cargo build --release --locked`; installs
   the binary under `${PREFIX:-$HOME/.local}/bin`; generates a starter config
   with `xfetch --gen-config` when none exists; updates shell rc files
   idempotently; verifies `xfetch --version`; prints a summary. `--local`
   installs from the current checkout; other flags cover prefix, bin/config
   dirs, PATH, config skip, and skipping the build (`--no-cargo-install`).
-- `install.ps1` is the Windows source installer; it checks out `../api` and
-  runs `cargo install --locked --path .`. `install-prebuilt.sh` and
+- `install.ps1` is the Windows source installer; it runs
+  `cargo install --locked --path .`. `install-prebuilt.sh` and
   `install-prebuilt.ps1` download release archives. The prebuilt installers
   fetch and verify `SHA256SUMS`; from v1.0.1 onward a missing
   `SHA256SUMS.bundle` aborts unless explicitly overridden, and the bundle is
