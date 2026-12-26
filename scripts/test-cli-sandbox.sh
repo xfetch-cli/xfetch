@@ -20,7 +20,7 @@ ERR="$SB/err.txt"
 mkdir -p "$HOME" "$XDG_CONFIG_HOME/xfetch" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
 
 # Optional external wasm runtime layer from the sibling xfetch-layers/wasm repo.
-WASM_LAYER_REPO="$REPO_ROOT/../xfetch-layers/wasm"
+WASM_LAYER_REPO="$REPO_ROOT/../../xfetch-layers/wasm"
 WASM_LAYER_BIN="${XFETCH_WASM_LAYER_BIN:-}"
 if [ -z "$WASM_LAYER_BIN" ]; then
   for candidate in "$WASM_LAYER_REPO/target/release/xfetch-layer-wasm" "$WASM_LAYER_REPO/target/debug/xfetch-layer-wasm"; do
@@ -454,7 +454,7 @@ fi
 CMDS_REPO="$(cd "$SCRIPT_DIR/.." && pwd)/../commands"
 if [ "$WASM_LAYER_READY" -eq 1 ] && [ -d "$CMDS_REPO/commands/github" ]; then
   run "$BIN" command install "$CMDS_REPO/commands/github"
-  contains "Installed wasm command 'github'" command-install
+  contains "To enable 'github'" command-install
   run "$BIN" --json command list
   json_check 'import json,sys; v=json.load(sys.stdin); assert any(a["name"]=="github" for a in v["addons"])'
   run "$BIN" command info github
