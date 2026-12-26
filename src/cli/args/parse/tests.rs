@@ -1,7 +1,7 @@
 use super::command::build_command;
 
 fn help_for(path: &[&str]) -> String {
-    let mut command = build_command();
+    let mut command = build_command(true);
     let mut current = command.find_subcommand_mut(path[0]).expect("subcommand");
     for name in &path[1..] {
         current = current

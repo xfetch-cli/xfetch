@@ -37,3 +37,11 @@ pub use windows::*;
 pub use identity::{detect_os_ids, logo_category};
 #[cfg(unix)]
 pub use policy::{LivePolicy, live_policy};
+
+pub fn supports_parallel_branches() -> bool {
+    cfg!(target_os = "linux")
+}
+
+pub fn cli_fast_paths_enabled() -> bool {
+    cfg!(target_os = "linux")
+}

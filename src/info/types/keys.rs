@@ -53,14 +53,18 @@ pub(crate) fn needs_disks(keys: &HashSet<String>) -> bool {
         || keys.contains("disk:partitions")
 }
 
-pub(crate) fn needs_network(keys: &HashSet<String>) -> bool {
-    keys.contains("local_ip")
-        || keys.contains("local_ip:v6")
-        || keys.contains("interfaces")
-        || keys.contains("interfaces:link")
+pub(crate) fn needs_network_snapshot(keys: &HashSet<String>) -> bool {
+    keys.contains("interfaces:link")
         || keys.contains("neighbors")
         || keys.contains("dns")
         || keys.contains("wifi")
+}
+
+pub(crate) fn needs_network(keys: &HashSet<String>) -> bool {
+    needs_network_snapshot(keys)
+        || keys.contains("local_ip")
+        || keys.contains("local_ip:v6")
+        || keys.contains("interfaces")
 }
 
 pub(crate) fn needs_any_packages(keys: &HashSet<String>) -> bool {

@@ -14,7 +14,7 @@ progresiva.
 - El crate es solo de binario: `xfetch-cli` produce el binario `xfetch` desde
   `src/main.rs`, usa la edición 2024 de Rust, fija MSRV 1.98.0 y habilita
   `default = ["update"]`.
-- En esta revisión el árbol contiene 1223 archivos `.rs`, y cada archivo está
+- En esta revisión el árbol contiene 1242 archivos `.rs`, y cada archivo está
   en el objetivo de 100 líneas o por debajo de él. No hay ninguna excepción de
   tamaño registrada actualmente.
 - Los entornos de ejecución de invitados son capas externas. El núcleo conserva
@@ -86,9 +86,9 @@ ocultarla en el código.
 
 9. **Los detalles de plataforma permanecen en los bordes de plataforma.** El
    código `cfg` específico del SO pertenece a `info/platform/`, `ui/daemon/`,
-   `ui/live/`, `ui/win_daemon/`, `ui/pidfile.rs`, `cli/tui/platform/`,
-   `update/platform/`, `update/provenance/` y `subprocess/`. La configuración y
-   la lógica de dominio siguen siendo portables.
+   `ui/live/`, `ui/win_daemon/`, `ui/pidfile.rs`, `ui/terminal/`,
+   `addons/install/platform/`, `cli/tui/platform/`, `update/platform/`, `update/provenance/` y `subprocess/`.
+   La configuración y la lógica de dominio siguen siendo portables.
 
 10. **Las familias de complementos comparten infraestructura.** Catálogo,
     artefactos precompilados, recibos, informes, modelos y lógica de
@@ -199,12 +199,15 @@ Ejemplo actual (`src/info/platform/linux/xpm/`):
 src/info/platform/linux/xpm/
 ├── mod.rs
 ├── probe.rs
+├── scan.rs
+├── parallel.rs
 ├── parse.rs
 ├── state.rs
 ├── counts.rs
 └── tests/
     ├── mod.rs
     ├── probe.rs
+    ├── parallel.rs
     ├── state.rs
     └── fixture.rs
 ```

@@ -8,10 +8,12 @@ use super::db::{db_package_counts, snapd_running};
 
 pub fn get_packages_breakdown() -> Vec<(String, String)> {
     let db_counts = db_package_counts();
+    let pacman_db = xpm::pacman_db_has_packages();
     let pending: Vec<PackageCheck> = CHECKS
         .iter()
         .filter(|check| {
             (check.binary != SNAP_CMD || snapd_running())
+                && (check.binary != PACMAN_CMD || pacman_db)
                 && !db_counts.iter().any(|(c, _)| *c == check.label)
         })
         .cloned()

@@ -25,7 +25,7 @@ pub(crate) fn print_custom_content(
     }
 
     let right = layout::is_right(config.layout.as_ref());
-    let term_width = crossterm::terminal::size()
+    let term_width = crate::ui::terminal_size()
         .map(|(width, _)| width as usize)
         .unwrap_or(80);
     let term_width = if term_width == 0 { 80 } else { term_width };

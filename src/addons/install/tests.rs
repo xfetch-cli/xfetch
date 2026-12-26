@@ -21,7 +21,6 @@ fn infers_effect_name_from_directory() {
     );
 }
 
-// Infers name from url.
 #[test]
 fn infers_name_from_url() {
     assert_eq!(
@@ -60,14 +59,7 @@ fn override_wins() {
 // Infers the name from a directory path ending in a dot.
 #[test]
 fn infers_name_from_dot_directory() {
-    let parent = std::env::temp_dir().join(format!(
-        "xfetch-infer-dot-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
+    let parent = std::env::temp_dir().join(format!("xfetch-infer-dot-{}", std::process::id()));
     let directory = parent.join("dev");
     fs::create_dir_all(&directory).expect("create temp layer");
     let source = format!("{}/", directory.display());
@@ -78,8 +70,7 @@ fn infers_name_from_dot_directory() {
     let _ = fs::remove_dir_all(parent);
 }
 
-// Drops the host target triple from a downloaded layer release asset name.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn infers_layer_name_from_target_asset() {
     let target = crate::addons::prebuilt::host_target_keys()
@@ -91,9 +82,19 @@ fn infers_layer_name_from_target_asset() {
         infer_name(AddonKind::Layer, &asset, None).expect("name"),
         "wasm"
     );
-    let path = format!("C:\\downloads\\{asset}");
+    #[cfg(target_os = "linux")]
     assert_eq!(
-        infer_name(AddonKind::Layer, &path, None).expect("name"),
+        infer_name(
+            AddonKind::Layer,
+            &format!("https://example.com/releases/{asset}"),
+            None
+        )
+        .expect("name"),
+        "wasm"
+    );
+    #[cfg(windows)]
+    assert_eq!(
+        infer_name(AddonKind::Layer, &format!("C:\\downloads\\{asset}"), None).expect("name"),
         "wasm"
     );
 }

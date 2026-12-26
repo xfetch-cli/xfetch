@@ -5,7 +5,7 @@
 
 mod policy;
 
-pub use policy::{DEFAULT_LIVE_REFRESH_SECS, live_policy};
+pub use policy::live_policy;
 
 #[cfg(test)]
 mod tests;

@@ -56,7 +56,7 @@ módulos.
   `wasm` y las dependencias `wasmtime`/Cranelift se eliminaron del núcleo. La
   ejecución del entorno de ejecución de invitados pasa ahora por la interfaz
   genérica `src/addons/runtime/`, y la capa vive en `xfetch-layers/wasm`.
-- Se cumple el objetivo de 100 líneas: los 1223 archivos `.rs` están en 100
+- Se cumple el objetivo de 100 líneas: los 1242 archivos `.rs` están en 100
   líneas o menos, y no hay ninguna excepción registrada.
 - Se completó la alineación de herramientas: `scripts/generate_attributions.py`
   escribe en `docs/en/guides/ATTRIBUTIONS.md`, `scripts/test-cli-sandbox.sh`

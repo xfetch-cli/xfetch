@@ -4,7 +4,6 @@ use crate::config::Config;
 use crossterm::cursor::MoveToColumn;
 use crossterm::execute;
 use crossterm::style::Print;
-use crossterm::terminal::size;
 use std::io::stdout;
 
 pub fn print_output(
@@ -20,7 +19,10 @@ pub fn print_output(
 
     // Some pseudo-terminals report a zero width (CI, `script` without stty);
     // clamp so the geometry math below never divides by zero.
-    let term_width = size().map(|(w, _)| w as usize).unwrap_or(80).max(1);
+    let term_width = crate::ui::terminal_size()
+        .map(|(w, _)| w as usize)
+        .unwrap_or(80)
+        .max(1);
     let gap_base = config.logo_gap.unwrap_or(12) as usize;
     let gap = console::measure_text_width(LOGO_INFO_GAP) + gap_base;
 

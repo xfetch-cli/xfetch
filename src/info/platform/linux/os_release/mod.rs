@@ -3,7 +3,9 @@
 
 mod parse;
 
-pub use parse::{detect_os_ids, parse_os_release};
+pub use parse::detect_os_ids;
+#[cfg(test)]
+pub use parse::parse_os_release;
 
 #[cfg(test)]
 mod tests;

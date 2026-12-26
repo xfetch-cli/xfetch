@@ -47,7 +47,7 @@ src/
 │   └── tests/               fields, glyphs, jsonc, layers, overrides, timeouts, support
 ├── info/
 │   ├── mod.rs, types/       Info model (model, keys, units)
-│   ├── collect/             probe pipeline, probes, plugins, snapshot, cache, bench, build, cpu_extras, peripherals/
+│   ├── collect/             probe pipeline, probes, plugins, snapshot, cache, bench, build, branches, cpu_extras, peripherals/
 │   ├── hardware/            cpu, disk, memory, usage
 │   ├── software.rs          shell/terminal/desktop/user (platform dispatch)
 │   ├── system/              info (os/kernel/uptime/host), network, public_ip, wifi
@@ -64,7 +64,7 @@ src/
 │   ├── logo/                ASCII/image loading (source/), style, print, frames
 │   ├── image/               kitty graphics path (kitty/) and transfer helpers (transfer/)
 │   ├── print/               terminal writer, frames/ (animation, effects), output/ (right, stacked, standard), daemon/
-│   ├── frames.rs, pidfile.rs, x.rs   animation frame files, PID identity files, path expansion/default ASCII
+│   ├── frames.rs, pidfile.rs, terminal/, x.rs   animation frame files, PID identity files, platform terminal size, path expansion/default ASCII
 │   ├── public/              public entrypoints: content, logo, render_plain
 │   ├── daemon/              Unix animated-logo daemon runtime (cfg(unix))
 │   ├── live/                Unix live stats daemon (state/, loop/) (cfg(unix))
@@ -174,12 +174,15 @@ Example of the `<os>/<probe>/mod.rs` pattern
 src/info/platform/linux/xpm/
 ├── mod.rs
 ├── probe.rs
+├── scan.rs
+├── parallel.rs
 ├── parse.rs
 ├── state.rs
 ├── counts.rs
 └── tests/
     ├── mod.rs
     ├── probe.rs
+    ├── parallel.rs
     ├── state.rs
     └── fixture.rs
 ```
@@ -188,7 +191,7 @@ If a probe file over 100 lines or mixes workflows, it becomes a same-named
 folder inside the probe and the recursive rule applies. Other platform edges
 follow the same boundary rule: `ui/daemon/` and `ui/live/` are `cfg(unix)`,
 `ui/win_daemon/` is `cfg(windows)`, and terminal or OS specifics stay in
-`ui/pidfile.rs`, `cli/tui/platform/`, `update/platform/`,
+`ui/pidfile.rs`, `ui/terminal/`, `addons/install/platform/`, `cli/tui/platform/`, `update/platform/`,
 `update/provenance/`, and `subprocess/`.
 
 ## Test layout

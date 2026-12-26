@@ -1,7 +1,6 @@
 use super::super::{LOGO_INFO_GAP, visible_width};
 use crate::config::Config;
 use crate::plugins::AnimationFrame;
-use crossterm::terminal::size;
 
 pub const MIN_FRAME_DELAY_MS: u64 = 1;
 
@@ -28,7 +27,10 @@ pub fn compute_frame_geometry(
 
     // Some pseudo-terminals report a zero width (CI, `script` without stty);
     // clamp so the geometry math below never divides by zero.
-    let term_width = size().map(|(w, _)| w as usize).unwrap_or(80).max(1);
+    let term_width = crate::ui::terminal_size()
+        .map(|(w, _)| w as usize)
+        .unwrap_or(80)
+        .max(1);
     let gap_base = config.logo_gap.unwrap_or(12) as usize;
     let gap_len = console::measure_text_width(LOGO_INFO_GAP) + gap_base;
     let max_content_width = content_lines

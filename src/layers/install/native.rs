@@ -1,9 +1,9 @@
 use std::fs;
 use std::path::Path;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 use std::path::PathBuf;
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 use crate::layers::layer_manifest_name;
 use crate::layers::{default_layer_dir, layer_binary_name};
 
@@ -26,10 +26,10 @@ pub(super) fn install_native_file(
     crate::atomic_fs::copy_atomic(path, &dest)
         .map_err(|err| format!("Failed to copy layer binary: {err}"))?;
     remove_wasm_runtime(name);
-    // Windows only for now: a native layer file may ship next to its manifest
-    // (`xfetch-layer.json`, `layer.json` or `<stem>.json`). Persist it as the
-    // sidecar so guest runtime providers declared by the layer are discovered.
-    #[cfg(windows)]
+    // A native layer file may ship next to its manifest (`xfetch-layer.json`,
+    // `layer.json` or `<stem>.json`). Persist it as the sidecar so guest
+    // runtime providers declared by the layer are discovered.
+    #[cfg(any(windows, target_os = "linux"))]
     match find_sidecar_manifest(path) {
         Some(source) => {
             let manifest = fs::read(&source).map_err(|err| {
@@ -60,8 +60,8 @@ pub(super) fn install_native_file(
     Ok(())
 }
 
-#[cfg(windows)]
-fn find_sidecar_manifest(path: &Path) -> Option<PathBuf> {
+#[cfg(any(windows, target_os = "linux"))]
+pub(super) fn find_sidecar_manifest(path: &Path) -> Option<PathBuf> {
     let parent = path.parent()?;
     let mut candidates = vec![
         path.with_extension("json"),

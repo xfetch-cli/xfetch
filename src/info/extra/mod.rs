@@ -16,6 +16,7 @@ pub(crate) use cpu::{CpuExtras, needed as cpu_needed, probe as cpu_probe};
 pub(crate) use disk::probe as disk_partitions;
 pub(crate) use inventory::{
     needed as hardware_inventory_needed, probe as hardware_inventory_probe,
+    refresh_kind as hardware_refresh_kind,
 };
 pub use model::ExtraInfo;
 pub(crate) use network::{links_probe as interface_links, neighbors_probe as neighbors};
