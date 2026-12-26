@@ -1,6 +1,6 @@
 [package]
 name = "xfetch-cli"
-version = "1.0.7"
+version = "1.0.8"
 edition = "2024"
 rust-version = "1.98.0"
 authors = ["xscriptor <x@xscriptor.com>"]
@@ -37,13 +37,13 @@ json_comments = "0.2.2"
 libc = "0.2.192"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
-sinf = { git = "https://github.com/rscluster/sinf.git", branch = "update/optimization", default-features = false, features = ["disk", "gpu", "hardware", "network", "system"] }
+sinf = { version = "0.1.3", default-features = false, features = ["disk", "gpu", "hardware", "network", "system"] }
 ureq = "3.6.0"
 viuer = { version = "0.15.0", default-features = false }
-xfetch-plugin-api = { version = "0.3.3", package = "xfetch-plugin-api", path = "../api/crates/plugin-api" }
-xfetch-extension-api = { version = "0.3.3", package = "xfetch-extension-api", path = "../api/crates/extension-api" }
-xfetch-effect-api = { version = "0.3.3", package = "xfetch-effect-api", path = "../api/crates/effect-api" }
-xfetch-layer-api = { version = "0.3.3", package = "xfetch-layer-api", path = "../api/crates/layer-api" }
+xfetch-plugin-api = "0.3.3"
+xfetch-extension-api = "0.3.3"
+xfetch-effect-api = "0.3.3"
+xfetch-layer-api = "0.3.3"
 clap_complete = "4.6.12"
 clap_mangen = "0.3.4"
 chacha20poly1305 = "0.11.0"

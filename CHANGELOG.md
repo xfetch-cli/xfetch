@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2026-12-26 v1.0.8
 
 ### Added
 
-- Extended core modules backed by sinf 0.1.2:
+- Extended core modules backed by sinf 0.1.3:
   - CPU: `cpu:vendor`, `cpu:microcode`, `cpu:topology`, `cpu:caches`.
   - System: `virtualization` (hypervisor/container) and `cgroup` (v1/v2
     limits, usage, PID/IO controllers and PSI).
@@ -45,18 +45,22 @@
 
 ### Changed
 
-- Updated `sinf` from 0.1.1 to 0.1.2 and enabled its `hardware` feature.
+- Updated `sinf` from 0.1.1 to 0.1.3 and enabled its `hardware` feature.
   Existing probes pick up the release's fixes for PCI/network inventory,
   `/proc/diskstats`, macOS/Windows probes and SMBIOS parsing without caller
   changes.
+- Dependencies now resolve from online releases: `sinf` 0.1.3 and the four
+  `xfetch-*-api` 0.3.3 crates from crates.io. The local `../api` path
+  dependencies, the `.cargo/config.toml` `sinf` patch, and the CI/installer API
+  checkouts were removed.
 - macOS probes optimized: GPU uses `sinf::gpu::Gpus` (IOKit) with a
   `system_profiler` fallback, battery uses `sinf::hardware::Hardware` (IOKit),
   datetime formats in-process with `libc::localtime_r`, and subprocess waiting
   polls adaptively from 1 ms to 5 ms instead of a fixed 20 ms sleep.
 - macOS disk listing now uses sinf's opt-in fast storage flow
-  (`DiskRefreshKind::with_fast_storage()`) through the `update/optimization`
-  branch (commit `21d60ec`) and the temporary local `getfsstat` module was
-  removed. Default JSON benchmark: 7.49 ms vs fastfetch 44.65 ms.
+  (`DiskRefreshKind::with_fast_storage()`) released in sinf 0.1.3 and the
+  temporary local `getfsstat` module was removed. Default JSON benchmark:
+  7.49 ms vs fastfetch 44.65 ms.
 - Windows fetch path optimized without changing output:
   - Shell detection walks only the process ancestors with `OpenProcess` +
     `NtQueryInformationProcess` + `QueryFullProcessImageNameW` instead of
@@ -68,15 +72,15 @@
     probe counts Scoop apps from `$SCOOP\apps` / `$SCOOP_GLOBAL\apps` directly
     (keeping `scoop list` as fallback) in parallel with `winget list`.
   - Failed or empty package probes are no longer written to the 300 s cache.
-- Windows backend optimizations in sinf (branch `update/optimization`):
+- Windows backend optimizations in sinf 0.1.3:
   hardware inventory enumerates only the PCI/USB bus enumerators once and
   reads only the properties each loader needs; network refresh uses one
   `GetIfTable2` snapshot, reads unicast IP networks with
   `GetUnicastIpAddressTable` and MACs from those rows (avoiding the ~15 ms
   cold-start cost of `GetAdaptersAddresses`), and skips the WLAN API when no
   802.11 adapter exists; `cpu_details` skips power-scheme and frequency
-  queries when the CPU list is empty. The `sinf` lock entry is bumped to
-  `4a5685d` in this change.
+  queries when the CPU list is empty. The `sinf` dependency is pinned to the
+  published 0.1.3 release in `Cargo.toml` and `Cargo.lock`.
 - Linux fetch path optimized without changing collected information:
   - The additive `sinf` APIs `Gpus::new_with_refreshed_names()`,
     `Networks::new_with_refreshed_addresses()` and

@@ -160,18 +160,21 @@ dependencies and the Rust package, without falling back to pacman.
 - **Share mode**: `xfetch --share` prints a plain report without logo, icons or colors and hides sensitive modules by default; add more with `share_hide` in the config.
 - **Interactive TUI**: `xfetch --tui` edits the config with a live preview, addon options, module groups and the JSONC file preserved on save.
 
-<h3>What's new in 1.0.7</h3>
+<h3>What's new in 1.0.8</h3>
 
-- **Prebuilt addons**: remote installs and updates download published artifacts
-  (wasm manifests and per-target native indexes) with SHA-256 verification, so a
-  fresh machine needs no Git or Rust toolchain. `--source` still rebuilds.
-- **Safer addon updates**: prebuilt failures are fail-closed, catalog refs are
-  pinned for source fallbacks, and switching runtimes removes the stale
-  artifact. `install --all` rejects `--repo`, and `update` exits non-zero on
-  failures.
-- **Windows addon fixes**: wasm artifacts use portable names (no `.exe.wasm`)
-  and native prebuilt installs resolve the published Windows artifacts.
-- **Cleaner output**: `--json` keeps install/update progress on stderr.
+- **Extended probes**: opt-in CPU (vendor, microcode, topology, caches),
+  virtualization/cgroup, disk partitions and devices, link details,
+  ARP/NDP neighbors and hardware inventory modules backed by sinf 0.1.3.
+- **Faster fetch**: concurrent Linux probes and package scans, selective sinf
+  snapshots, optimized macOS probes and a native Windows fetch path.
+- **Wasm runtime layer**: WebAssembly tooling moved to the optional
+  `xfetch-layers/wasm` layer (`xfetch install wasm`), and layer installs now
+  prefer verified prebuilt native artifacts.
+- **Online dependencies**: sinf 0.1.3 and the four xfetch API 0.3.3 crates are
+  consumed from crates.io, so standalone builds no longer need a sibling
+  checkout.
+- **TUI and docs**: layer/addon options in the TUI, benchmark guides for macOS,
+  Windows and Linux, and updated English/Spanish reference docs.
 
 <h2 id="configuration" align="center"> Configuration </h2>
 

@@ -1256,7 +1256,9 @@ checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
 name = "sinf"
-version = "0.1.2"
+version = "0.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "36a91872def2220967c7ef98487ef35ed2dcfb540d699530a53a6e8c80b1bf5c"
 dependencies = [
  "libc",
  "ntapi",
@@ -1819,6 +1821,8 @@ dependencies = [
 [[package]]
 name = "xfetch-api-common"
 version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b6721a7248db0d9ff6625f04c459b91886449eae2eee93d8887bc8afc3131b1a"
 dependencies = [
  "serde",
  "serde_json",
@@ -1826,7 +1830,7 @@ dependencies = [
 
 [[package]]
 name = "xfetch-cli"
-version = "1.0.7"
+version = "1.0.8"
 dependencies = [
  "argon2",
  "base64",
@@ -1862,6 +1866,8 @@ dependencies = [
 [[package]]
 name = "xfetch-effect-api"
 version = "0.3.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4fffc9f8d3f6790d0dc2df97b980cbf4d475337546d76c452005d9ded791851d"
 dependencies = [
  "serde",
  "serde_json",
@@ -1871,6 +1877,8 @@ dependencies = [
 [[package]]
 name = "xfetch-extension-api"
 version = "0.3.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "435ef03a60ec40713896707f89bb9c4b0e1e7880a983edaedcc30d1768bdec2f"
 dependencies = [
  "serde",
  "serde_json",
@@ -1880,6 +1888,8 @@ dependencies = [
 [[package]]
 name = "xfetch-layer-api"
 version = "0.3.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fe1a0b90f11d029272ee7322781cfe2d28ce9fc9d3e9bbdcc160533b5a5fad97"
 dependencies = [
  "serde",
  "serde_json",
@@ -1889,6 +1899,8 @@ dependencies = [
 [[package]]
 name = "xfetch-plugin-api"
 version = "0.3.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "702d15b8c01880e650b13ba6cb528f7f4f2b89e0b3ddf9b05deb0945fde2e87f"
 dependencies = [
  "serde",
  "serde_json",

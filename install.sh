@@ -12,10 +12,6 @@ IFS=$'\n\t'
 # Configuration
 # ──────────────────────────────────────────────
 REPO_URL="https://github.com/xfetch-cli/xfetch.git"
-API_REPO_URL="https://github.com/xfetch-cli/api.git"
-# xfetch-api 0.3.3 commit. Bump it together with the xfetch-*-api versions
-# in Cargo.toml. XFETCH_API_REF overrides it for local testing.
-API_REF="${XFETCH_API_REF:-83ed863cd3c8bce79c2a5a94022959be24bb6abb}"
 REPO_RAW="https://raw.githubusercontent.com/xfetch-cli/xfetch/main"
 
 PROJECT="xfetch"
@@ -164,8 +160,6 @@ Environment variables:
   BIN_DIR                 Same as --bin-dir
   CONFIG_DIR              Same as --config-dir
   DATA_DIR                Data files directory
-  XFETCH_API_REF          API git commit to check out (default: the pinned
-                          xfetch-api 0.3.3 commit). Override for local testing.
 
 Examples:
   # Quick install (remote, no sudo needed)
@@ -680,33 +674,8 @@ modify_path() {
 # Build and install
 # ──────────────────────────────────────────────
 
-# The crate depends on the xfetch-cli/api workspace through relative paths
-# (../api), so a standalone checkout of this repository cannot build until the
-# API repository is cloned next to it (the layout CI uses).
-ensure_api_dependency() {
-    local src_dir="$1"
-    local api_dir
-    api_dir="$(dirname "${src_dir}")/api"
-
-    if [ -f "${api_dir}/crates/plugin-api/Cargo.toml" ]; then
-        [ "${FLAG_VERBOSE}" -eq 1 ] && log "Using API dependency: ${api_dir}"
-        return 0
-    fi
-
-    log "Fetching API dependency at ${API_REF:0:12} from ${API_REPO_URL}..."
-    if ! git init -q "${api_dir}" \
-        || ! git -C "${api_dir}" remote add origin "${API_REPO_URL}" \
-        || ! git -C "${api_dir}" fetch --depth 1 origin "${API_REF}" \
-        || ! git -C "${api_dir}" checkout -q --detach FETCH_HEAD; then
-        die "Could not fetch API commit ${API_REF} from ${API_REPO_URL} into ${api_dir}. Clone it next to the xfetch checkout, check out ${API_REF}, and retry."
-    fi
-    ok "API dependency ready at ${API_REF:0:12}."
-}
-
 build_project() {
     local src_dir="$1"
-
-    ensure_api_dependency "${src_dir}"
 
     log "Building ${PROJECT} (release mode)..."
     local -a cargo_args=(build --release --locked)
