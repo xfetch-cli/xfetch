@@ -21,31 +21,18 @@ usuario están en [../guides/INSTALLATION.md](../guides/INSTALLATION.md) y
 
 ### <a id="api-dependency"></a>Dependencia de la API
 
-`Cargo.toml` depende de cuatro crates del checkout hermano `xfetch-cli/api`
-mediante ruta más requisitos de versión publicada:
+`Cargo.toml` depende de los cuatro crates publicados de la API en crates.io:
 
-| Crate | Ruta | Versión |
-| --- | --- | --- |
-| `xfetch-plugin-api` | `../api/crates/plugin-api` | 0.3.3 |
-| `xfetch-extension-api` | `../api/crates/extension-api` | 0.3.3 |
-| `xfetch-effect-api` | `../api/crates/effect-api` | 0.3.3 |
-| `xfetch-layer-api` | `../api/crates/layer-api` | 0.3.3 |
+| Crate | Versión |
+| --- | --- |
+| `xfetch-plugin-api` | 0.3.3 |
+| `xfetch-extension-api` | 0.3.3 |
+| `xfetch-effect-api` | 0.3.3 |
+| `xfetch-layer-api` | 0.3.3 |
 
-La disposición esperada del checkout es:
-
-```text
-xfetch-cli/
-├── api/
-└── xfetch/
-```
-
-Un clon independiente no puede compilar hasta que se obtenga `../api`. La CI,
-los flujos de trabajo de release, el flujo de trabajo de auditoría e
-`install.sh` obtienen el commit fijado
-`83ed863cd3c8bce79c2a5a94022959be24bb6abb` (xfetch-api 0.3.3). Actualice esa
-referencia junto con las versiones de los crates de la API en `Cargo.toml`.
-`install.sh` acepta `XFETCH_API_REF` para sobrescribirla en pruebas locales.
-`.cargo/config.toml` establece `[net] git-fetch-with-cli = true`.
+`xfetch-cli/api` sigue siendo el repositorio fuente de estos crates, pero no se
+requiere un checkout hermano. `.cargo/config.toml` establece
+`[net] git-fetch-with-cli = true`.
 
 `Cargo.lock` está confirmado en el repositorio y los comandos de la CI usan
 `--locked`.
@@ -111,8 +98,7 @@ comprobación de MSRV ni el script de sandbox. Ejecútelos por separado (consult
 | `.github/workflows/auto-release.yml` | Push a `main`, manual | Etiqueta la versión de `Cargo.toml` y despacha `release.yml` |
 | `.github/workflows/roadmap-sync.yml` | Solo manual | Sincroniza `ROADMAP.md` con las incidencias |
 
-Todos los flujos de trabajo de Rust obtienen `../api` en el `API_REF` fijado y
-fijan las GitHub Actions por SHA de commit.
+Todos los flujos de trabajo de Rust fijan las GitHub Actions por SHA de commit.
 
 ### <a id="test-workflow-jobs"></a>Trabajos del flujo de trabajo de pruebas
 
@@ -158,10 +144,9 @@ fijan las GitHub Actions por SHA de commit.
    enviado si no existe, y despacha `release.yml` en `main` con esa etiqueta.
 2. **Compuerta de release (`release.yml`).** Antes de cualquier compilación, la
    compuerta falla a menos que:
-   - cada versión de dependencia de la API del núcleo en `Cargo.toml` coincida
-     con `../api/crates/<crate>/Cargo.toml`, y esa versión exacta ya esté
-     publicada en crates.io (para que `cargo install xfetch-cli` pueda
-     resolverla);
+   - cada dependencia de la API del núcleo en `Cargo.toml` use un requisito de
+     versión publicado en crates.io y esa versión exacta ya esté disponible en
+     crates.io (para que `cargo install xfetch-cli` pueda resolverla);
    - el commit etiquetado sea un ancestro de `origin/main`;
    - la versión de la etiqueta coincida con `Cargo.toml`;
    - `cargo test --locked` pase con Rust 1.98.1;
@@ -205,8 +190,7 @@ para las versiones fijadas ya estén en crates.io.
   instala dependencias del sistema faltantes solo tras confirmación
   (`--install-deps` o `--yes` autorizan de antemano las ejecuciones no
   interactivas; sudo se usa solo para ese paso); instala Rust mediante rustup
-  si cargo/rustc falta o es anterior a 1.98; asegura que `../api` esté en
-  `API_REF`; ejecuta
+  si cargo/rustc falta o es anterior a 1.98; ejecuta
   `CARGO_NET_GIT_FETCH_WITH_CLI=true cargo build --release --locked`; instala
   el binario en `${PREFIX:-$HOME/.local}/bin`; genera una configuración inicial
   con `xfetch --gen-config` cuando no existe ninguna; actualiza los archivos rc
@@ -214,8 +198,8 @@ para las versiones fijadas ya estén en crates.io.
   resumen. `--local` instala desde el checkout actual; otras flags cubren el
   prefijo, los directorios bin/config, PATH, la omisión de la configuración y
   la omisión de la compilación (`--no-cargo-install`).
-- `install.ps1` es el instalador desde código fuente para Windows; obtiene
-  `../api` y ejecuta `cargo install --locked --path .`. `install-prebuilt.sh` e
+- `install.ps1` es el instalador desde código fuente para Windows; ejecuta
+  `cargo install --locked --path .`. `install-prebuilt.sh` e
   `install-prebuilt.ps1` descargan archivos comprimidos de release. Los
   instaladores precompilados obtienen y verifican `SHA256SUMS`; a partir de
   v1.0.1, la ausencia de `SHA256SUMS.bundle` aborta a menos que se sobrescriba

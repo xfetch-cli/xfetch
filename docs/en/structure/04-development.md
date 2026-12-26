@@ -7,9 +7,8 @@ to prepare a pull request.
 
 ## Before you start
 
-- Check out `xfetch-cli/api` next to `xfetch-cli/xfetch` at the pinned
-  `API_REF` (see [03 Build and release](03-build-and-release.md#api-dependency)).
-  The crate does not build without `../api`.
+- Dependencies come from crates.io; no sibling `xfetch-cli/api` checkout is
+  required (see [03 Build and release](03-build-and-release.md#api-dependency)).
 - Use a Rust toolchain that satisfies MSRV 1.98.0 (edition 2024). CI's MSRV job
   uses 1.98.0; release builds use 1.98.1.
 - Branch from the latest `dev` and open pull requests against `dev`; `main` is
@@ -198,7 +197,7 @@ against the diff.
 
 ## Local verification commands
 
-Run from the `xfetch` repository root with `../api` checked out:
+Run from the `xfetch` repository root:
 
 ```bash
 cargo fmt --all -- --check

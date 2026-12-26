@@ -60,7 +60,7 @@ json_check() { python3 -c "$1" <"$OUT" || fail "json check failed: $1"; }
 
 # Basic info and discovery.
 run "$BIN" --version
-contains "xfetch 1.0.7" 1
+contains "xfetch 1.0.8" 1
 run "$BIN" --help
 contains "--backup" help
 contains "--restore" help
@@ -92,7 +92,7 @@ json_check 'import json,sys; v=json.load(sys.stdin); assert v["schema_version"]=
 run "$BIN" --format 'os={{os}} name={{name}} version={{version}} missing={{nope}}'
 contains "os=" format
 contains "name=xfetch" format
-contains "version=1.0.7" format
+contains "version=1.0.8" format
 printf 'kernel={{kernel}}\n' >"$SB/template.txt"
 run "$BIN" --template "$SB/template.txt"
 contains "kernel=" template

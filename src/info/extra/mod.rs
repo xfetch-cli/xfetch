@@ -1,4 +1,4 @@
-//! Extended probe formatters built on sinf 0.1.2.
+//! Extended probe formatters built on sinf 0.1.3.
 
 mod cgroup;
 mod cpu;

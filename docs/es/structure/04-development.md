@@ -8,9 +8,8 @@ un pull request.
 
 ## <a id="before-you-start"></a>Antes de empezar
 
-- Haga checkout de `xfetch-cli/api` junto a `xfetch-cli/xfetch` en el
-  `API_REF` fijado (consulte [03 Compilación y release](03-build-and-release.md#api-dependency)).
-  El crate no compila sin `../api`.
+- Las dependencias se obtienen de crates.io; no se requiere un checkout hermano
+  de `xfetch-cli/api` (consulte [03 Compilación y release](03-build-and-release.md#api-dependency)).
 - Use una cadena de herramientas de Rust que cumpla MSRV 1.98.0 (edición 2024).
   El trabajo de MSRV de CI usa 1.98.0; las compilaciones de release usan 1.98.1.
 - Cree la rama a partir del `dev` más reciente y abra pull requests contra
@@ -224,7 +223,7 @@ cambio; los revisores contrastan la fila relevante con el diff.
 
 ## <a id="local-verification-commands"></a>Comandos de verificación local
 
-Ejecute desde la raíz del repositorio `xfetch` con `../api` clonado:
+Ejecute desde la raíz del repositorio `xfetch`:
 
 ```bash
 cargo fmt --all -- --check
